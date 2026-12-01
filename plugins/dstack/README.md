@@ -7,7 +7,7 @@ Tell `de-mode` your goal and it invokes the workflow that fits. It keeps code co
 ## What it contains
 
 - Skills: Markdown instructions the agent reads. Public ones appear as `/dstack:<name>` slash commands.
-- Agents: `dstack:de-agent` and `dstack:comment-sicko`.
+- Agents: `dstack:de-agent`, `dstack:sql-reviewer`, and `dstack:comment-sicko`.
 - A SessionStart hook that injects the de-mode routing mandate unless your `dstack-models.md` sheet turns it off.
 - Local scripts for watching and shipping pull requests, orchestrating multi-phase plans, and auditing worktrees.
 

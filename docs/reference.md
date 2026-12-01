@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 84 skill directories: 52 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$de-mode`, or pick one from `/skills`.
+The package includes 87 skill directories: 55 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$de-mode`, or pick one from `/skills`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -34,6 +34,9 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/schema-diff` | compare a table's columns before and after a change and say which differences break readers, writers, or cost |
 | `/lineage-impact` | find every reader a data change reaches, including those outside dbt, and prove the safety fact with a before/after query |
 | `/cost-check` | dry-run the bytes before a scan, gate it on the budget, and explain the gap from the actual bytes after |
+| `/quality-watch` | generate a project `verify-<pipeline>` skill that builds the pipeline into scratch and proves its tables with grain, null-rate, reconciliation, and freshness checks |
+| `/sql-unslop` | clean up SQL by numbered rules and prove the rewrite returns the same rows |
+| `/incident-triage` | find the first layer where a wrong, late, or missing number goes wrong, and hand the cause to the skill that fixes it |
 | `/in-your-own-words` | play back your goal and the problem before the agent starts |
 | `/sharpen` | make a task deeper, not bigger, by naming what a top expert would do and what would show the result is right, then rewrite the prompt to ask for that |
 | `/reframe` | learn the expert words for what you're building, including terms borrowed from neighboring fields with checked sources, then get your description rewritten with them |

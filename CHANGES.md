@@ -2,6 +2,16 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.6.0 - Quality watch, SQL unslop, SQL reviewer, incident triage
+
+- Added `quality-watch`, adapted from `create-verification-skill`. It writes a project-local `verify-<pipeline>` skill that builds the pipeline into a scratch target the run owns, checks the tables readers use, and keeps each check's rows as evidence after cleanup. `references/checks/` ships four check templates (`grain`, `null-rate`, `reconcile`, `freshness`), each returning rows with an `ok` column. `references/example/verify-dbt-shop/` is a generated skill for a dbt project on DuckDB, with a Python helper that runs the checks through `dbt show`. `references/bigquery.md` covers a scratch dataset per run.
+- Added `sql-unslop`, adapted from `unslop`. Fifteen numbered rules for SQL, and `references/same-result.sql`, which counts the rows only one of two queries returns, duplicates included, so a rewrite that changes the result is caught.
+- Added `incident-triage`. It writes the symptom as two numbers, measures a conserved quantity at every layer from source to reader with `references/layer-bisect.sql`, names the first layer where it changes, attributes the moved rows with definition-grill's comparison, and hands the cause to `test-first-data`, `definition-grill`, or the owner.
+- Added the agent `sql-reviewer`. It reviews a SQL diff for grain and joins, rerun safety, and scan cost, and reports only findings a query proved.
+- `de-mode` routes a finished data change to the repository's `verify-<pipeline>` skill or to `quality-watch`, an incident with an unknown cause to `incident-triage`, written SQL to `sql-unslop`, and a SQL diff to `sql-reviewer`.
+- `tests/dbt/scenarios.py` copies the example verify skill into the dbt-shop fixture and runs the commands in its SKILL.md as written. On the shipped model, `fct_orders__reconcile_to_staging` fails with a gap of 2100 while the `unique` test passes. After the fix all six checks pass, and the evidence of both runs survives cleanup. The same file runs the `sql-unslop` worked example, the `incident-triage` worked example, and the `sql-reviewer` proof queries on DuckDB. `tests/quality-skills-sql.test.mjs` runs the new SQL on SQLite.
+- The package now has 87 skill directories: 55 public skills and 32 principle leaves.
+
 ## 0.5.0 - Test-first data, schema diff, lineage impact, cost check
 
 - Added `test-first-data`, adapted from `tdd`. It picks the check that measures the defect (a dbt unit test for logic, a data test for the grain, a model contract for the shape, a reconciliation for totals), runs it in a development target to see it fail with the predicted diff, then fixes and reconciles against the old build. `references/` holds the dbt and Dataform forms.

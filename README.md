@@ -2,7 +2,7 @@
 
 A skill stack for data engineers, for [Claude Code](https://code.claude.com). dstack is a fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (Michael Denyer), which ports [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (poteto) to Claude Code.
 
-**Status: 0.5.0.** The fork is cut down to Claude Code and renamed, with the `de-mode` router, nine data-engineering principles, the grilling skills for requirements and metric definitions, and the skills that make a data change safe before it ships: `test-first-data`, `schema-diff`, `lineage-impact`, and `cost-check`. Quality watch and SQL review arrive in the next release.
+**Status: 0.6.0.** The fork is cut down to Claude Code and renamed, with the `de-mode` router, nine data-engineering principles, the grilling skills for requirements and metric definitions, the skills that make a data change safe before it ships (`test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`), and the skills that watch and repair it after (`quality-watch`, `sql-unslop`, `incident-triage`, and the `sql-reviewer` agent). The data-engineering playbooks for `de-mode` are not written yet ([#5](https://github.com/tunotuki/dstack/issues/5)).
 
 Tell `de-mode` your goal and it invokes the workflow that fits: reproduce and root-cause a bug, sketch a design with `architect`, race candidates in `arena`, review a diff with `interrogate`, cut prose with `unslop`.
 
@@ -24,6 +24,24 @@ claude plugin validate .
 claude --plugin-dir ./plugins/dstack
 ```
 
+## Use
+
+Work in your data repository as usual. The SessionStart hook tells Claude to call `/dstack:de-mode` when a task touches more than one model or table, changes a table's schema, grain, keys, or partitioning, defines or changes a metric, or chases a wrong, late, slow, or expensive number whose cause is unknown. Small tasks run directly. You can also call any skill yourself:
+
+| when | call |
+| --- | --- |
+| A data request leaves its decision, grain, freshness, or history unstated | `/dstack:requirements-grill` |
+| A metric is new or changed, or two reports disagree about what a term means | `/dstack:definition-grill`. It records the result in `GLOSSARY.md`, `METRICS.md`, and `docs/decisions/`. |
+| A model's logic changes, or a model returns a wrong number | `/dstack:test-first-data`. The failing dbt unit test, data test, or contract runs before the fix. |
+| A table's columns, types, or partitioning change | `/dstack:schema-diff`, then `/dstack:lineage-impact` for every reader, including the ones outside dbt |
+| A query or a build scans a large or scheduled amount of data | `/dstack:cost-check` |
+| A pipeline needs a repeatable proof beyond a green build | `/dstack:quality-watch` once. It writes `.claude/skills/verify-<pipeline>/`, which you then call as `/verify-<pipeline>` after each change. |
+| A number is wrong, a table is late, or a run failed, and the cause is unknown | `/dstack:incident-triage` |
+| SQL you wrote needs cleaning without changing its result | `/dstack:sql-unslop` |
+| A SQL diff needs review | Ask for the `dstack:sql-reviewer` agent on the diff, or let `de-mode` spawn it. It reports only findings it proved with a query. |
+
+Every skill that touches a warehouse reads and dry-runs freely, builds only into a development or scratch target, and stops before a production write, a `DROP` or `DELETE`, a backfill's real run, or an IAM change. Turn the routing hook off with `session hook: off` in `dstack-models.md` or `DSTACK_SESSION_HOOK=off`.
+
 ## Develop
 
 The checks run in a pinned container:
@@ -41,6 +59,22 @@ docker run --rm -v "$PWD:/w" -w /w dstack-dbt python tests/dbt/scenarios.py
 ```
 
 Nothing in the tests runs against BigQuery. The BigQuery commands and queries in the skills come from Google's and dbt's documentation and dbt-bigquery's source, and each one says so.
+
+The scenarios also copy `quality-watch`'s example `verify-dbt-shop` skill into the fixture and run the commands in its SKILL.md as written: they fail on the fixture's double-counted shipping fee, pass after the fix, and keep the evidence after cleanup.
+
+## Not verified
+
+These are open as of 0.6.0. Each skill marks the statements it was not able to run.
+
+- **BigQuery.** Nothing in the tests runs against BigQuery. The BigQuery queries and commands come from Google's and dbt's documentation and dbt-bigquery's source: `schema-diff`'s `snapshot-bigquery.sql`, `cost-check`'s dry run, `bigquery-actuals.sql`, and its billing minimum, `lineage-impact`'s `bigquery-readers.sql` and the `JOBS_BY_ORGANIZATION` path, `quality-watch`'s scratch dataset, doctor, and cleanup commands in `references/bigquery.md`, and the partition-pruning rule in `sql-unslop`. Row-level access policies and production-sized data were not tried.
+- **Dataform.** `test-first-data`'s Dataform unit tests and assertions, and a `verify-<pipeline>` skill for a Dataform repository, are written from the Dataform documentation only.
+- **dbt.** Everything ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1. dbt v2, the default for new installations, was not tried. A versioned model raising `ContractBreakingChangeError` was read in dbt-core's source, not run.
+- **SQL on other engines.** The shipped SQL ran on SQLite (bun:sqlite) and DuckDB 2.0.1. `same-result.sql` relies on `select *, <literal>` and `GROUP BY` placing nulls in one group, and `layer-bisect.sql` on `lag()`; neither was run on BigQuery.
+- **Agents in a live session.** `definition-grill` (0.4.0) ran once in Claude Code against a synthetic project, and `quality-watch` (0.6.0) twice, on a copy of the dbt-shop fixture and on a second synthetic dbt project with a composite key and an intentional filter. Neither ran on a real company project or a warehouse. `test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`, `sql-unslop`, `incident-triage`, and the `sql-reviewer` agent were checked by running their SQL and their worked examples, not by a live agent session.
+- **Claude Code versions.** The README asks for 2.1.292 or later. The live runs used 2.1.268 on Windows with `--plugin-dir`, not an installed marketplace plugin.
+- **Windows.** The SessionStart hook ran on Windows with and without Git Bash (0.2.0). `quality-watch`'s generated helpers ran on Windows with dbt in a Python virtual environment, in the two live runs. Nothing else in the data skills ran on Windows. The Windows CI jobs cover only the hooks and the worktree audit.
+- **Upkeep of a generated verify skill.** `maintain-verification-skill` finds `verify-*` skills, but it was not run on one. A data-specific `maintain-quality-watch` is not written.
+- **Inherited pstack skills** that dstack keeps unchanged (`arena`, `interrogate`, `swarm`, the thermos reviewers, the TLA+ skills, and the code playbooks) were not exercised for data work. The `statechart` skill's CI job was removed when the fork was cut down. `docs/reference.md` still names other runtimes ([#8](https://github.com/tunotuki/dstack/issues/8)).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
