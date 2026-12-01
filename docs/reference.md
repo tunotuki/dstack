@@ -74,7 +74,11 @@ To disable routing, run `setup-dstack` and turn it off, write `session hook: off
 
 ### Windows
 
-Claude Code runs `hooks/session-start.sh` through Git Bash on Windows. `hooks/session-start.ps1` is its native PowerShell twin, kept in step with the shell script and tested on a Windows runner against the same off-switch cases. `hooks/hooks.json` wires the shell script; wiring the PowerShell one is not done yet (未検証: whether Claude Code on Windows without Git Bash needs it).
+On Windows, Claude Code runs a shell-form hook through Git Bash, and through PowerShell when it finds no Git Bash ([hooks reference](https://code.claude.com/docs/en/hooks#exec-form-and-shell-form)). Git Bash comes with [Git for Windows](https://git-scm.com/downloads/win), and `CLAUDE_CODE_GIT_BASH_PATH` points Claude Code at one it does not find on its own. A `git` from another distribution, such as MSYS2, does not count.
+
+The command in `hooks/hooks.json` reads correctly in both shells. Bash runs `hooks/session-start.sh` and exits. PowerShell reads the shell lines as a block comment and runs `hooks/session-start.ps1`, the script's native twin, through `powershell -ExecutionPolicy Bypass -File`, so a restrictive execution policy does not stop it. Both scripts honor the same sheet and `DSTACK_SESSION_HOOK` switches, and the Windows CI job runs the command through each shell.
+
+Checked with Claude Code 2.1.268 on Windows, in an empty git repository, both with Git Bash (`CLAUDE_CODE_GIT_BASH_PATH` set) and without it: the SessionStart hook exited 0 and its output matched `hooks/session-start-context.md` byte for byte after line endings.
 
 ## Configuration and dependencies
 

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" claude",
+            "command": "echo `# <#` >/dev/null\n\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" claude; exit\n#> > $null\npowershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.ps1\" claude; exit $LASTEXITCODE",
             "statusMessage": "Loading dstack routing"
           }
         ]

@@ -707,11 +707,16 @@ export function validateHooks(hooksJson, { statOf, file = "hooks/hooks.json", ro
         faults.push(`${event}: command does not reference \${${root}}: ${hook.command}`);
         continue;
       }
-      const executed = hook.command.replace(/^"/, "").startsWith(`\${${root}}/`);
-      refs.forEach((rel, i) => {
+      // A script that opens a line of the command, quoted or not, is run as a
+      // program, so it needs its executable bit. One passed as an argument
+      // (powershell -File <script>) does not.
+      const executed = new Set(
+        [...hook.command.matchAll(new RegExp(`(?:^|\\n)"?\\$\\{${root}\\}/([^"\\s]+)`, "g"))].map((m) => m[1]),
+      );
+      refs.forEach((rel) => {
         const st = statOf(rel);
         if (!st) faults.push(`${event}: ${rel} does not exist in the plugin`);
-        else if (checkExecutable && i === 0 && executed && !(st.mode & 0o111)) faults.push(`${event}: ${rel} is not executable`);
+        else if (checkExecutable && executed.has(rel) && !(st.mode & 0o111)) faults.push(`${event}: ${rel} is not executable`);
       });
     }
   }

@@ -1,7 +1,8 @@
-// The Windows side of the SessionStart hook. Claude Code runs
-// hooks/session-start.sh through Git Bash on Windows, and
-// hooks/session-start.ps1 is its native PowerShell twin. Both must agree on the
-// off-switch grammar, so each runs the same sheet cases here, on a Windows host.
+// The Windows side of the SessionStart hook. Claude Code runs the hooks.json
+// command through Git Bash on Windows, which runs hooks/session-start.sh, and
+// through PowerShell when Git Bash is missing, which runs
+// hooks/session-start.ps1. Both scripts must agree on the off-switch grammar,
+// so each runs the same sheet cases here, on a Windows host.
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -114,6 +115,45 @@ describe.skipIf(skip)("Windows PowerShell SessionStart hook", () => {
       expect(result.stderr).toContain(`session-start.ps1: unknown runtime '${arg}' (expected claude)`);
     });
   }
+});
+
+// Without Git Bash, Claude Code hands the same command to PowerShell and
+// rewrites ${CLAUDE_PLUGIN_ROOT} to ${env:CLAUDE_PLUGIN_ROOT} first (observed
+// with Claude Code 2.1.268 on Windows, where a parse error echoed the rewritten
+// line). The command's block comment hides the shell lines from PowerShell.
+describe.skipIf(skip)("Windows PowerShell runs the hooks.json command", () => {
+  const command = JSON.parse(readFileSync(join(pluginRoot, "hooks/hooks.json"), "utf8")).hooks.SessionStart[0].hooks[0].command;
+  const run = ({ sheet, env: extra = {} } = {}) => {
+    const fixture = mkdtempSync(join(tmpdir(), "dstack windows command "));
+    try {
+      const plugin = join(fixture, "plugin with spaces");
+      const profile = join(fixture, "user profile");
+      cpSync(join(pluginRoot, "hooks"), join(plugin, "hooks"), { recursive: true });
+      mkdirSync(profile);
+      if (sheet !== undefined) {
+        mkdirSync(join(profile, ".claude"), { recursive: true });
+        writeSheet(join(profile, ".claude", "dstack-models.md"), sheet);
+      }
+      const result = spawnSync(
+        "powershell.exe",
+        ["-NoProfile", "-Command", command.replaceAll("${CLAUDE_PLUGIN_ROOT}", "${env:CLAUDE_PLUGIN_ROOT}")],
+        { env: { ...windowsEnv(fixture, profile), CLAUDE_PLUGIN_ROOT: plugin, ...extra }, encoding: "utf8" },
+      );
+      if (result.error) throw result.error;
+      return { status: result.status, out: result.stdout.replaceAll("\r\n", "\n"), err: result.stderr };
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
+  };
+
+  test("injects the mandate and nothing else", () => {
+    expect(run()).toEqual({ status: 0, out: mandate.replaceAll("\r\n", "\n"), err: "" });
+  });
+
+  test("honors the sheet and environment opt-outs", () => {
+    expect(run({ sheet: "session hook: off\r\n" })).toEqual({ status: 0, out: "", err: "" });
+    expect(run({ env: { DSTACK_SESSION_HOOK: "off" } })).toEqual({ status: 0, out: "", err: "" });
+  });
 });
 
 // The Git Bash that Claude Code uses on Windows. Git for Windows ships it in
