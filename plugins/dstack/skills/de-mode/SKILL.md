@@ -22,10 +22,11 @@ The remaining triggers live only here:
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
 - Starting any agent, whether an `Agent` subagent or a background worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `de-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
-- Data work → name the grain and the key of every table you touch before you write SQL. A change to an existing table's schema, grain, keys, or partitioning → **architect** for two candidate layouts, then **blast-radius** over every downstream reader, including the readers grep does not reach: BI extracts and calculated fields, scheduled queries, DAGs that name a table in a string, views, and external tables.
+- Data work → name the grain and the key of every table you touch before you write SQL. A change to an existing table's schema, grain, keys, or partitioning → **architect** for two candidate layouts, then **schema-diff** on the built change and **lineage-impact** over every downstream reader, including the readers dbt and grep do not reach: BI extracts and calculated fields, scheduled queries, DAGs that name a table in a string, views, and external tables.
+- A wrong number in a model, or a change to a model's logic → **test-first-data**. The failing check runs before the fix.
 - A metric, new or changed → find every existing definition of that name first, then write the definition (grain, formula, time basis, what is included and excluded, the one model that implements it) before the SQL. Two definitions that disagree → run both and report which rows differ and by how much. Never settle the difference by preference. Settle the definition with the user through **definition-grill**, which records it in `METRICS.md`.
 - A data request that leaves its decision, grain, freshness, or history unstated → **requirements-grill** before design.
-- A query against a warehouse table → dry run it first and read the bytes it will scan. A scan far larger than the rows you need → fix the filter or the partition pruning before you run it.
+- A query against a warehouse table → dry run it first and read the bytes it will scan. A scan far larger than the rows you need → fix the filter or the partition pruning before you run it. A large or scheduled scan, or bytes that surprise someone → **cost-check**.
 - Done for a data change → the numbers reconcile across the layer boundary: row counts, key uniqueness, and totals, quoted from a real run in a development dataset. A green build is not that evidence.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**. For Bug fix only, check the [focused-fix exception](playbooks/bug-fix.md#focused-fix-exception) before **architect**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**, on top of **unslop**.
@@ -49,7 +50,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 - **Redesign from First Principles.** Integrating a new requirement into an existing design. Redesign as if it had been foundational from day one.
 - **Attack the Premise.** Two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it.
 - **Subtract Before You Add.** Sequencing an addition, refactor, or rewrite. Remove dead weight first, then build on the simpler base.
-- **Minimize Reader Load.** Reviewing or shaping code that's hard to trace. Count layers and hidden state, collapse one-caller wrappers, shrink mutable scope.
+- **Minimize Reader Load.** Reviewing or shaping code or SQL that's hard to trace. Count layers and hidden state, collapse one-caller wrappers (a view or CTE that only renames or forwards counts), shrink mutable scope.
 - **Outcome-Oriented Execution.** Planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture, don't preserve throwaway compatibility states.
 - **Exhaust the Design Space.** A novel interaction or architectural decision with no precedent. Build 2-3 competing prototypes and compare before committing.
 - **Build the Lever.** Any non-trivial work. Build the tool that does or proves it (codemod, script, generator), not by hand. The tool is the artifact a reviewer reruns.
@@ -70,7 +71,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 - **Model the Domain.** Writing stateful logic, or code that branches a lot or repeats a shape assumption across files. Encode the domain in a structure (state machine, typed model, table or registry, reducer, boundary, the right collection) instead of scattered conditionals.
 - **Boundary Discipline.** Wiring validation, error handling, or framework adapters. Guards at system boundaries, trust internal types, keep business logic pure.
-- **Type System Discipline.** Designing types or a signature in any typed language. Make illegal states unrepresentable, brand primitives, parse external data at boundaries.
+- **Type System Discipline.** Designing types or a signature in any typed language, such as DAG, ingestion, or tooling code. Make illegal states unrepresentable, brand primitives, parse external data at boundaries. A table's columns are Contract the Schema's.
 - **Make Operations Idempotent.** Designing commands, lifecycle steps, or loops that run amid crashes and retries. Converge to the same end state.
 - **Migrate Callers Then Delete Legacy APIs.** Introducing a new internal API while old callers exist. Migrate and delete in one wave.
 - **Separate Before Serializing Shared State.** Concurrent actors might write the same file, branch, key, or object. Eliminate the sharing first.
@@ -80,7 +81,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 - **Prove It Works.** After a task, before declaring done. Verify against the real artifact, not a proxy or "it compiles".
 - **Fix Root Causes.** Debugging. Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
 - **Sequence Work into Verifiable Units** (**principle-sequence-verifiable-units**). Multi-step work (sweeps, migrations, runs of similar edits) and how you stack commits and PRs. Break work into small units that each end in a check, verify each before the next, and order delivery so the sequence proves itself.
-- **Test Behavior, Not Implementation.** Writing, changing, or keeping a test. Assert what the code's users can observe, so the test fails when that behavior breaks and keeps passing when only the internals change.
+- **Test Behavior, Not Implementation.** Writing, changing, or keeping a test, a dbt unit test included. Assert what the code's users can observe, so the test fails when that behavior breaks and keeps passing when only the internals change.
 - **Explain the Number.** Apply before you measure, and before you trust, report, or act on a number you measured (a speedup, a regression, a throughput, a latency, or an eval result). Find what limits it, and rule out that it measured something other than the work you think.
 
 **Delegation**
