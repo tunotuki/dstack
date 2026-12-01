@@ -10,7 +10,7 @@
       "name": "dstack",
       "source": "./plugins/dstack",
       "description": "A Claude Code skill stack for data engineers. Forked from pstack-claude (Michael Denyer), a Claude Code port of pstack by Lauren Tan (poteto).",
-      "version": "0.5.0"
+      "version": "0.6.0"
     }
   ]
 }
