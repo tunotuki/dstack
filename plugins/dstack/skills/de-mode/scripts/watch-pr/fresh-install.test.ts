@@ -15,7 +15,7 @@ for (const [name, entry] of [
   ["ship-pr", "watch-pr/ship-pr"],
 ]) {
   it(`${name} --help runs on the first run after an install`, () => {
-    const copy = mkdtempSync(join(tmpdir(), "poteto-mode-scripts-"));
+    const copy = mkdtempSync(join(tmpdir(), "de-mode-scripts-"));
     try {
       cpSync(scriptsDirectory, copy, {
         recursive: true,

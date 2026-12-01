@@ -6,7 +6,7 @@ import { join } from "node:path";
 // clear message instead of an opaque `import.meta.dir is undefined` crash under node.
 if (typeof Bun === "undefined") {
   console.error(
-    "dstack poteto-mode tooling requires bun (https://bun.sh). Install bun, then re-run."
+    "dstack de-mode tooling requires bun (https://bun.sh). Install bun, then re-run."
   );
   process.exit(1);
 }
@@ -20,7 +20,7 @@ const commanderPackagePath = join(
 );
 const installKeyPath = join(
   nodeModulesDirectory,
-  ".poteto-mode-tools-install-key"
+  ".de-mode-tools-install-key"
 );
 
 function currentInstallKey(): string {

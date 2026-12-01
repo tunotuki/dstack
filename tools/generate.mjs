@@ -16,7 +16,7 @@
 //   DRIVER_PLAYBOOKS -> the driver-skill line under each playbook's first heading
 //   plugins/dstack/agents/comment-sicko.md, LICENSE, LICENSE-cursor-team-kit,
 //   and NOTICE-skills.md
-//     -> portable copies under poteto-mode/references/{agents,licenses}/
+//     -> portable copies under de-mode/references/{agents,licenses}/
 //   No other model name (a claude-* ID or a backticked family name) may appear
 //   in skill prose; the scan below fails on strays.
 //
@@ -57,22 +57,22 @@ const VERSIONED_MANIFESTS = [
 export const PORTABLE_ASSETS = [
   {
     source: "plugins/dstack/agents/comment-sicko.md",
-    target: "poteto-mode/references/agents/comment-sicko.md",
+    target: "de-mode/references/agents/comment-sicko.md",
   },
-  { source: "LICENSE", target: "poteto-mode/references/licenses/LICENSE" },
+  { source: "LICENSE", target: "de-mode/references/licenses/LICENSE" },
   {
     source: "LICENSE-cursor-team-kit",
-    target: "poteto-mode/references/licenses/LICENSE-cursor-team-kit",
+    target: "de-mode/references/licenses/LICENSE-cursor-team-kit",
   },
-  { source: "LICENSE-thermos", target: "poteto-mode/references/licenses/LICENSE-thermos" },
-  { source: "NOTICE-skills.md", target: "poteto-mode/references/licenses/NOTICE.md" },
+  { source: "LICENSE-thermos", target: "de-mode/references/licenses/LICENSE-thermos" },
+  { source: "NOTICE-skills.md", target: "de-mode/references/licenses/NOTICE.md" },
 ];
 
 // The generator removes every entry of these directories that no planned path
 // runs through, so no hand-written file may live in one.
 export const OWNED_DIRS = [
-  `${SKILLS}/poteto-mode/references/agents`,
-  `${SKILLS}/poteto-mode/references/licenses`,
+  `${SKILLS}/de-mode/references/agents`,
+  `${SKILLS}/de-mode/references/licenses`,
 ];
 
 // Replace the manifest's single "version" value, preserving all formatting.
@@ -164,7 +164,7 @@ export function agentSkills(skillsDir) {
       throw new Error(`${path}: disable-model-invocation: true breaks model-initiated entry (CHANGES 0.9.8)`);
     }
     const userInvocable = front["user-invocable"] !== false;
-    // CHANGES 0.9.9: principle leaves are read by path from poteto-mode and
+    // CHANGES 0.9.9: principle leaves are read by path from de-mode and
     // stay out of the slash menu.
     if (name.startsWith("principle-") && userInvocable) {
       throw new Error(`${path}: principle leaves carry user-invocable: false (CHANGES 0.9.9)`);
@@ -369,7 +369,7 @@ export function regions(models) {
       render: () => [overrideSheetBlock(models)],
     },
     {
-      file: skillFile("poteto-mode"),
+      file: skillFile("de-mode"),
       name: "Platform Adaptation sentence",
       locate: lineStartingWith(PLATFORM_ADAPTATION_OPEN),
       render: () => [platformAdaptation()],
@@ -383,7 +383,7 @@ export function regions(models) {
   ];
 }
 
-const DRIVER_LINE = "Resolve the driver skill through [poteto-mode's Non-negotiables](../SKILL.md#non-negotiables).";
+const DRIVER_LINE = "Resolve the driver skill through [de-mode's Non-negotiables](../SKILL.md#non-negotiables).";
 const DRIVER_PLAYBOOKS = ["autopilot-full", "multi-phase-plan", "refactoring", "shipping"];
 const LEAD_LINES = [DRIVER_LINE];
 
@@ -391,7 +391,7 @@ const LEAD_LINES = [DRIVER_LINE];
 // repo-relative file: the driver-skill line on the playbooks that drive an app.
 export function loadLeadLines() {
   const leads = new Map();
-  for (const playbook of DRIVER_PLAYBOOKS) leads.set(`${SKILLS}/poteto-mode/playbooks/${playbook}.md`, [DRIVER_LINE]);
+  for (const playbook of DRIVER_PLAYBOOKS) leads.set(`${SKILLS}/de-mode/playbooks/${playbook}.md`, [DRIVER_LINE]);
   return leads;
 }
 
@@ -599,7 +599,7 @@ function overrideSheetBlock(models) {
     "A model may carry a reasoning effort, as in `opus @xhigh` (levels: " + models.efforts.join(", ") + "); " +
     "the role's subagent then runs at that level, each entry of a panel list on its own. " +
     "`default effort` sets the level for a value without one; `session` starts from the parent session's effort. " +
-    "`session hook: off` stops dstack's routing hook from injecting the poteto-mode mandate; " +
+    "`session hook: off` stops dstack's routing hook from injecting the de-mode mandate; " +
     "any other value, or no line, leaves it on. " +
     "Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.\n\n" +
     rows +

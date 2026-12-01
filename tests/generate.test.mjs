@@ -47,7 +47,7 @@ import { walk } from "../tools/validate-skills.mjs";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const models = loadModels();
 const leads = loadLeadLines();
-const DRIVER_FILE = "plugins/dstack/skills/poteto-mode/playbooks/shipping.md";
+const DRIVER_FILE = "plugins/dstack/skills/de-mode/playbooks/shipping.md";
 
 const lines = (text) => text.split("\n");
 const spanned = (locate, doc) => {
@@ -292,10 +292,10 @@ describe("slashCommands", () => {
     expect(() => slashCommands("# R\n\nno table\n", ["a"])).toThrow("table header not found");
   });
 
-  test("the live reference names exactly the public skills, poteto-mode first", () => {
+  test("the live reference names exactly the public skills, de-mode first", () => {
     const text = readFileSync(join(repoRoot, "docs/reference.md"), "utf8");
     const rows = slashCommands(text, publicSkills(join(repoRoot, "plugins/dstack/skills")));
-    expect(rows[0].name).toBe("poteto-mode");
+    expect(rows[0].name).toBe("de-mode");
   });
 });
 
@@ -386,8 +386,8 @@ describe("plan, changes, apply", () => {
   };
   const snapshot = (dir) => Object.fromEntries(walk(dir).map((path) => [path, readFileSync(path, "utf8")]));
   const quiet = { log: () => {} };
-  const PLANNED = "plugins/dstack/skills/poteto-mode/references/licenses/LICENSE";
-  const STRAY = "plugins/dstack/skills/poteto-mode/references/agents/stray.md";
+  const PLANNED = "plugins/dstack/skills/de-mode/references/licenses/LICENSE";
+  const STRAY = "plugins/dstack/skills/de-mode/references/agents/stray.md";
 
   test("the working tree is what the plan says", () => {
     expect(changes(repoRoot, plan(repoRoot))).toEqual([]);
@@ -524,18 +524,18 @@ describe("plan, changes, apply", () => {
     const cases = [
       [
         PORTABLE_ASSETS,
-        { source: "NOTICE-skills.md", target: "poteto-mode/references/NOTICE.md" },
-        "plugins/dstack/skills/poteto-mode/references/NOTICE.md is not directly inside a generator-owned directory",
+        { source: "NOTICE-skills.md", target: "de-mode/references/NOTICE.md" },
+        "plugins/dstack/skills/de-mode/references/NOTICE.md is not directly inside a generator-owned directory",
       ],
       [
         PORTABLE_ASSETS,
-        { source: "LICENSE", target: "poteto-mode/references/licenses/old/LICENSE" },
-        "plugins/dstack/skills/poteto-mode/references/licenses/old/LICENSE is not directly inside a generator-owned directory",
+        { source: "LICENSE", target: "de-mode/references/licenses/old/LICENSE" },
+        "plugins/dstack/skills/de-mode/references/licenses/old/LICENSE is not directly inside a generator-owned directory",
       ],
       [
         OWNED_DIRS,
-        "plugins/dstack/skills/poteto-mode/references/agents/nested",
-        "generator-owned directory plugins/dstack/skills/poteto-mode/references/agents/nested is nested inside plugins/dstack/skills/poteto-mode/references/agents",
+        "plugins/dstack/skills/de-mode/references/agents/nested",
+        "generator-owned directory plugins/dstack/skills/de-mode/references/agents/nested is nested inside plugins/dstack/skills/de-mode/references/agents",
       ],
     ];
     for (const [list, entry, message] of cases) {
@@ -595,7 +595,7 @@ describe("plan, changes, apply", () => {
   });
 
   test("plan refuses a path two producers write whole with different text", () => {
-    const target = "poteto-mode/references/licenses/LICENSE";
+    const target = "de-mode/references/licenses/LICENSE";
     PORTABLE_ASSETS.push({ source: "NOTICE-skills.md", target });
     try {
       expect(() => plan(repoRoot)).toThrow(`plugins/dstack/skills/${target} is planned twice with different text`);
@@ -624,7 +624,7 @@ describe("plan, changes, apply", () => {
     const root = repoCopy();
     append(root, ...STRAY_SLUG);
     append(root, "plugins/dstack/skills/deslop/SKILL.md", "\n[gone](missing.md)\n");
-    append(root, "plugins/dstack/skills/unslop/SKILL.md", '\nsubagent_type: "poteto-agent"\n');
+    append(root, "plugins/dstack/skills/unslop/SKILL.md", '\nsubagent_type: "de-agent"\n');
     const failures = problems(root);
     expect(failures).toEqual([
       expect.stringContaining("plugins/dstack/skills/tdd/SKILL.md:"),
@@ -651,7 +651,7 @@ describe("plan, changes, apply", () => {
 
   test("a write run regenerates before it validates, so a slug left only in a stale copy passes", () => {
     const root = repoCopy();
-    const copy = "plugins/dstack/skills/poteto-mode/references/agents/comment-sicko.md";
+    const copy = "plugins/dstack/skills/de-mode/references/agents/comment-sicko.md";
     append(root, copy, "\nUse claude-opus-99 here.\n");
     expect(generate(root).status).toBe(0);
     expect(readFileSync(join(root, copy), "utf8")).toBe(

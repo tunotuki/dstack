@@ -4,13 +4,13 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 68 skill directories: 44 public skills and 24 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$poteto-mode`, or pick one from `/skills`.
+The package includes 68 skill directories: 44 public skills and 24 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$de-mode`, or pick one from `/skills`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
 | command | use it when |
 | --- | --- |
-| `/poteto-mode` | default entry point for any non-trivial task |
+| `/de-mode` | default entry point for any non-trivial task |
 | `/how` | walk through how a subsystem works |
 | `/why` | investigate why something was built this way (parallel multi-MCP evidence) |
 | `/architect` | settle types and module shape before writing code that crosses a function boundary |
@@ -61,7 +61,7 @@ dstack ships to Claude Code only (2.1.292 or later). The skills use Claude tool 
 
 ### Automatic routing
 
-The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/dstack/hooks/session-start-context.md) on startup, resume, clear, and compact. It tells the agent to invoke `dstack:poteto-mode` when a task meets any of these:
+The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/dstack/hooks/session-start-context.md) on startup, resume, clear, and compact. It tells the agent to invoke `dstack:de-mode` when a task meets any of these:
 
 - It touches more than one file or changes a signature other files call.
 - It involves a design or architecture choice.
@@ -87,7 +87,7 @@ Install dependencies for the workflows you use:
 | --- | --- |
 | GitHub CLI, `gh` | PR monitoring and shipping. The bundled `watch-pr` requires GitHub CLI 2.48 or later to read all pages of check suites. |
 | Bun | The bundled `watch-pr` scripts. Their bootstrap installs script dependencies on first run. |
-| `plugin-dev` | Claude Code skill-authoring guidance used by `automate-me`, `reflect`, and `poteto-mode`. |
+| `plugin-dev` | Claude Code skill-authoring guidance used by `automate-me`, `reflect`, and `de-mode`. |
 
 Install the Claude Code skill-authoring companion with:
 
@@ -98,9 +98,9 @@ Install the Claude Code skill-authoring companion with:
 
 Those authoring workflows need `plugin-dev` for their guidance; other workflows do not.
 
-Playbooks use the runtime's task-tracking tools or an uncommitted `todo.md` checklist. For Claude Code, the repository documents `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; see [platform adaptation](../plugins/dstack/skills/poteto-mode/SKILL.md#platform-adaptation).
+Playbooks use the runtime's task-tracking tools or an uncommitted `todo.md` checklist. For Claude Code, the repository documents `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; see [platform adaptation](../plugins/dstack/skills/de-mode/SKILL.md#platform-adaptation).
 
-Use [create-verification-skill](../plugins/dstack/skills/create-verification-skill/SKILL.md) to record how the agent should run and check your project, following the [driver policy](../plugins/dstack/skills/poteto-mode/SKILL.md#non-negotiables).
+Use [create-verification-skill](../plugins/dstack/skills/create-verification-skill/SKILL.md) to record how the agent should run and check your project, following the [driver policy](../plugins/dstack/skills/de-mode/SKILL.md#non-negotiables).
 
 ## Maintenance
 
@@ -118,7 +118,7 @@ tests/                            Repository checks
 Dockerfile                        Test image (pinned bun)
 ```
 
-Skills-only installs use `plugins/dstack/skills/`. Agent references and license files are included under `poteto-mode/references/`.
+Skills-only installs use `plugins/dstack/skills/`. Agent references and license files are included under `de-mode/references/`.
 
 ### Generated files and checks
 
