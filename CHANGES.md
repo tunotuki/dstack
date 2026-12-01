@@ -2,6 +2,17 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.5.0 - Test-first data, schema diff, lineage impact, cost check
+
+- Added `test-first-data`, adapted from `tdd`. It picks the check that measures the defect (a dbt unit test for logic, a data test for the grain, a model contract for the shape, a reconciliation for totals), runs it in a development target to see it fail with the predicted diff, then fixes and reconciles against the old build. `references/` holds the dbt and Dataform forms.
+- Added `schema-diff`. It snapshots a table's columns before and after a change and classifies each difference as `breaks_readers`, `breaks_writers`, `breaks_positional`, `changes_cost`, or `additive`. `references/` ships the diff SQL and snapshot queries for DuckDB and BigQuery. It also gates dbt's contract check with `--warn-error-options`, because dbt Core 1.12.7 reports a breaking change to an unversioned contracted model as a warning and exits 0.
+- Added `lineage-impact`, adapted from `blast-radius`. It lists readers with dbt selectors and exposures, looks for the readers dbt does not know (BI tools, scheduled queries, other projects, DAGs, views), and proves the change's one safety fact with definition-grill's comparison SQL on the builds before and after. A BigQuery query lists who read a table from `INFORMATION_SCHEMA.JOBS`.
+- Added `cost-check`. It dry-runs the bytes before a scan, gates them on the project's scan budget, and after the run classifies each estimate against the actual bytes (`as_estimated`, `below_estimate`, `above_estimate`, `cache_hit`, `not_run`, `not_estimated`). It works in bytes and embeds no prices.
+- `de-mode` routes a schema change to `schema-diff` and `lineage-impact`, a wrong number or a logic change to `test-first-data`, and a large or surprising scan to `cost-check`.
+- Kept `principle-type-system-discipline`, `principle-test-behavior-not-implementation`, and `principle-minimize-reader-load`, which phase C left for this release to decide. `test-first-data` cites the test principle instead of absorbing it, code beside the models (DAGs, ingestion, tooling) still needs the type principle, and chains of views and CTEs that only forward are reader load. Their index entries now say so.
+- `tests/fixtures/dbt-shop` is a synthetic dbt project with a shipping fee counted once per order line. `tests/dbt/scenarios.py` runs it on dbt Core 1.12.7 with DuckDB, from the failing check to the passing one for `test-first-data`, `lineage-impact`, and `schema-diff`, in a new CI job. `tests/data-skills-sql.test.mjs` runs the schema-diff and cost-check SQL on SQLite. Nothing runs against BigQuery, and the skills mark every BigQuery statement that was read but not run.
+- The package now has 84 skill directories: 52 public skills and 32 principle leaves.
+
 ## 0.4.0 - Definition and requirements grilling
 
 - Added `definition-grill`, which interviews the user about a business term or metric, settles each conflict between two definitions with rows from a real query, and records the result in `GLOSSARY.md`, `METRICS.md`, and `docs/decisions/`. Its `references/` ship the comparison as SQL: `check-keys.sql` rejects a duplicate or null key, and `compare-definitions.sql` puts each key in one class (`only_in_a`, `only_in_b`, `period_differs`, `amount_differs`, `same`) with its row count and amounts.
