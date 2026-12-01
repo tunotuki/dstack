@@ -11,6 +11,12 @@ DuckDB adapter, and asserts the failing output before the passing one:
                    dbt's contract check, and the expand step passes both
   cost-check       the shipped comparison SQL runs on DuckDB (no bytes to
                    measure here: DuckDB has no dry run)
+  quality-watch    the generated verify-dbt-shop skill runs its own commands,
+                   fails on the fan-out, passes after the fix, keeps evidence
+  sql-unslop       same-result.sql passes the worked rewrite and fails two
+                   rewrites that change the result
+  incident-triage  layer-bisect.sql names the first diverging layer
+  sql-reviewer     the agent's proof queries find the fan-out
 
 Run inside the image built from tests/dbt/Dockerfile, from the repository root:
   python tests/dbt/scenarios.py
@@ -18,6 +24,7 @@ Run inside the image built from tests/dbt/Dockerfile, from the repository root:
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -284,6 +291,205 @@ check(
     },
     "every class comes out as on SQLite",
 )
+
+# quality-watch: copy the generated verify skill into a fresh copy of the
+# fixture and run the shell blocks of its own SKILL.md, each in a new shell.
+example = SKILLS / "quality-watch/references/example/verify-dbt-shop"
+watched = work / "watched"
+shutil.copytree(FIXTURE, watched)
+shutil.copytree(example, watched / ".claude/skills/verify-dbt-shop")
+verify_doc = example.joinpath("SKILL.md").read_text()
+
+
+def blocks(section):
+    body = verify_doc.split(f"\n## {section}\n", 1)[1].split("\n## ", 1)[0]
+    found = re.findall(r"```shell\n(.*?)```", body, re.S)
+    assert found, f"verify-dbt-shop has no shell block under {section}"
+    return found
+
+
+def run_section(section):
+    outputs = []
+    commands = [line for block in blocks(section) for line in block.strip().splitlines()]
+    for command in commands:
+        result = subprocess.run(["bash", "-c", command], cwd=watched, capture_output=True, text=True)
+        outputs.append((result.returncode, result.stdout + result.stderr))
+        print("  | " + "\n  | ".join((result.stdout + result.stderr).strip().splitlines()[-8:]), flush=True)
+    return outputs
+
+
+def evidence_runs():
+    root = watched / ".verify/evidence"
+    return sorted(p for p in root.iterdir()) if root.exists() else []
+
+
+def check_rows(run, check):
+    return json.loads((run / f"{check}.json").read_text())
+
+
+step("quality-watch: the generated verify skill runs as written and fails on the shipped fan-out")
+[(code, output)] = run_section("Launch")
+check(code == 0 and "launch: ok" in output, "Launch builds the fixture into the scratch database")
+[(code, output)] = run_section("Launch")
+check(code == 1 and "Run cleanup first" in output, "a second Launch refuses while the scratch database exists")
+[(code, output)] = run_section("Doctor")
+check(code == 0 and "doctor: ok" in output, "Doctor confirms the target resolves to the scratch database")
+(one_code, one_output), (all_code, all_output) = run_section("Drive")
+check(one_code == 1 and "3 checks" in one_output, "Drive fct_orders runs the feature's three checks and fails")
+check(all_code == 1 and "5 of 6 checks passed" in all_output, "Drive runs all six checks, and five pass")
+[first_run] = evidence_runs()
+reconcile = check_rows(first_run, "fct_orders__reconcile_to_staging")
+print(f"  {reconcile['rows']}")
+check(
+    not reconcile["ok"] and reconcile["rows"][0]["gap"] == 2100,
+    "fct_orders reconciles to staging with a gap of 2100, the shipping fee counted once per line",
+)
+check(check_rows(first_run, "fct_orders__grain")["ok"], "the grain check passes on the same build, as dbt's unique test does")
+for doc in [SKILLS / "quality-watch/SKILL.md", example / "features/fct_orders.md"]:
+    check("fails with a gap of 2100" in doc.read_text(), f"{doc.relative_to(SKILLS)} states the measured gap")
+[(code, output)] = run_section("Cleanup")
+check(code == 0 and not (watched / ".verify/scratch").exists(), "Cleanup removes the scratch directory")
+check((first_run / "summary.json").exists(), "the evidence of the failed run survives Cleanup")
+
+step("quality-watch: after the fix every check passes")
+shutil.copy(watched / "scenarios/1-test-first/fct_orders.sql", watched / "models/marts")
+outputs = run_section("Launch") + run_section("Doctor") + run_section("Drive")
+check([code for code, _ in outputs] == [0, 0, 0, 0], "Launch, Doctor, and both Drive commands exit 0")
+check("6 of 6 checks passed" in outputs[-1][1], "all six checks pass")
+second_run = evidence_runs()[-1]
+run_section("Cleanup")
+check(
+    len(evidence_runs()) == 2 and all((run / "summary.json").exists() for run in evidence_runs()),
+    "both runs' evidence survives Cleanup",
+)
+
+step("quality-watch: an inner join that drops the order without lines fails by 300")
+fixed = (watched / "models/marts/fct_orders.sql").read_text()
+check("left join order_line_totals" in fixed, "the fixed model left-joins its lines")
+(watched / "models/marts/fct_orders.sql").write_text(fixed.replace("left join order_line_totals", "inner join order_line_totals"))
+run_section("Launch")
+run_section("Drive")
+inner_run = evidence_runs()[-1]
+rows = check_rows(inner_run, "fct_orders__reconcile_to_staging")["rows"]
+print(f"  {rows}")
+check(rows[0]["gap"] == -300, "reconcile_to_staging reports the dropped order o05 as a gap of -300")
+newest = check_rows(inner_run, "fct_daily_revenue__freshness")["rows"][0]
+check(
+    newest["target_amount_in_newest"] == 1400 and newest["source_amount_in_newest"] == 1700,
+    "freshness fails too: the newest day holds 1400 of its 1700",
+)
+gotchas = (example / "features/fct_orders.md").read_text()
+check("a gap of -300" in gotchas and "1400 of the day's 1700" in gotchas, "fct_orders' Gotchas state both measurements")
+run_section("Cleanup")
+
+# Every check file is its template with the placeholders filled and nothing else.
+for check_file in sorted((example / "checks").glob("*.sql")):
+    names = [p.stem for p in (SKILLS / "quality-watch/references/checks").glob("*.sql")]
+    matched = []
+    for name in names:
+        template = (SKILLS / f"quality-watch/references/checks/{name}.sql").read_text()
+        pattern = re.escape(template)
+        pattern = re.sub(r"\\\{\\\{\w+\\\}\\\}", "(.+?)", pattern)
+        if re.fullmatch(pattern, check_file.read_text(), re.S):
+            matched.append(name)
+    check(len(matched) == 1, f"{check_file.name} is the {matched} template, filled")
+
+# sql-unslop: the worked example's two queries, and two rewrites that change the result.
+step("sql-unslop: same-result.sql passes the exists rewrite and fails the two that change the result")
+unslop_doc = (SKILLS / "sql-unslop/SKILL.md").read_text()
+example_part = unslop_doc.split("\n## Worked example\n", 1)[1]
+before_sql, exists_sql = re.findall(r"```sql\n(.*?)```", example_part, re.S)[:2]
+same_result = (SKILLS / "sql-unslop/references/same-result.sql").read_text()
+variants = [
+    ("exists", exists_sql),
+    ("inner join, DISTINCT deleted", (FIXTURE / "scenarios/3-sql-unslop/distinct-deleted.sql").read_text()),
+    ("left join, keeps o05", (FIXTURE / "scenarios/3-sql-unslop/keeps-orders-without-lines.sql").read_text()),
+]
+measured_lines = []
+for label, after_sql in variants:
+    sql = same_result.replace("{{before}}", before_sql).replace("{{after}}", after_sql)
+    sql = sql.replace("{{columns}}", "customer_id, shipping")
+    [row] = query(sql)
+    print(f"  {label}: {row}")
+    measured_lines.append(
+        f"{label:<32}{row['before_rows']:<13}{row['after_rows']:<12}{row['rows_only_in_before']:<16}"
+        f"{row['rows_only_in_after']:<15}{row['ok']}"
+    )
+oks = [line[-1] for line in measured_lines]
+check(oks == ["1", "0", "0"], "only the exists rewrite returns the same rows")
+for line in measured_lines:
+    check(line in unslop_doc, f"sql-unslop's worked example shows: {line.split('  ')[0]}")
+
+# incident-triage: measure the shipped (buggy) build layer by layer for one day.
+step("incident-triage: layer-bisect.sql names fct_orders as the first diverging layer")
+day = "date '2026-03-02'"
+layers = f"""
+  select 1 as step, 'raw' as layer, sum(amount) as amount from (
+    select lines.quantity * lines.unit_price as amount
+    from base.raw_orders as orders
+    inner join base.raw_order_lines as lines on lines.order_id = orders.order_id
+    where orders.status = 'completed' and cast(orders.ordered_at as date) = {day}
+    union all
+    select shipping_fee as amount from base.raw_orders
+    where status = 'completed' and cast(ordered_at as date) = {day}
+  ) as raw_amounts
+  union all
+  select 2, 'stg', sum(amount) from (
+    select lines.quantity * lines.unit_price as amount
+    from base.stg_orders as orders
+    inner join base.stg_order_lines as lines on lines.order_id = orders.order_id
+    where orders.status = 'completed' and orders.order_date = {day}
+    union all
+    select shipping_fee as amount from base.stg_orders where status = 'completed' and order_date = {day}
+  ) as stg_amounts
+  union all
+  select 3, 'fct_orders', sum(order_total) from base.fct_orders where status = 'completed' and order_date = {day}
+  union all
+  select 4, 'fct_daily_revenue', sum(revenue) from base.fct_daily_revenue where order_date = {day}
+"""
+bisect = query(fill(SKILLS / "incident-triage/references/layer-bisect.sql", layers=layers, tolerance="0"))
+triage_doc = (SKILLS / "incident-triage/SKILL.md").read_text()
+for row in bisect:
+    print(f"  {row}")
+    gap = "" if row["gap"] is None else row["gap"]
+    diverges = "" if row["previous_layer"] is None else row["diverges"]
+    line = f"{row['step']:<6}{row['layer']:<19}{row['amount']:<8}{gap!s:<6}{diverges!s:<10}{row['first_divergence']}"
+    check(line.rstrip() in triage_doc, f"incident-triage's worked example shows layer {row['layer']} as measured")
+check([r["first_divergence"] for r in bisect] == [0, 0, 1, 0], "the first divergence is at fct_orders")
+check(bisect[2]["gap"] == 1600, "fct_orders is 1600 above staging on 2026-03-02")
+
+per_order_stg = f"""select orders.order_id as metric_key, orders.order_date as period,
+    coalesce((select sum(lines.quantity * lines.unit_price) from base.stg_order_lines as lines
+      where lines.order_id = orders.order_id), 0) + orders.shipping_fee as amount
+  from base.stg_orders as orders where orders.status = 'completed' and orders.order_date = {day}"""
+per_order_fct = f"""select order_id as metric_key, order_date as period, order_total as amount
+  from base.fct_orders where status = 'completed' and order_date = {day}"""
+moved = query(fill(compare, definition_a=per_order_fct, definition_b=per_order_stg))
+print(f"  {moved}")
+by_difference = {r["difference"]: r for r in moved}
+check(
+    set(by_difference) == {"amount_differs"} and by_difference["amount_differs"]["row_count"] == 1,
+    "one completed order on that day moved, and only its amount",
+)
+check(by_difference["amount_differs"]["amount_gap"] == 1600, "its gap is the 1600 the layers showed")
+check("`o04`, with a gap of 1600" in triage_doc, "incident-triage names o04 and its gap")
+
+# sql-reviewer: the agent's proof queries, filled for the shipped fct_orders.
+step("sql-reviewer: the fan-out proof finds the order lines that multiply the shipping fee")
+reviewer = (REPO / "plugins/dstack/agents/sql-reviewer.md").read_text()
+fan_out = re.search(r"\*\*Fan-out:\*\* the join key's rows per key on the many side, `([^`]+)`", reviewer).group(1)
+grain = re.search(r"\*\*Broken grain:\*\* the key check, `([^`]+)`", reviewer).group(1)
+fan_rows = query(
+    fan_out.replace("<key>", "order_id").replace("<right side>", "base.stg_order_lines") + " order by order_id"
+)
+print(f"  fan-out: {fan_rows}")
+check(
+    [(r["order_id"], r["count_star()"]) for r in fan_rows] == [("o02", 2), ("o04", 3)],
+    "orders o02 and o04 have more than one line, so the join fans them out",
+)
+grain_row = list(query(grain.replace("<key>", "order_id").replace("<model>", "base.fct_orders"))[0].values())
+print(f"  grain: {grain_row}")
+check(grain_row == [6, 6, 0], "the key check passes, so the defect is the sum, not the key")
 
 print()
 if failures:
