@@ -196,6 +196,36 @@ const rules = [
     file: "de-mode/SKILL.md",
     phrase: "A green build is not that evidence.",
   },
+  {
+    source: "dstack#9 a definition conflict is settled by rows",
+    file: "definition-grill/SKILL.md",
+    phrase: "A conflict is settled by rows, never by preference.",
+  },
+  {
+    source: "dstack#9 every class of difference gets a cause",
+    file: "definition-grill/SKILL.md",
+    phrase: "A class you cannot attribute is an open fact, not a question for the user.",
+  },
+  {
+    source: "dstack#9 the comparison checks keys before joining",
+    file: "definition-grill/references/compare-definitions.md",
+    phrase: "A duplicate key would fan out the comparison join and invent differences.",
+  },
+  {
+    source: "dstack#9 the glossary holds no formulas",
+    file: "data-modeling-docs/SKILL.md",
+    phrase: "they do not belong in `GLOSSARY.md`",
+  },
+  {
+    source: "dstack#9 requirements-grill does not own the ledgers",
+    file: "requirements-grill/SKILL.md",
+    phrase: "This skill does not edit `GLOSSARY.md` or `METRICS.md`.",
+  },
+  {
+    source: "dstack#9 de-mode routes a metric definition to definition-grill",
+    file: "de-mode/SKILL.md",
+    phrase: "Settle the definition with the user through **definition-grill**",
+  },
 ];
 
 describe("port-local skill rules", () => {
