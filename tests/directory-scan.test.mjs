@@ -1,5 +1,5 @@
-// The plugin directory held pstack 0.9.125 with MCP_FORWARDS_CREDENTIAL_ENV.
-// Seven probe scans of history-free snapshots (michael-denyer/pstack-scan-probe)
+// The plugin directory held dstack 0.9.125 with MCP_FORWARDS_CREDENTIAL_ENV.
+// Seven probe scans of history-free snapshots (michael-denyer/dstack-scan-probe)
 // isolated the two shapes its scanner reads as a credential forward: a child
 // that inherits the whole environment, or a parameter that defaults to it, and
 // a local, parameter, field, or discriminant named key near a file read. The
@@ -12,19 +12,16 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = fileURLToPath(new URL("../plugins/pstack/", import.meta.url));
+const root = fileURLToPath(new URL("../plugins/dstack/", import.meta.url));
 
 const VERIFIED = [
-  "pi/agent-files.ts",
-  "pi/config.ts",
   "skills/poteto-mode/scripts/check-playbooks.mjs",
-  "skills/poteto-mode/scripts/codex-session-effort.mjs",
   "skills/poteto-mode/scripts/watch-pr/policy.ts",
   "skills/poteto-mode/scripts/watch-pr/shipping.test.ts",
   "skills/poteto-mode/scripts/watch-pr/types.ts",
   "skills/poteto-mode/scripts/worktree-audit.mjs",
   "skills/reflect/scripts/claude-project-dir.mjs",
-  "skills/setup-pstack/scripts/sheet.awk",
+  "skills/setup-dstack/scripts/sheet.awk",
   "skills/statechart/scripts/backends/cfg.ts",
   "skills/statechart/scripts/frontends/config.ts",
   "skills/statechart/scripts/frontends/spec.ts",

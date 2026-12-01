@@ -1,10 +1,10 @@
 name: Feature request or question
-description: Propose a change to pstack, or ask how something works.
+description: Propose a change to dstack, or ask how something works.
 body:
   - type: markdown
     attributes:
       value: |
-        Write for a reader who has never seen your project. Use pstack's own skill, command, and file names, and leave out names that exist only in your repository.
+        Write for a reader who has never seen your project. Use dstack's own skill, command, and file names, and leave out names that exist only in your repository.
   - type: textarea
     id: problem
     attributes:
@@ -15,7 +15,7 @@ body:
   - type: textarea
     id: proposal
     attributes:
-      label: What you would like pstack to do
+      label: What you would like dstack to do
       description: The change you propose, in one or two plain sentences. Leave this empty for a question.
   - type: textarea
     id: workaround

@@ -15,14 +15,14 @@ const CLAUDE_DIR = new RegExp(
     /(?:\.claude|CLAUDE_CONFIG_DIR)\}?\/(?:projects|shell-snapshots)\b/,
     /(?:~|(?<![A-Z_])HOME\}?|CLAUDE_CONFIG_DIR\}?)\/(?:\.claude\}?\/)?(?:skills|plugins)\b/,
     /\0\/plugins\b/,
-    // pstack's own orchestrate store and setup-pstack's resolved include line stay under ~/.claude.
-    /(?:~|(?<![A-Z_])\$\{?HOME\}?)\/\.claude\/(?!orchestrate\b|pstack-models\.md\b)/,
+    // dstack's own orchestrate store and setup-dstack's resolved include line stay under ~/.claude.
+    /(?:~|(?<![A-Z_])\$\{?HOME\}?)\/\.claude\/(?!orchestrate\b|dstack-models\.md\b)/,
   ]
     .map((pattern) => pattern.source)
     .join("|"),
 );
 const SLASH_ONLY_ENCODING = /`\/` → `-`|leading slash dropped/;
-const HISTORY = new Set(["CHANGES.md"]);
+const HISTORY = new Set(["CHANGES.md", "docs/UPSTREAM-CHANGES.md"]);
 
 function linesMatching(pattern, root = repoRoot) {
   const hits = [];
@@ -41,7 +41,7 @@ function linesMatching(pattern, root = repoRoot) {
 }
 
 test("the scan includes tracked and untracked source, but not ignored session backups", () => {
-  const root = mkdtempSync(join(tmpdir(), "pstack-config-scan-"));
+  const root = mkdtempSync(join(tmpdir(), "dstack-config-scan-"));
   try {
     execFileSync("git", ["init", "-q", root]);
     writeFileSync(join(root, ".gitignore"), ".remember/\n");

@@ -10,7 +10,7 @@ import { changes, plan, problems } from "../tools/generate.mjs";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 test("an autocrlf checkout keeps generator inputs current and binary assets intact", () => {
-  const root = mkdtempSync(join(tmpdir(), "pstack-generate-checkout-"));
+  const root = mkdtempSync(join(tmpdir(), "dstack-generate-checkout-"));
   try {
     cpSync(repoRoot, root, { recursive: true, filter: (src) => ![".git", "node_modules"].includes(basename(src)) });
     const binary = Buffer.from([0, 10, 13, 10, 255]);
@@ -25,8 +25,8 @@ test("an autocrlf checkout keeps generator inputs current and binary assets inta
     for (const file of git("ls-files", "-z").stdout.split("\0").filter(Boolean)) rmSync(join(root, file));
     git("checkout-index", "--all", "--force");
 
-    expect(readFileSync(join(root, "plugins/pstack/skills/poteto-mode/SKILL.md"), "utf8").includes("\r\n")).toBe(false);
-    expect(readFileSync(join(root, "plugins/pstack/hooks/session-start.sh"), "utf8").includes("\r\n")).toBe(false);
+    expect(readFileSync(join(root, "plugins/dstack/skills/poteto-mode/SKILL.md"), "utf8").includes("\r\n")).toBe(false);
+    expect(readFileSync(join(root, "plugins/dstack/hooks/session-start.sh"), "utf8").includes("\r\n")).toBe(false);
     expect(readFileSync(join(root, "binary.dat"))).toEqual(binary);
     expect(changes(root, plan(root))).toEqual([]);
     expect(problems(root)).toEqual([]);
