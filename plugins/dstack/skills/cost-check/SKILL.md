@@ -25,6 +25,7 @@ Price the scan before it runs, and explain the number after (the **price-the-sca
 | `below_estimate` | Read less than estimated. | On a clustered table, the dry run is an upper bound and block pruning happens at run time (BigQuery cost best practices). Confirm the cluster filter is what saved it. A query on `INFORMATION_SCHEMA.JOBS` itself also dry-runs high. |
 | `above_estimate` | Read more than estimated. | The table grew between the dry run and the run, a view or script statement the dry run did not expand, or a different SQL ran than the one you dry-ran. Find which, with the job's SQL. |
 | `cache_hit` | The result came from cache and read nothing. | The run says nothing about the query's cost. Rerun with the cache off to measure it. |
+| `bytes_unknown` | The estimate or the actual has no bytes, so the run cannot be compared. | On BigQuery, `total_bytes_processed` is empty for a job that read a table with a row-level access policy, and a running job has no bytes yet (INFORMATION_SCHEMA.JOBS reference). A dry run that returned no number is the same. Say the number is missing; do not count the label as matching. |
 | `not_run` | Estimated, never ran, or its job was not found. | Check the label or the job id. |
 | `not_estimated` | Ran without a dry run. | Dry-run it now, so the next run has an estimate. |
 

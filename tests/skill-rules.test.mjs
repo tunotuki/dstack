@@ -247,6 +247,16 @@ const rules = [
     phrase: "Every row outside `same` must be a row you predicted. A row you did not predict is the finding.",
   },
   {
+    source: "dstack#11 INFORMATION_SCHEMA.JOBS is scoped to one project",
+    file: "lineage-impact/SKILL.md",
+    phrase: "but only for jobs run in the project you query it in, in one region",
+  },
+  {
+    source: "dstack#11 a missing byte count is not a match",
+    file: "cost-check/SKILL.md",
+    phrase: "do not count the label as matching",
+  },
+  {
     source: "dstack#11 cost-check embeds no prices",
     file: "cost-check/SKILL.md",
     phrase: "this skill does not convert bytes to money",

@@ -175,6 +175,32 @@ describe("compare-estimate.sql", () => {
     expect(loose.clustered_scan).toBe("as_estimated");
   });
 
+  test("the tolerance bounds the estimate on both sides", () => {
+    const edges = compareEstimates(
+      [["low_in", 1000], ["low_out", 1000], ["high_in", 1000], ["high_out", 1000]],
+      [["low_in", 905, 905, 0], ["low_out", 895, 895, 0], ["high_in", 1095, 1095, 0], ["high_out", 1105, 1105, 0]],
+    );
+    expect(Object.fromEntries(edges.map((r) => [r.label, r.result]))).toEqual({
+      high_in: "as_estimated",
+      high_out: "above_estimate",
+      low_in: "as_estimated",
+      low_out: "below_estimate",
+    });
+  });
+
+  test("a missing byte count is bytes_unknown, never as_estimated", () => {
+    const rows = compareEstimates(
+      [["running", 500 * MB], ["row_policy", 500 * MB], ["no_dry_run_bytes", null], ["cached_running", 300 * MB]],
+      [["running", null, null, 0], ["row_policy", null, 10 * MB, 0], ["no_dry_run_bytes", 400 * MB, 400 * MB, 0], ["cached_running", null, null, null]],
+    );
+    expect(Object.fromEntries(rows.map((r) => [r.label, r.result]))).toEqual({
+      cached_running: "bytes_unknown",
+      no_dry_run_bytes: "bytes_unknown",
+      row_policy: "bytes_unknown",
+      running: "bytes_unknown",
+    });
+  });
+
   test("reports the bytes billed beyond those processed", () => {
     const rows = Object.fromEntries(compareEstimates(estimates, actuals).map((r) => [r.label, r.billed_over_processed]));
     expect(rows.small_lookup).toBe(9 * MB);
@@ -185,7 +211,7 @@ describe("compare-estimate.sql", () => {
   test("SKILL.md's table lists exactly the classes the SQL returns", () => {
     const sqlClasses = new Set([...estimateSql.matchAll(/then '([a-z_]+)'|else '([a-z_]+)'/g)].map((m) => m[1] ?? m[2]));
     const documented = new Set([...read("cost-check/SKILL.md").matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]));
-    expect(sqlClasses.size).toBe(6);
+    expect(sqlClasses.size).toBe(7);
     expect([...documented].sort()).toEqual([...sqlClasses].sort());
   });
 });

@@ -142,7 +142,7 @@ print(f"  reconcile: {counts}")
 check(counts["base_orders"] == counts["dev_orders"] == 6, "both builds keep one row per order")
 check(counts["dev_lines"] == counts["source_lines"], "line amounts reconcile to the source lines")
 
-# lineage-impact: census of readers, then prove the one safety fact by query.
+# lineage-impact: list the readers, then prove the one safety fact by query.
 step("lineage-impact: dbt lists every downstream reader of fct_orders")
 downstream = listed("--select", "fct_orders+", "--resource-type", "model", "exposure")
 print(f"  {downstream}")
@@ -259,10 +259,12 @@ step("cost-check: compare-estimate.sql classifies estimates and actuals on DuckD
 estimate_rows = query(
     fill(
         SKILLS / "cost-check/references/compare-estimate.sql",
-        estimates="select * from (values ('steady', 100), ('pruned', 800), ('grew', 100), ('cached', 300), ('skipped', 50))"
+        estimates="select * from (values ('steady', 100), ('pruned', 800), ('grew', 100), ('cached', 300), ('skipped', 50),"
+        " ('rls', 500), ('undry', null))"
         " as t(label, estimated_bytes)",
         actuals="select * from (values ('steady', 104, 104, false), ('pruned', 90, 90, false), ('grew', 150, 150, false),"
-        " ('cached', 0, 0, true), ('adhoc', 40, 40, false)) as t(label, bytes_processed, bytes_billed, cache_hit)",
+        " ('cached', 0, 0, true), ('adhoc', 40, 40, false), ('rls', null, 10, false), ('undry', 400, 400, false))"
+        " as t(label, bytes_processed, bytes_billed, cache_hit)",
         tolerance="0.1",
     )
 )
@@ -275,8 +277,10 @@ check(
         "cached": "cache_hit",
         "grew": "above_estimate",
         "pruned": "below_estimate",
+        "rls": "bytes_unknown",
         "skipped": "not_run",
         "steady": "as_estimated",
+        "undry": "bytes_unknown",
     },
     "every class comes out as on SQLite",
 )
