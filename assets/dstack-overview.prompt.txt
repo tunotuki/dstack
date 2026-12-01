@@ -8,7 +8,7 @@ Restyle the current dstack README infographic to match the agent-formal-verify a
 Change the visual treatment throughout. Use a near-black ink/navy field, a fine angular electric-blue perimeter, discreet grid marks, cyan signal traces with controlled local bloom, small warm amber highlights, crisp dimensional folded-corner document illustrations, and clean, bold, open white sans-serif headings. The whole composition has the header's carefully spaced technical illustration, the overview's thin chamfered frames, and high contrast at normal GitHub README width. Give diagram symbols the same refined outline treatment as the header's document illustration; use bright edges, subtle shading, and dark glass-like fills instead of thick filled blocks. Keep the recognizable left-to-right flow, visual hierarchy and horizontal footer bands. Size around 2:1 landscape; fit cleanly inside the frame with generous safe margins. Avoid excessive bloom, texture behind lettering, cramped condensed labels, or gradients inside the letters.
 
 Use exactly the words, case and punctuation on the dstack target. Preserve every piece of content and keep each with its diagram. This is the text inventory:
-• Large project label “poteto-mode”; host group “Claude Code”, “Codex”, “Pi”.
+• Large project label “de-mode”; host group “Claude Code”, “Codex”, “Pi”.
 • Left source document: “Your request”.
 • First main column “Choose a playbook”: “Plan”, “Bugs”, “Features”, “Refactor”. Plan is highlighted in amber. Beneath: “PRs, performance, investigations...”.
 • Second column “Plan and delegate”: “architect” over a planning tree, then “arena” over a grid of six candidates and “swarm” over a node network.

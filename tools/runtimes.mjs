@@ -1,7 +1,7 @@
 // dstack ships to Claude Code only. This module keeps the few pieces of the
 // upstream multi-runtime table that the Claude Code build still needs.
 
-// poteto-mode's Platform Adaptation sentence.
+// de-mode's Platform Adaptation sentence.
 export const PLATFORM_ADAPTATION_OPEN = "These skills use Claude Code tool names";
 
 export function platformAdaptation() {

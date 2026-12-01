@@ -35,7 +35,7 @@ Then ask for the default reasoning effort, the `default effort` line. It is `ses
 
 ### 4. Choose whether the session hook routes tasks
 
-The plugin's `SessionStart` hook injects the poteto-mode mandate on startup, resume, clear, and compact. Ask whether to keep the hook. The default is on. The answer is the `session hook` line in the sheet: `on` or `off`. With no sheet or no line, the hook injects. An environment that sets `DSTACK_SESSION_HOOK=off` keeps the hook off whatever the sheet says. A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) starts with an empty home, so a user sheet written there does not reach the next session. To keep the hook off there, tell the user to set `DSTACK_SESSION_HOOK=off` in the cloud environment's settings or to commit a project sheet.
+The plugin's `SessionStart` hook injects the de-mode mandate on startup, resume, clear, and compact. Ask whether to keep the hook. The default is on. The answer is the `session hook` line in the sheet: `on` or `off`. With no sheet or no line, the hook injects. An environment that sets `DSTACK_SESSION_HOOK=off` keeps the hook off whatever the sheet says. A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) starts with an empty home, so a user sheet written there does not reach the next session. To keep the hook off there, tell the user to set `DSTACK_SESSION_HOOK=off` in the cloud environment's settings or to commit a project sheet.
 
 ### 5. Validate
 
@@ -48,18 +48,20 @@ Write the sheet with the shape below. Overwrite the whole file so re-runs stay i
 ```markdown
 # dstack model configuration
 
-Per-role model overrides for dstack skills. Each dstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` starts from the parent session's effort. `session hook: off` stops dstack's routing hook from injecting the poteto-mode mandate; any other value, or no line, leaves it on. Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.
+Per-role model overrides for dstack skills. Each dstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` starts from the parent session's effort. `session hook: off` stops dstack's routing hook from injecting the de-mode mandate; any other value, or no line, leaves it on. Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.
 
 feature, refactoring: sonnet
 bug-fix: opus
 perf-issue: opus
 hillclimb: opus
 judgment and prose: opus
+definition rulings: opus
+lineage and reconciliation: sonnet
 strongest judgment: fable
-arena runners: opus, fable, sonnet, haiku
-arena cross-judge pool: opus, fable, sonnet, haiku
+arena runners: opus, fable, sonnet
+arena cross-judge pool: opus, fable, sonnet
 swarm workers: opus
-interrogate reviewers: opus, fable, sonnet, haiku
+interrogate reviewers: opus, fable, sonnet
 thermos reviewers: opus
 no-comments reviewer: opus
 
@@ -88,7 +90,7 @@ Check whether the project already has a formal verification skill (a project ski
 Stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`).
 
 - Available Claude models: `opus`, `fable`, `sonnet`, `haiku`
-- Default panel: `opus`, `fable`, `sonnet`, `haiku`
+- Default panel: `opus`, `fable`, `sonnet`
 - Reasoning effort levels: `low`, `medium`, `high`, `xhigh`, `max`
 - Default reasoning effort: `session`
 - Single-role default: `opus`

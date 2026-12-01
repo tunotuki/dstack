@@ -15,11 +15,11 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../plugins/dstack/", import.meta.url));
 
 const VERIFIED = [
-  "skills/poteto-mode/scripts/check-playbooks.mjs",
-  "skills/poteto-mode/scripts/watch-pr/policy.ts",
-  "skills/poteto-mode/scripts/watch-pr/shipping.test.ts",
-  "skills/poteto-mode/scripts/watch-pr/types.ts",
-  "skills/poteto-mode/scripts/worktree-audit.mjs",
+  "skills/de-mode/scripts/check-playbooks.mjs",
+  "skills/de-mode/scripts/watch-pr/policy.ts",
+  "skills/de-mode/scripts/watch-pr/shipping.test.ts",
+  "skills/de-mode/scripts/watch-pr/types.ts",
+  "skills/de-mode/scripts/worktree-audit.mjs",
   "skills/reflect/scripts/claude-project-dir.mjs",
   "skills/setup-dstack/scripts/sheet.awk",
   "skills/statechart/scripts/backends/cfg.ts",

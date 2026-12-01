@@ -38,10 +38,10 @@ When adding a skill, include `name` and `description` in its frontmatter. Public
 
 Change model defaults in `models.json`, never in a skill body. A role names a tier from `tiers` (`default`, `strongest`, `worker`, or `panel`), so moving a tier is one edit.
 
-If you touched `skills/poteto-mode/scripts/`:
+If you touched `skills/de-mode/scripts/`:
 
 ```shell
-cd plugins/dstack/skills/poteto-mode/scripts
+cd plugins/dstack/skills/de-mode/scripts
 bun install --frozen-lockfile
 bun run typecheck
 bun test watch-pr

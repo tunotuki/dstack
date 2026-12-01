@@ -27,17 +27,17 @@ import { validateProsePaths, validateSkillsTree, walk } from "../tools/validate-
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const skillsDir = join(repoRoot, "plugins/dstack/skills");
 const requiredPortableFiles = [
-  "poteto-mode/references/agents/comment-sicko.md",
-  "poteto-mode/references/licenses/LICENSE",
-  "poteto-mode/references/licenses/LICENSE-cursor-team-kit",
-  "poteto-mode/references/licenses/LICENSE-thermos",
-  "poteto-mode/references/licenses/NOTICE.md",
+  "de-mode/references/agents/comment-sicko.md",
+  "de-mode/references/licenses/LICENSE",
+  "de-mode/references/licenses/LICENSE-cursor-team-kit",
+  "de-mode/references/licenses/LICENSE-thermos",
+  "de-mode/references/licenses/NOTICE.md",
 ];
 
 describe("shared Agent Skills tree", () => {
-  test("public skills include poteto-mode and exclude every principle leaf", () => {
+  test("public skills include de-mode and exclude every principle leaf", () => {
     const names = publicSkills(skillsDir);
-    expect(names).toContain("poteto-mode");
+    expect(names).toContain("de-mode");
     expect(names.some((n) => n.startsWith("principle-"))).toBe(false);
   });
 
@@ -352,7 +352,7 @@ describe("shared Agent Skills tree", () => {
         symlinkSync(join(skillsDir, name), join(installed, name), "dir");
       }
 
-      const poteto = join(installed, "poteto-mode");
+      const poteto = join(installed, "de-mode");
       for (const file of [
         join(poteto, "SKILL.md"),
         join(poteto, "references", "merge-safety.md"),

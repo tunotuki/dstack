@@ -4,13 +4,13 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 68 skill directories: 44 public skills and 24 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$poteto-mode`, or pick one from `/skills`.
+The package includes 68 skill directories: 44 public skills and 24 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$de-mode`, or pick one from `/skills`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
 | command | use it when |
 | --- | --- |
-| `/poteto-mode` | default entry point for any non-trivial task |
+| `/de-mode` | default entry point for any non-trivial task |
 | `/how` | walk through how a subsystem works |
 | `/why` | investigate why something was built this way (parallel multi-MCP evidence) |
 | `/architect` | settle types and module shape before writing code that crosses a function boundary |
@@ -61,19 +61,24 @@ dstack ships to Claude Code only (2.1.292 or later). The skills use Claude tool 
 
 ### Automatic routing
 
-The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/dstack/hooks/session-start-context.md) on startup, resume, clear, and compact. It tells the agent to invoke `dstack:poteto-mode` when a task meets any of these:
+The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/dstack/hooks/session-start-context.md) on startup, resume, clear, and compact. It tells the agent to invoke `dstack:de-mode` when a task meets any of these:
 
-- It touches more than one file or changes a signature other files call.
-- It involves a design or architecture choice.
-- It concerns a bug with an unknown cause or a performance issue.
+- It touches more than one model, table, or pipeline file, or changes a signature other files call.
+- It changes an existing table's schema, grain, keys, or partitioning.
+- It adds or changes the definition of a metric.
+- A number is wrong, late, slow, or expensive, and the cause is not yet known.
 
-Smaller tasks proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
+Smaller tasks, such as one new column that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.
 
 ### Windows
 
-Claude Code runs `hooks/session-start.sh` through Git Bash on Windows. `hooks/session-start.ps1` is its native PowerShell twin, kept in step with the shell script and tested on a Windows runner against the same off-switch cases. `hooks/hooks.json` wires the shell script; wiring the PowerShell one is not done yet (未検証: whether Claude Code on Windows without Git Bash needs it).
+On Windows, Claude Code runs a shell-form hook through Git Bash, and through PowerShell when it finds no Git Bash ([hooks reference](https://code.claude.com/docs/en/hooks#exec-form-and-shell-form)). Git Bash comes with [Git for Windows](https://git-scm.com/downloads/win), and `CLAUDE_CODE_GIT_BASH_PATH` points Claude Code at one it does not find on its own. A `git` from another distribution, such as MSYS2, does not count.
+
+The command in `hooks/hooks.json` reads correctly in both shells. Bash runs `hooks/session-start.sh` and exits. PowerShell reads the shell lines as a block comment and runs `hooks/session-start.ps1`, the script's native twin, through `powershell -ExecutionPolicy Bypass -File`, so a restrictive execution policy does not stop it. Both scripts honor the same sheet and `DSTACK_SESSION_HOOK` switches, and the Windows CI job runs the command through each shell.
+
+Checked with Claude Code 2.1.268 on Windows, in an empty git repository, both with Git Bash (`CLAUDE_CODE_GIT_BASH_PATH` set) and without it: the SessionStart hook exited 0 and its output matched `hooks/session-start-context.md` byte for byte after line endings.
 
 ## Configuration and dependencies
 
@@ -87,7 +92,7 @@ Install dependencies for the workflows you use:
 | --- | --- |
 | GitHub CLI, `gh` | PR monitoring and shipping. The bundled `watch-pr` requires GitHub CLI 2.48 or later to read all pages of check suites. |
 | Bun | The bundled `watch-pr` scripts. Their bootstrap installs script dependencies on first run. |
-| `plugin-dev` | Claude Code skill-authoring guidance used by `automate-me`, `reflect`, and `poteto-mode`. |
+| `plugin-dev` | Claude Code skill-authoring guidance used by `automate-me`, `reflect`, and `de-mode`. |
 
 Install the Claude Code skill-authoring companion with:
 
@@ -98,9 +103,9 @@ Install the Claude Code skill-authoring companion with:
 
 Those authoring workflows need `plugin-dev` for their guidance; other workflows do not.
 
-Playbooks use the runtime's task-tracking tools or an uncommitted `todo.md` checklist. For Claude Code, the repository documents `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; see [platform adaptation](../plugins/dstack/skills/poteto-mode/SKILL.md#platform-adaptation).
+Playbooks use the runtime's task-tracking tools or an uncommitted `todo.md` checklist. For Claude Code, the repository documents `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`; see [platform adaptation](../plugins/dstack/skills/de-mode/SKILL.md#platform-adaptation).
 
-Use [create-verification-skill](../plugins/dstack/skills/create-verification-skill/SKILL.md) to record how the agent should run and check your project, following the [driver policy](../plugins/dstack/skills/poteto-mode/SKILL.md#non-negotiables).
+Use [create-verification-skill](../plugins/dstack/skills/create-verification-skill/SKILL.md) to record how the agent should run and check your project, following the [driver policy](../plugins/dstack/skills/de-mode/SKILL.md#non-negotiables).
 
 ## Maintenance
 
@@ -118,7 +123,7 @@ tests/                            Repository checks
 Dockerfile                        Test image (pinned bun)
 ```
 
-Skills-only installs use `plugins/dstack/skills/`. Agent references and license files are included under `poteto-mode/references/`.
+Skills-only installs use `plugins/dstack/skills/`. Agent references and license files are included under `de-mode/references/`.
 
 ### Generated files and checks
 

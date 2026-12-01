@@ -16,6 +16,8 @@ function sheet_roles(roles, panel,    n) {
   roles[++n] = "perf-issue"
   roles[++n] = "hillclimb"
   roles[++n] = "judgment and prose"
+  roles[++n] = "definition rulings"
+  roles[++n] = "lineage and reconciliation"
   roles[++n] = "strongest judgment"
   roles[++n] = "arena runners"
   roles[++n] = "arena cross-judge pool"

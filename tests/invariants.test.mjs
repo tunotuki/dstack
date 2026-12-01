@@ -81,26 +81,26 @@ describe("static plugin invariants", () => {
 
   test("a skill dispatching a plugin agent by its bare name fails and names the site", () => {
     const root = plugin((r) => {
-      agent(r, "poteto-agent");
-      skill(r, "caller", "", 'Spawn with `subagent_type: "poteto-agent"`.\n');
+      agent(r, "de-agent");
+      skill(r, "caller", "", 'Spawn with `subagent_type: "de-agent"`.\n');
     });
     expect(() => check(root)).toThrow(
-      'skills/caller/SKILL.md:6: subagent_type: "poteto-agent" (use "dstack:poteto-agent")',
+      'skills/caller/SKILL.md:6: subagent_type: "de-agent" (use "dstack:de-agent")',
     );
   });
 
   test.each([
-    "subagent_type: poteto-agent",
-    "subagent_type: 'poteto-agent'",
-    "subagent_type: `poteto-agent`",
-    'subagent_type:"poteto-agent"',
-    '"subagent_type": "poteto-agent"',
+    "subagent_type: de-agent",
+    "subagent_type: 'de-agent'",
+    "subagent_type: `de-agent`",
+    'subagent_type:"de-agent"',
+    '"subagent_type": "de-agent"',
   ])("a bare dispatch spelled %s fails and names the site", (line) => {
     const root = plugin((r) => {
-      agent(r, "poteto-agent");
+      agent(r, "de-agent");
       skill(r, "caller", "", `Spawn with ${line}.\n`);
     });
-    expect(() => check(root)).toThrow('skills/caller/SKILL.md:6: subagent_type: "poteto-agent" (use "dstack:poteto-agent")');
+    expect(() => check(root)).toThrow('skills/caller/SKILL.md:6: subagent_type: "de-agent" (use "dstack:de-agent")');
   });
 
   test.each([
@@ -123,22 +123,22 @@ describe("static plugin invariants", () => {
   });
 
   test.each([
-    'subagent_type: "dstack:poteto-agent"',
-    "subagent_type: dstack:poteto-agent",
-    "subagent_type: `dstack:poteto-agent`",
-    'subagent_type: "poteto-agent-extra"',
-    "subagent_type: poteto-agent_v2",
-    "subagent_type: poteto-agent.local",
-    "subagent_type: poteto-agentX",
-    "subagent_type: poteto-agent.2",
-    "subagent_type: poteto-agent-extra_v2",
-    "subagent_type: poteto-agent-extra.local",
-    "my_subagent_type: poteto-agent",
-    "my\\_subagent_type: poteto-agent",
-    "presubagent_type: poteto-agent",
+    'subagent_type: "dstack:de-agent"',
+    "subagent_type: dstack:de-agent",
+    "subagent_type: `dstack:de-agent`",
+    'subagent_type: "de-agent-extra"',
+    "subagent_type: de-agent_v2",
+    "subagent_type: de-agent.local",
+    "subagent_type: de-agentX",
+    "subagent_type: de-agent.2",
+    "subagent_type: de-agent-extra_v2",
+    "subagent_type: de-agent-extra.local",
+    "my_subagent_type: de-agent",
+    "my\\_subagent_type: de-agent",
+    "presubagent_type: de-agent",
   ])("a namespaced, longer, or differently keyed dispatch %s passes", (line) => {
     const root = plugin((r) => {
-      agent(r, "poteto-agent");
+      agent(r, "de-agent");
       skill(r, "caller", "", `Spawn with ${line}.\n`);
     });
     expect(() => check(root)).not.toThrow();
