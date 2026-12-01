@@ -1,16 +1,12 @@
 {
-  "lockfileVersion": 1,
+  "lockfileVersion": 2,
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "pstack",
-      "peerDependencies": {
-        "@earendil-works/pi-coding-agent": "*",
-        "typebox": "*",
+      "name": "dstack",
+      "devDependencies": {
+        "typebox": "1.3.34",
       },
-      "optionalPeers": [
-        "@earendil-works/pi-coding-agent",
-      ],
     },
   },
   "packages": {

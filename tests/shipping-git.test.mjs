@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const mergeSafety = readFileSync(new URL('../plugins/pstack/skills/poteto-mode/references/merge-safety.md', import.meta.url), 'utf8');
+const mergeSafety = readFileSync(new URL('../plugins/dstack/skills/poteto-mode/references/merge-safety.md', import.meta.url), 'utf8');
 const recipe = [...mergeSafety.matchAll(/^```sh\n([\s\S]*?)^```$/gm)]
   .map((m) => m[1]).find((block) => block.includes('git rebase'));
 if (!recipe) throw new Error('merge-safety.md has no restack recipe');
@@ -18,7 +18,7 @@ const runRecipe = (cwd, vars) => spawnSync('sh', ['-e', '-c', recipe], {
   cwd, encoding: 'utf8', env: { ...process.env, ...vars },
 });
 function fixture(body) {
-  const root = mkdtempSync(join(tmpdir(), 'pstack-shipping-'));
+  const root = mkdtempSync(join(tmpdir(), 'dstack-shipping-'));
   try {
     run(root, 'init', '-b', 'main');
     run(root, 'config', 'user.email', 'fixture@example.invalid');

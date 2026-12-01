@@ -3,11 +3,11 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkPlaybooks } from "../plugins/pstack/skills/poteto-mode/scripts/check-playbooks.mjs";
+import { checkPlaybooks } from "../plugins/dstack/skills/poteto-mode/scripts/check-playbooks.mjs";
 
 setDefaultTimeout(30_000);
 
-const script = join(import.meta.dir, "../plugins/pstack/skills/poteto-mode/scripts/check-playbooks.mjs");
+const script = join(import.meta.dir, "../plugins/dstack/skills/poteto-mode/scripts/check-playbooks.mjs");
 
 function writePlaybooks(dir, playbooks) {
   mkdirSync(join(dir, ".agents/playbooks"), { recursive: true });
@@ -16,9 +16,9 @@ function writePlaybooks(dir, playbooks) {
 
 function run(playbooks, { throughSymlink = false, cwd = ".", args = ["."], home = null, rootIsHome = false } = {}) {
   // The script reports the resolved working directory; macOS tmpdir() sits behind the /var symlink.
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "pstack-check-playbooks-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "dstack-check-playbooks-")));
   // A throwaway home keeps the developer's own ~/.agents/playbooks out of every result.
-  const homeDir = rootIsHome ? root : realpathSync(mkdtempSync(join(tmpdir(), "pstack-check-playbooks-home-")));
+  const homeDir = rootIsHome ? root : realpathSync(mkdtempSync(join(tmpdir(), "dstack-check-playbooks-home-")));
   try {
     if (playbooks) writePlaybooks(root, playbooks);
     if (home) writePlaybooks(homeDir, home);
@@ -47,7 +47,7 @@ describe("project playbooks", () => {
     const result = run({
       "bug-fix.md": '---\nextends: bug-fix\nwhen: Use it for any bug report.\n---\n- **In** "Binary-search the cause": compare with main.\n',
     });
-    expect(result).toEqual({ code: 0, out: "Every project playbook matches this pstack's playbooks.\n" });
+    expect(result).toEqual({ code: 0, out: "Every project playbook matches this dstack's playbooks.\n" });
   });
 
   test("an unknown base, step text the base does not say, and an unquoted change all fail", () => {
@@ -58,7 +58,7 @@ describe("project playbooks", () => {
     });
     expect(result.code).toBe(1);
     expect(result.out).toContain('.agents/playbooks/bug-fix.md: "Ask the user to reproduce it" is not in any playbook it extends');
-    expect(result.out).toContain(".agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for");
+    expect(result.out).toContain(".agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for");
     expect(result.out).toContain(".agents/playbooks/fix.md: a change has no straight-quoted step text to anchor on");
   });
 
@@ -69,7 +69,7 @@ describe("project playbooks", () => {
     );
     expect(result).toEqual({
       code: 1,
-      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for\n",
+      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for\n",
     });
   });
 
@@ -89,7 +89,7 @@ describe("project playbooks", () => {
     ["a closing delimiter at the end of the file", "---\nextends: bug-fix\nwhen: Use it for any bug report.\n---"],
   ])("frontmatter written as valid YAML passes: %s", (_, front) => {
     const result = run({ "bug-fix.md": `${front}${front.endsWith("---") ? "" : '- **In** "Binary-search the cause": compare with main.\n'}` });
-    expect(result).toEqual({ code: 0, out: "Every project playbook matches this pstack's playbooks.\n" });
+    expect(result).toEqual({ code: 0, out: "Every project playbook matches this dstack's playbooks.\n" });
   });
 
   test("YAML comments follow values and cannot supply the required condition", () => {
@@ -110,7 +110,7 @@ describe("project playbooks", () => {
   });
 
   test("a base without numbered steps anchors changes on one paragraph or list item, never a heading", () => {
-    const root = mkdtempSync(join(tmpdir(), "pstack-check-playbooks-"));
+    const root = mkdtempSync(join(tmpdir(), "dstack-check-playbooks-"));
     try {
       const bundled = join(root, "bundled");
       mkdirSync(bundled);
@@ -138,7 +138,7 @@ describe("project playbooks", () => {
     ["an ATX heading with a tab", "prose", "##\tProse heading\n\nWork off main.\n"],
     ["an ATX heading with a tab after a numbered step", "steps", "1. Work off main.\n##\tProse heading\n"],
   ])("a heading cannot anchor a change: %s", (_, stem, base) => {
-    const root = mkdtempSync(join(tmpdir(), "pstack-check-playbooks-"));
+    const root = mkdtempSync(join(tmpdir(), "dstack-check-playbooks-"));
     try {
       const bundled = join(root, "bundled");
       mkdirSync(bundled);
@@ -155,7 +155,7 @@ describe("project playbooks", () => {
   });
 
   test("a line of dashes under a list item leaves the item an anchor", () => {
-    const root = mkdtempSync(join(tmpdir(), "pstack-check-playbooks-"));
+    const root = mkdtempSync(join(tmpdir(), "dstack-check-playbooks-"));
     try {
       const bundled = join(root, "bundled");
       mkdirSync(bundled);
@@ -169,8 +169,8 @@ describe("project playbooks", () => {
 
   // An upstream sync that adds one numbered list to either playbook turns every other line unanchorable.
   test("every prose line of the bundled playbooks without numbered steps anchors a change", () => {
-    const bundled = join(import.meta.dir, "../plugins/pstack/skills/poteto-mode/playbooks");
-    const root = mkdtempSync(join(tmpdir(), "pstack-check-playbooks-"));
+    const bundled = join(import.meta.dir, "../plugins/dstack/skills/poteto-mode/playbooks");
+    const root = mkdtempSync(join(tmpdir(), "dstack-check-playbooks-"));
     try {
       for (const stem of ["opening-a-pr", "babysit"]) {
         const changes = readFileSync(join(bundled, `${stem}.md`), "utf8")
@@ -190,7 +190,7 @@ describe("project playbooks", () => {
     const result = run({ "ship.md": '---\nextends: "[shipping]"\nwhen: Use it to ship.\n---\n' });
     expect(result).toEqual({
       code: 1,
-      out: ".agents/playbooks/ship.md: extends `[shipping]`, which this pstack has no playbook for\n",
+      out: ".agents/playbooks/ship.md: extends `[shipping]`, which this dstack has no playbook for\n",
     });
   });
 
@@ -198,21 +198,21 @@ describe("project playbooks", () => {
     const result = run({
       "bug-fix.md": '---\r\nextends: bug-fix\r\nwhen: Use it for any bug report.\r\n---\r\n- **In** "Binary-search the cause": compare with main.\r\n',
     });
-    expect(result).toEqual({ code: 0, out: "Every project playbook matches this pstack's playbooks.\n" });
+    expect(result).toEqual({ code: 0, out: "Every project playbook matches this dstack's playbooks.\n" });
   });
 
   test("a playbook saved with a UTF-8 byte-order mark passes", () => {
     const result = run({
       "bug-fix.md": '\uFEFF---\r\nextends: bug-fix\r\nwhen: Use it for any bug report.\r\n---\r\n- **In** "Binary-search the cause": compare with main.\r\n',
     });
-    expect(result).toEqual({ code: 0, out: "Every project playbook matches this pstack's playbooks.\n" });
+    expect(result).toEqual({ code: 0, out: "Every project playbook matches this dstack's playbooks.\n" });
   });
 
   test("with no argument the root is the working directory", () => {
     const result = run({ "ship.md": "---\nextends: shipping-v2\nwhen: Use it to ship.\n---\n" }, { args: [] });
     expect(result).toEqual({
       code: 1,
-      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for\n",
+      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for\n",
     });
   });
 
@@ -245,7 +245,7 @@ describe("project playbooks", () => {
     const result = run(null, {
       home: { "bug-fix.md": '---\nextends: bug-fix\nwhen: Use it for any bug report.\n---\n- **In** "Binary-search the cause": compare with main.\n' },
     });
-    expect(result).toEqual({ code: 0, out: "Every project playbook matches this pstack's playbooks.\n" });
+    expect(result).toEqual({ code: 0, out: "Every project playbook matches this dstack's playbooks.\n" });
   });
 
   test("home playbooks are reported before the repository's own", () => {
@@ -254,8 +254,8 @@ describe("project playbooks", () => {
     expect(result).toEqual({
       code: 1,
       out:
-        "~/.agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for\n" +
-        ".agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for\n",
+        "~/.agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for\n" +
+        ".agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for\n",
     });
   });
 
@@ -263,7 +263,7 @@ describe("project playbooks", () => {
     const result = run({ "ship.md": "---\nextends: shipping-v2\nwhen: Use it to ship.\n---\n" }, { rootIsHome: true });
     expect(result).toEqual({
       code: 1,
-      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this pstack has no playbook for\n",
+      out: ".agents/playbooks/ship.md: extends `shipping-v2`, which this dstack has no playbook for\n",
     });
   });
 
@@ -289,12 +289,12 @@ describe("project playbooks", () => {
     const result = run({ "ship.md": "---\nextends: ../SKILL\nwhen: Use it to ship.\n---\n" });
     expect(result).toEqual({
       code: 1,
-      out: ".agents/playbooks/ship.md: extends `../SKILL`, which this pstack has no playbook for\n",
+      out: ".agents/playbooks/ship.md: extends `../SKILL`, which this dstack has no playbook for\n",
     });
   });
 
   test("an extends stem with either path separator is not a playbook, even where that file exists", () => {
-    const root = mkdtempSync(join(tmpdir(), "pstack-check-playbooks-"));
+    const root = mkdtempSync(join(tmpdir(), "dstack-check-playbooks-"));
     try {
       const bundled = join(root, "bundled");
       mkdirSync(join(bundled, "sub"), { recursive: true });
@@ -303,8 +303,8 @@ describe("project playbooks", () => {
       mkdirSync(join(root, ".agents/playbooks"), { recursive: true });
       writeFileSync(join(root, ".agents/playbooks/ship.md"), "---\nextends: sub/x, sub\\x\nwhen: Use it to ship.\n---\n");
       expect(checkPlaybooks(root, bundled)).toEqual([
-        ".agents/playbooks/ship.md: extends `sub/x`, which this pstack has no playbook for",
-        ".agents/playbooks/ship.md: extends `sub\\x`, which this pstack has no playbook for",
+        ".agents/playbooks/ship.md: extends `sub/x`, which this dstack has no playbook for",
+        ".agents/playbooks/ship.md: extends `sub\\x`, which this dstack has no playbook for",
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });

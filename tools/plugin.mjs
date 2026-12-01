@@ -5,7 +5,7 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const PLUGIN = "plugins/pstack";
+export const PLUGIN = "plugins/dstack";
 export const SKILLS = `${PLUGIN}/skills`;
 
 export const code = (s) => `\`${s}\``;

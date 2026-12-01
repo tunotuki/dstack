@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 
-const scripts = new URL("../plugins/pstack/skills/statechart/scripts/", import.meta.url);
+const scripts = new URL("../plugins/dstack/skills/statechart/scripts/", import.meta.url);
 
 test("every taskkill spawn in the statechart scripts hides its window", () => {
   const calls = readdirSync(scripts)

@@ -5,38 +5,25 @@
 // nothing and fails when a committed copy is stale, so it cannot ship.
 //
 // Sources of truth:
-//   VERSION  -> the "version" field in the Claude Code manifests and each RUNTIMES row's manifest
+//   VERSION  -> the "version" field in the Claude Code manifests
 //   CHANGES.md must carry a heading for the current VERSION (release completeness)
-//   each skill's frontmatter (name + description) defines the shared Agent
-//   Skills boundary consumed natively by Codex, Prime, opencode, and Gemini CLI
-//   plugins/pstack/models.json (the model policy: role defaults, diverse panel,
-//   available slugs, and one block per RUNTIMES row: Codex equivalents, Pi IDs)
+//   each skill's frontmatter (name + description) defines the Agent Skills boundary
+//   plugins/dstack/models.json (the model policy: role defaults, diverse panel,
+//   available slugs)
 //     -> each model-consuming skill's "## Models" and "## Reasoning effort" sections
-//     -> setup-pstack's Models section and override-sheet block
-//     -> the "## Model names" section of each runtime's mapping file
-//        (poteto-mode/references/codex-tools.md, pi-tools.md, copilot-tools.md)
-//   the Per-skill notes table in poteto-mode/references/codex-tools.md
-//     -> the Codex preamble under the first heading of each listed skill's SKILL.md
-//   the Per-skill notes table in poteto-mode/references/copilot-tools.md
-//     -> the GitHub Copilot preamble under the same heading, after any Codex one
+//     -> setup-dstack's Models section and override-sheet block
+//     -> the role list in setup-dstack's scripts/sheet.awk
 //   DRIVER_PLAYBOOKS -> the driver-skill line under each playbook's first heading
-//   plugins/pstack/models.json's roles, again
-//     -> the role list in setup-pstack's scripts/sheet.awk, which checks a Copilot sheet
-//     -> the list of skills that dispatch on role models in hooks/session-start-copilot.md
-//   plugins/pstack/agents/comment-sicko.md, LICENSE, LICENSE-cursor-team-kit,
+//   plugins/dstack/agents/comment-sicko.md, LICENSE, LICENSE-cursor-team-kit,
 //   and NOTICE-skills.md
 //     -> portable copies under poteto-mode/references/{agents,licenses}/
-//   each principle-* skill name
-//     -> its agents/openai.yaml, which keeps it out of Codex's implicit catalog
 //   No other model name (a claude-* ID or a backticked family name) may appear
 //   in skill prose; the scan below fails on strays.
 //
-// Also validated: each RUNTIMES row's packaging, through the row's `validate`
-// (tools/runtimes.mjs), and every hooks file, the Claude Code plugin's and the
-// ones each row's manifest names. docs/reference.md's "Slash commands" table
-// must hold one row per public skill (every Agent Skill not marked
-// user-invocable: false); a skill without a row or a row without a skill
-// fails by name.
+// Also validated: the Claude Code plugin's packaging and hooks file, and
+// docs/reference.md's "Slash commands" table, which must hold one row per
+// public skill (every Agent Skill not marked user-invocable: false); a skill
+// without a row or a row without a skill fails by name.
 
 import {
   existsSync,
@@ -56,7 +43,7 @@ import { Type } from "typebox";
 import { Value } from "typebox/value";
 
 import { code, codeList, isMain, PLUGIN, SKILLS } from "./plugin.mjs";
-import { PLATFORM_ADAPTATION_OPEN, platformAdaptation, RUNTIMES, roleSkills } from "./runtimes.mjs";
+import { PLATFORM_ADAPTATION_OPEN, platformAdaptation } from "./runtimes.mjs";
 import { markdownFiles, pathIsInside, validateProsePaths, validateSkillsTree, walk } from "./validate-skills.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -65,13 +52,11 @@ const repoRelative = (root, file) => relative(root, file).split(sep).join("/");
 const VERSIONED_MANIFESTS = [
   ".claude-plugin/marketplace.json",
   `${PLUGIN}/.claude-plugin/plugin.json`,
-  "installer/package.json",
-  ...RUNTIMES.filter((runtime) => runtime.manifest).map((runtime) => runtime.manifest),
 ];
 
 export const PORTABLE_ASSETS = [
   {
-    source: "plugins/pstack/agents/comment-sicko.md",
+    source: "plugins/dstack/agents/comment-sicko.md",
     target: "poteto-mode/references/agents/comment-sicko.md",
   },
   { source: "LICENSE", target: "poteto-mode/references/licenses/LICENSE" },
@@ -89,9 +74,6 @@ export const OWNED_DIRS = [
   `${SKILLS}/poteto-mode/references/agents`,
   `${SKILLS}/poteto-mode/references/licenses`,
 ];
-
-// Codex's per-skill metadata, planned for every principle leaf.
-const CODEX_PRINCIPLE_POLICY = "policy:\n  allow_implicit_invocation: false\n";
 
 // Replace the manifest's single "version" value, preserving all formatting.
 // Exactly one "version" field per manifest is a precondition: a second one
@@ -200,13 +182,6 @@ export function validatePluginLayout(pluginRoot) {
   if (existsSync(join(pluginRoot, "commands"))) {
     throw new Error(`${PLUGIN}/commands/ exists; remove it, since each skill already serves its own slash command and Claude Code would list a command beside it (CHANGES 0.9.13)`);
   }
-  // #265: Codex reads a root plugin.json with an Agent Plugins $schema ahead
-  // of .codex-plugin/plugin.json, and loads no plugin hooks in that format, so
-  // the SessionStart hook never runs. Each runtime's manifest lives in its own
-  // directory instead.
-  if (existsSync(join(pluginRoot, "plugin.json"))) {
-    throw new Error(`${PLUGIN}/plugin.json exists; Codex then skips the hooks .codex-plugin/plugin.json names (#265)`);
-  }
   // An "agents" list replaces Claude Code's default agents/ directory, so it
   // would drop every agent it fails to name.
   const manifest = join(pluginRoot, ".claude-plugin/plugin.json");
@@ -225,7 +200,7 @@ export function validatePluginLayout(pluginRoot) {
       // lookbehind scanned a long line about nine times slower.
       for (const [, name] of line.matchAll(/(?:^|\W|\\[a-z])subagent_type[\s\\"'`*]*[:=][\s\\"'`*]*([a-z0-9-]+)(?![\w-]|\.\w)/g)) {
         if (agents.includes(name)) {
-          bareDispatches.push(`${repoRelative(pluginRoot, file)}:${i + 1}: subagent_type: "${name}" (use "pstack:${name}")`);
+          bareDispatches.push(`${repoRelative(pluginRoot, file)}:${i + 1}: subagent_type: "${name}" (use "dstack:${name}")`);
         }
       }
     });
@@ -233,8 +208,7 @@ export function validatePluginLayout(pluginRoot) {
   if (bareDispatches.length) {
     throw new Error(`plugin agents are dispatched by their namespaced name:\n${bareDispatches.join("\n")}`);
   }
-  // tools/sync.mjs writes an unresolved three-way merge with git's markers and
-  // still advances the pin, so this check is what keeps it out of a release.
+  // An unresolved merge leaves git's markers in a file; keep them out of a release.
   const markers = [];
   for (const file of walk(pluginRoot)) {
     if (!lstatSync(file).isFile()) continue;
@@ -340,7 +314,7 @@ const lineStartingWith = (prefix) => (lines) => {
 
 const blankPadded = (body) => ["", ...body.split("\n"), ""];
 
-const SHEET_ROLES_OPEN = "  # Stamped from plugins/pstack/models.json; edit there and rerun tools/generate.mjs.";
+const SHEET_ROLES_OPEN = "  # Stamped from plugins/dstack/models.json; edit there and rerun tools/generate.mjs.";
 const ROLE_SKILLS_LINE = "Skills that dispatch on role models:";
 
 // awk string literals: models.json role labels and effort levels hold no quote
@@ -361,7 +335,7 @@ function sheetRoles(models) {
 // find it, and what it renders from the model policy. Adding a stamped region
 // means adding a row here; the stray-slug scan exempts exactly these spans.
 export function regions(models) {
-  const skillFile = (skill) => `plugins/pstack/skills/${skill}/SKILL.md`;
+  const skillFile = (skill) => `plugins/dstack/skills/${skill}/SKILL.md`;
   const rolesBySkill = new Map();
   for (const r of models.roles) {
     if (!rolesBySkill.has(r.skill)) rolesBySkill.set(r.skill, []);
@@ -383,13 +357,13 @@ export function regions(models) {
       render: () => blankPadded(effortSection(models.efforts, models.defaultEffort)),
     })),
     {
-      file: skillFile("setup-pstack"),
+      file: skillFile("setup-dstack"),
       name: "Models section",
       locate: section("Models"),
       render: () => blankPadded(setupModelsSection(models)),
     },
     {
-      file: skillFile("setup-pstack"),
+      file: skillFile("setup-dstack"),
       name: "override sheet",
       locate: fenceUnder("Write the override sheet", "markdown"),
       render: () => [overrideSheetBlock(models)],
@@ -400,70 +374,23 @@ export function regions(models) {
       locate: lineStartingWith(PLATFORM_ADAPTATION_OPEN),
       render: () => [platformAdaptation()],
     },
-    ...RUNTIMES.map((runtime) => ({
-      file: runtime.tools,
-      name: "Model names section",
-      locate: section("Model names"),
-      render: () => blankPadded(runtime.modelNames(models)),
-    })),
     {
-      file: skillFile("setup-pstack").replace("SKILL.md", "scripts/sheet.awk"),
+      file: skillFile("setup-dstack").replace("SKILL.md", "scripts/sheet.awk"),
       name: "role list",
       locate: between(SHEET_ROLES_OPEN, "  return n"),
       render: () => sheetRoles(models),
     },
-    {
-      file: skillFile("setup-pstack").replace("SKILL.md", "copilot.md"),
-      name: "roles by tier",
-      locate: tableRows("| Tier | Roles |", "| "),
-      render: () =>
-        [
-          ["Default", "default"],
-          ["Strongest", "strongest"],
-          ["Worker", "worker"],
-          ["Panel", "panel"],
-        ].map(([label, tier]) => `| ${label} | ${models.roles.filter((r) => r.tier === tier).map((r) => code(r.role)).join(", ")} |`),
-    },
-    {
-      file: `${PLUGIN}/hooks/session-start-copilot.md`,
-      name: "role-model skill list",
-      locate: lineStartingWith(ROLE_SKILLS_LINE),
-      render: () => [`${ROLE_SKILLS_LINE} ${roleSkills(models).map(code).join(", ")}.`],
-    },
   ];
 }
 
-const PREAMBLE_RUNTIMES = RUNTIMES.filter((runtime) => runtime.preamble);
 const DRIVER_LINE = "Resolve the driver skill through [poteto-mode's Non-negotiables](../SKILL.md#non-negotiables).";
 const DRIVER_PLAYBOOKS = ["autopilot-full", "multi-phase-plan", "refactoring", "shipping"];
-const LEAD_LINES = [...PREAMBLE_RUNTIMES.map((runtime) => runtime.preamble), DRIVER_LINE];
-
-// The skills with a row in a runtime mapping's Per-skill notes table, in row order.
-export function noteSkills(runtime, markdown) {
-  const lines = markdown.split("\n");
-  const range = tableRows(runtime.notesHeader, "| ")(lines);
-  if (!range) throw new Error(`${runtime.tools}: "${runtime.notesHeader}" table header not found`);
-  return lines.slice(...range).map((row) => {
-    const skill = row.match(/^\| `([a-z0-9-]+)` \|/)?.[1];
-    if (!skill) throw new Error(`${runtime.tools}: Per-skill notes row does not start with a backticked skill: ${row}`);
-    return skill;
-  });
-}
+const LEAD_LINES = [DRIVER_LINE];
 
 // The lines the generator owns under a file's first heading, in order, by
-// repo-relative file: a runtime's preamble on each skill its Per-skill notes
-// table has a row for, in RUNTIMES order, and the driver-skill line on the
-// playbooks that drive an app. Every runtime's table must name real skills,
-// whether or not it stamps a preamble.
-export function loadLeadLines(root = repo) {
+// repo-relative file: the driver-skill line on the playbooks that drive an app.
+export function loadLeadLines() {
   const leads = new Map();
-  for (const runtime of RUNTIMES) {
-    for (const skill of noteSkills(runtime, readFileSync(join(root, runtime.tools), "utf8"))) {
-      const file = `${SKILLS}/${skill}/SKILL.md`;
-      if (!existsSync(join(root, file))) throw new Error(`${runtime.tools}: per-skill note for "${skill}", which has no SKILL.md`);
-      if (runtime.preamble) leads.set(file, [...(leads.get(file) ?? []), runtime.preamble]);
-    }
-  }
   for (const playbook of DRIVER_PLAYBOOKS) leads.set(`${SKILLS}/poteto-mode/playbooks/${playbook}.md`, [DRIVER_LINE]);
   return leads;
 }
@@ -505,7 +432,7 @@ export function applyRegions(file, text, models, { strict = true } = {}) {
 
 // A role's "models" names a tier (default, strongest, worker, panel) or lists slugs.
 // A tier resolves to its models and stays on the role as `tier`, so moving a
-// tier is one edit and the Codex mapping can follow the same keys.
+// tier is one edit.
 export function resolveModels(models) {
   return {
     ...models,
@@ -541,9 +468,7 @@ export function parseModels(raw, skillExists) {
   // not throw a bare TypeError when the first field is read.
   if (!isObject(raw)) fail("must be an object");
   for (const key of ["available", "efforts", "roles"]) if (!Array.isArray(raw[key])) fail(`"${key}" must be a list`);
-  for (const key of ["tiers", ...RUNTIMES.filter((runtime) => runtime.key).map((runtime) => runtime.key)]) {
-    if (!isObject(raw[key])) fail(`"${key}" must be an object`);
-  }
+  if (!isObject(raw.tiers)) fail('"tiers" must be an object');
   const available = new Set(raw.available);
   unique(raw.available, "available");
   for (const tier of TIERS) {
@@ -588,7 +513,6 @@ export function parseModels(raw, skillExists) {
   if (!raw.efforts.includes(raw.defaultEffort) && raw.defaultEffort !== "session") {
     fail(`defaultEffort "${raw.defaultEffort}" is not an effort level or "session"`);
   }
-  for (const runtime of RUNTIMES) runtime.checkModels?.(raw[runtime.key], { raw, fail, unique, isObject });
   return resolveModels(raw);
 }
 
@@ -599,57 +523,11 @@ export function loadModels(root = repo) {
   );
 }
 
-// Frontmatter keys only Cursor reads. The port drops each with any indented
-// continuation lines and blank paragraphs.
-const CURSOR_ONLY_KEYS = /^(?:mode|icon|color|reminder|is_background):/;
-
-// The port's frontmatter for an upstream skill or plugin agent: `name` is the
-// skill's directory or the agent's file name, which is how Claude Code
-// registers it; Cursor-only keys go. Upstream ships
-// disable-model-invocation: true on every skill; the port drops it on public
-// skills and swaps it for user-invocable: false on principle leaves (CHANGES
-// 0.9.8, 0.9.9).
-function portFrontmatter(file, text) {
-  const skill = file.match(/^plugins\/pstack\/skills\/([^/]+)\/SKILL\.md$/)?.[1];
-  const name = skill ?? file.match(/^plugins\/pstack\/agents\/([^/]+)\.md$/)?.[1];
-  if (!name) return text;
-  const { body } = parseFrontmatter(text);
-  const kept = [];
-  let dropping = false;
-  for (const line of text.slice(0, text.length - body.length).split("\n")) {
-    dropping = CURSOR_ONLY_KEYS.test(line) || (dropping && /^(?:\s|$)/.test(line));
-    if (!dropping) kept.push(line.startsWith("name:") ? `name: ${name}` : line);
-  }
-  const head = kept.join("\n");
-  if (!skill) return head + body;
-  const swap = skill.startsWith("principle-") ? "\nuser-invocable: false\n" : "\n";
-  return head.replace("\ndisable-model-invocation: true\n", swap) + body;
-}
-
-// The port's derivation of an upstream file, as tools/sync.mjs applies it
-// before comparing with the local copy: the port's frontmatter, then the
-// generator's own stamps, its lead lines first. A Models section is appended as the last H2 when
-// upstream has none, which is where every hand-added one already sits. A
-// region whose anchor upstream lacks is left unstamped, so the file surfaces
-// as forked or conflicted instead of aborting the sync.
-export function deriveSkill(file, text, models, leads) {
-  const front = portFrontmatter(file, text);
-  const line = leads.get(file);
-  const out = (line && stampLeadLine(front, line)) || front;
-  const lines = out.split("\n");
-  for (const region of regions(models).filter((r) => r.file === file && r.appendHeading)) {
-    if (region.locate(lines)) continue;
-    if (lines.at(-1) !== "") lines.push("");
-    lines.push(region.appendHeading, "");
-  }
-  return applyRegions(file, lines.join("\n"), models, { strict: false });
-}
-
 function modelsSection(roles) {
   const bullets = roles.map((r) => `- ${r.role}: ${codeList(r.models)}`).join("\n");
   return (
-    "Role defaults, stamped from `plugins/pstack/models.json` (edit there, rerun `tools/generate.mjs`). " +
-    "A matching role line in the `pstack-models.md` override sheet overrides each at runtime; `/setup-pstack` writes it and lists its path per runtime.\n\n" +
+    "Role defaults, stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`). " +
+    "A matching role line in the `dstack-models.md` override sheet overrides each at runtime; `/setup-dstack` writes it.\n\n" +
     bullets
   );
 }
@@ -662,13 +540,10 @@ export function effortSection(levels, defaultEffort) {
     "Levels on Claude Code: " + codeList(levels) + ". Which ones apply depends on the model. " +
     "A value without `@` takes the sheet's `default effort` line, a level or `session`, " +
     `and ${code(defaultEffort)} when the sheet has no such line. On Claude Code, \`session\` sets no effort. ` +
-    "On other runtimes, follow the platform mapping for `session`. " +
     "Strip the suffix before reading the model: `inherit-parent` or `auto` still omits `model` " +
     "at every level, and a model name is passed as `model`. " +
     "Pass the level as the dispatch's effort field and keep the `subagent_type` you would otherwise use. " +
-    "That is `effort` on the Claude Code `Agent` call and `reasoning_effort` on Codex's `spawn_agent`. " +
-    "On Codex, pass `model` and `reasoning_effort` only as the platform mapping's schema check allows. " +
-    "On Muse it is `effort` on a Workflow child; a `subagent_spawn` dispatch keeps the session's effort."
+    "That is `effort` on the Claude Code `Agent` call."
   );
 }
 
@@ -702,7 +577,7 @@ function validateAgentFrontmatter(pluginRoot) {
 
 function setupModelsSection(models) {
   return (
-    "Stamped from `plugins/pstack/models.json` (edit there, rerun `tools/generate.mjs`).\n\n" +
+    "Stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`).\n\n" +
     `- Available Claude models: ${codeList(models.available)}\n` +
     `- Default panel: ${codeList(models.tiers.panel)}\n` +
     `- Reasoning effort levels: ${codeList(models.efforts)}\n` +
@@ -716,18 +591,17 @@ function setupModelsSection(models) {
 function overrideSheetBlock(models) {
   const rows = models.roles.map((r) => `${r.role}: ${r.models.join(", ")}`).join("\n");
   return (
-    "# pstack model configuration\n\n" +
-    "Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; " +
+    "# dstack model configuration\n\n" +
+    "Per-role model overrides for dstack skills. Each dstack SKILL.md names its defaults in a Models section; " +
     "the values here override those defaults. Delete a line to fall back to the skill default. " +
     "A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); " +
     "an alias entry in a panel list still counts toward that panel's fan-out. " +
     "A model may carry a reasoning effort, as in `opus @xhigh` (levels: " + models.efforts.join(", ") + "); " +
     "the role's subagent then runs at that level, each entry of a panel list on its own. " +
-    "`default effort` sets the level for a value without one; `session` uses the runtime's platform mapping to start from the parent session's effort. On Codex this requires active-turn metadata or an explicit effort choice. " +
-    "`session hook: off` stops the supported runtime's pstack routing hook from injecting the poteto-mode mandate; " +
+    "`default effort` sets the level for a value without one; `session` starts from the parent session's effort. " +
+    "`session hook: off` stops dstack's routing hook from injecting the poteto-mode mandate; " +
     "any other value, or no line, leaves it on. " +
-    "Setting `PSTACK_SESSION_HOOK=off` in the environment also keeps the hook off on Claude Code, and on Codex, GitHub Copilot, Muse, and Antigravity when the runtime passes the variable to its hooks; " +
-    "MiniMax Code passes its hooks a fixed set of variables, and the OMP, OpenCode, and Pi plugins read only the sheet.\n\n" +
+    "Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.\n\n" +
     rows +
     `\n\ndefault effort: ${models.defaultEffort}\nsession hook: on`
   );
@@ -757,8 +631,7 @@ export function strayModelSlugs(file, text, models) {
 }
 
 // The hook handler shapes Claude Code documents, one schema per `type`
-// (https://code.claude.com/docs/en/hooks, "Hook handler fields"), plus Codex's
-// commandWindows and Copilot's powershell on a command hook. A key no type
+// (https://code.claude.com/docs/en/hooks, "Hook handler fields"). A key no type
 // lists is a fault, so a misspelt override cannot be dropped without notice.
 const HOOK_FIELDS = {
   if: Type.Optional(Type.String()),
@@ -771,8 +644,6 @@ const hookType = (type, fields) =>
 const HOOK_TYPES = {
   command: hookType("command", {
     command: Type.String(),
-    commandWindows: Type.Optional(Type.String()),
-    powershell: Type.Optional(Type.String()),
     args: Type.Optional(Type.Array(Type.String())),
     async: Type.Optional(Type.Boolean()),
     asyncRewake: Type.Optional(Type.Boolean()),
@@ -813,7 +684,7 @@ function shapeFaults(schema, value, subject) {
 // command hook names must exist in the plugin, and one the command executes
 // directly must be executable, or the SessionStart hook fails silently for
 // every user.
-// The root is the variable the runtime exports with the plugin's directory.
+// The root is the variable Claude Code exports with the plugin's directory.
 export function validateHooks(hooksJson, { statOf, file = "hooks/hooks.json", root = "CLAUDE_PLUGIN_ROOT", checkExecutable = true }) {
   const raw = JSON.parse(hooksJson);
   const faults = shapeFaults(HOOKS_FILE, raw, "file");
@@ -831,28 +702,17 @@ export function validateHooks(hooksJson, { statOf, file = "hooks/hooks.json", ro
         continue;
       }
       if (hook.type !== "command") continue;
-      // Copilot runs powershell on Windows in place of command, and PowerShell
-      // reads the root from $env. `exit 0`, a PreToolUse hook that leaves each
-      // call to Copilot, is the one override that names no plugin file.
-      const commands = [
-        [hook.command, `\\$\\{${root}\\}/`],
-        [hook.commandWindows, `\\$\\{${root}\\}/`],
-        [hook.powershell === "exit 0" ? undefined : hook.powershell, `\\$env:${root}/`],
-      ];
-      for (const [command, reference] of commands) {
-        if (command === undefined) continue;
-        const refs = [...command.matchAll(new RegExp(`${reference}([^"\\s]+)`, "g"))].map((m) => m[1]);
-        if (!refs.length) {
-          faults.push(`${event}: command does not reference \${${root}}: ${command}`);
-          continue;
-        }
-        const executed = command.replace(/^"/, "").startsWith(`\${${root}}/`);
-        refs.forEach((rel, i) => {
-          const st = statOf(rel);
-          if (!st) faults.push(`${event}: ${rel} does not exist in the plugin`);
-          else if (checkExecutable && i === 0 && executed && !(st.mode & 0o111)) faults.push(`${event}: ${rel} is not executable`);
-        });
+      const refs = [...hook.command.matchAll(new RegExp(`\\$\\{${root}\\}/([^"\\s]+)`, "g"))].map((m) => m[1]);
+      if (!refs.length) {
+        faults.push(`${event}: command does not reference \${${root}}: ${hook.command}`);
+        continue;
       }
+      const executed = hook.command.replace(/^"/, "").startsWith(`\${${root}}/`);
+      refs.forEach((rel, i) => {
+        const st = statOf(rel);
+        if (!st) faults.push(`${event}: ${rel} does not exist in the plugin`);
+        else if (checkExecutable && i === 0 && executed && !(st.mode & 0o111)) faults.push(`${event}: ${rel} is not executable`);
+      });
     }
   }
   if (faults.length) throw new Error(`${file}:\n  ${faults.join("\n  ")}`);
@@ -892,16 +752,6 @@ export function plan(root, models) {
   }
   // Checked here so a table that disagrees with the public skills fails before anything is written.
   slashCommands(read(COMMANDS_DOC), publicSkills(join(root, SKILLS)));
-  for (const runtime of RUNTIMES.filter((r) => r.stampManifest)) {
-    stamp(runtime.manifest, (text) =>
-      runtime.stampManifest(text, { skills: agentSkills(join(root, SKILLS)).map(({ name }) => name) }),
-    );
-  }
-  // #543: Codex ignores user-invocable, so principle leaves reach its catalog
-  // unless per-skill policy metadata opts them out of implicit invocation.
-  for (const { name } of agentSkills(join(root, SKILLS)).filter(({ name }) => name.startsWith("principle-"))) {
-    put(`${SKILLS}/${name}/agents/openai.yaml`, CODEX_PRINCIPLE_POLICY);
-  }
   for (const dir of OWNED_DIRS) {
     const outer = OWNED_DIRS.find((other) => dir.startsWith(`${other}/`));
     if (outer) throw new Error(`generator-owned directory ${dir} is nested inside ${outer}`);
@@ -982,19 +832,6 @@ export function problems(root, models) {
   const skillsDir = join(root, SKILLS);
   const read = (rel) => readFileSync(join(root, rel), "utf8");
   const pathExists = (rel) => existsSync(join(root, rel));
-  const packages = RUNTIMES.filter((runtime) => runtime.manifest).map((runtime) =>
-    attempt(() => {
-      const text = read(runtime.manifest);
-      let manifest;
-      try {
-        manifest = JSON.parse(text);
-      } catch (err) {
-        throw new Error(`${runtime.manifest}: ${err.message}`);
-      }
-      if (typeof manifest !== "object" || !manifest) throw new Error(`${runtime.manifest}: not a JSON object`);
-      return { runtime, manifest, text };
-    }),
-  ).filter(Boolean);
   models ??= attempt(() => loadModels(root));
   const statOf = (rel) => {
     const full = join(pluginRoot, rel);
@@ -1026,8 +863,8 @@ export function problems(root, models) {
     });
     if (strays.length) {
       throw new Error(
-        "generator-owned lead lines outside their files (a runtime preamble needs a row in the Per-skill notes " +
-          `table of ${PREAMBLE_RUNTIMES.map((r) => r.tools).join(" or ")}; the driver-skill line belongs to DRIVER_PLAYBOOKS):\n` +
+        "generator-owned lead lines outside their files (" +
+          "the driver-skill line belongs to DRIVER_PLAYBOOKS):\n" +
           strays.join("\n"),
       );
     }
@@ -1037,18 +874,11 @@ export function problems(root, models) {
   // Windows stat modes cannot represent the POSIX execute bits; Unix checks
   // still verify them, and every host checks that the hook paths exist.
   const checkExecutable = process.platform !== "win32";
-  for (const packaged of packages) attempt(() => packaged.runtime.validate({ ...packaged, read, pathExists, statOf, checkExecutable, agentSkills: (dir) => agentSkills(join(root, dir)) }));
   attempt(() => validatePluginLayout(pluginRoot));
   attempt(() => validateAgentFrontmatter(pluginRoot));
-  const hooksFiles = [
-    { file: "hooks/hooks.json" },
-    ...packages.flatMap(({ runtime, manifest }) =>
-      (runtime.hooks?.(manifest) ?? []).map((file) => ({ file, root: runtime.pluginRootVar })),
-    ),
-  ];
-  for (const { file, root } of hooksFiles) {
-    attempt(() => validateHooks(readFileSync(join(pluginRoot, file), "utf8"), { statOf, file, root, checkExecutable }));
-  }
+  attempt(() =>
+    validateHooks(readFileSync(join(pluginRoot, "hooks/hooks.json"), "utf8"), { statOf, file: "hooks/hooks.json", checkExecutable }),
+  );
   return failures;
 }
 
@@ -1075,7 +905,7 @@ function main() {
   if (pending?.length === 0) console.log(`ok: ${Object.keys(intended.files).length} generated files current`);
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length) process.exit(1);
-  console.log("ok: skill links, prose paths, model slugs, runtime packaging, plugin layout, agent frontmatter, and hooks pass their checks");
+  console.log("ok: skill links, prose paths, model slugs, plugin layout, agent frontmatter, and hooks pass their checks");
 }
 
 // Guarded so importing the generator's validation and rendering functions does

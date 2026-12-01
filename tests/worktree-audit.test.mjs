@@ -6,16 +6,15 @@ import { dirname, join, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
 
-import { candidates } from "../plugins/pstack/skills/reflect/scripts/find-transcript.mjs";
+import { candidates } from "../plugins/dstack/skills/reflect/scripts/find-transcript.mjs";
 
-import { defaultSettings, PSTACK_STATE_DIR } from "../plugins/pstack/pi/config.ts";
-import { audit, classify, defaultTranscriptRoots, duSize, lastChats, pathSpellings, symlinkTargets } from "../plugins/pstack/skills/poteto-mode/scripts/worktree-audit.mjs";
+import { audit, classify, defaultTranscriptRoots, duSize, lastChats, pathSpellings, symlinkTargets } from "../plugins/dstack/skills/poteto-mode/scripts/worktree-audit.mjs";
 import { removeDuring } from "./remove-during.mjs";
 
 // Every runtime directory at its default under home, whatever this shell has set.
 const noEnv = { claudeConfigDir: "", codexHome: "", piAgentDir: "", copilotHome: "" };
 
-const script = join(import.meta.dir, "../plugins/pstack/skills/poteto-mode/scripts/worktree-audit.mjs");
+const script = join(import.meta.dir, "../plugins/dstack/skills/poteto-mode/scripts/worktree-audit.mjs");
 // node's ESM loader takes a file URL, not a drive-lettered path.
 const scriptUrl = pathToFileURL(script).href;
 const noNode = spawnSync("node", ["--version"]).status !== 0;
@@ -675,13 +674,13 @@ describe("default transcripts roots", () => {
     defaultTranscriptRoots({ ...noEnv, ...options, home, stat: (path) => exists(gitPath(path)) ? {} : undefined }).map(gitPath);
 
   test("every runtime directory that exists, Pi's under PI_CODING_AGENT_DIR when set", () => {
-    const present = new Set([claude, "/home/u/.codex/sessions", "/pi/sessions", "/pi/pstack", "/home/u/.pi/agent/sessions"]);
+    const present = new Set([claude, "/home/u/.codex/sessions", "/pi/sessions", "/pi/dstack", "/home/u/.pi/agent/sessions"]);
     const exists = (path) => present.has(path);
     expect(roots({ piAgentDir: "/pi", exists })).toEqual([
       claude,
       "/home/u/.codex/sessions",
       "/pi/sessions",
-      "/pi/pstack",
+      "/pi/dstack",
     ]);
     expect(roots({ exists })).toEqual([claude, "/home/u/.codex/sessions", "/home/u/.pi/agent/sessions"]);
   });
@@ -723,15 +722,6 @@ describe("default transcripts roots", () => {
       if (gitPath(path) === claude) return {};
       throw Object.assign(new Error("root is absent"), { code });
     } }).map(gitPath)).toEqual([claude]);
-  });
-
-  test.each([
-    ["PI_CODING_AGENT_DIR", "/pi"],
-    ["the default agent directory", ""],
-  ])("the Pi roots are where the extension keeps sessions and agent state under %s", (_, piAgentDir) => {
-    const { agentDir } = defaultSettings(() => 0, piAgentDir);
-    const roots = defaultTranscriptRoots({ ...noEnv, piAgentDir, home: homedir(), stat: () => ({}) });
-    expect(roots).toEqual(expect.arrayContaining([join(agentDir, "sessions"), join(agentDir, PSTACK_STATE_DIR)]));
   });
 });
 
