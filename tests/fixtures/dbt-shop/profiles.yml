@@ -1,0 +1,17 @@
+# Three schemas in one DuckDB file. base holds the build before a change,
+# dev the build after it, and change a proposed schema change.
+dbt_shop:
+  target: dev
+  outputs:
+    base:
+      type: duckdb
+      path: "{{ env_var('DBT_SHOP_DB', 'shop.duckdb') }}"
+      schema: base
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_SHOP_DB', 'shop.duckdb') }}"
+      schema: dev
+    change:
+      type: duckdb
+      path: "{{ env_var('DBT_SHOP_DB', 'shop.duckdb') }}"
+      schema: change

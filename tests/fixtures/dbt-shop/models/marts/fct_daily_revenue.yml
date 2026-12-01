@@ -1,0 +1,8 @@
+models:
+  - name: fct_daily_revenue
+    description: One row per order date.
+    columns:
+      - name: order_date
+        data_tests:
+          - unique
+          - not_null

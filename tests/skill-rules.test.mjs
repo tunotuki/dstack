@@ -226,6 +226,46 @@ const rules = [
     file: "de-mode/SKILL.md",
     phrase: "Settle the definition with the user through **definition-grill**",
   },
+  {
+    source: "dstack#11 the failing check runs before the fix",
+    file: "test-first-data/SKILL.md",
+    phrase: "Confirm it fails for the reason you predicted. Quote the failure content, not the status line.",
+  },
+  {
+    source: "dstack#11 a uniqueness test does not prove the sums",
+    file: "test-first-data/SKILL.md",
+    phrase: "A uniqueness test passes on a table whose sums are wrong.",
+  },
+  {
+    source: "dstack#11 dbt's breaking-change check is a warning by default",
+    file: "schema-diff/SKILL.md",
+    phrase: "Without the option the check never fails CI.",
+  },
+  {
+    source: "dstack#11 lineage safety is proven by a query",
+    file: "lineage-impact/SKILL.md",
+    phrase: "Every row outside `same` must be a row you predicted. A row you did not predict is the finding.",
+  },
+  {
+    source: "dstack#11 INFORMATION_SCHEMA.JOBS is scoped to one project",
+    file: "lineage-impact/SKILL.md",
+    phrase: "but only for jobs run in the project you query it in, in one region",
+  },
+  {
+    source: "dstack#11 a missing byte count is not a match",
+    file: "cost-check/SKILL.md",
+    phrase: "do not count the label as matching",
+  },
+  {
+    source: "dstack#11 cost-check embeds no prices",
+    file: "cost-check/SKILL.md",
+    phrase: "this skill does not convert bytes to money",
+  },
+  {
+    source: "dstack#11 de-mode routes a logic change to test-first-data",
+    file: "de-mode/SKILL.md",
+    phrase: "A wrong number in a model, or a change to a model's logic → **test-first-data**.",
+  },
 ];
 
 describe("port-local skill rules", () => {

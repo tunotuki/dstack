@@ -1,0 +1,9 @@
+line_id,order_id,product,quantity,unit_price
+l01,o01,widget,1,1200
+l02,o02,widget,2,1200
+l03,o02,gadget,1,3000
+l04,o03,gadget,1,3000
+l05,o04,widget,1,1200
+l06,o04,gizmo,3,700
+l07,o04,gadget,1,3000
+l08,o06,gizmo,2,700
