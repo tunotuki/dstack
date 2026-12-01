@@ -2,6 +2,16 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.4.0 - Definition and requirements grilling
+
+- Added `definition-grill`, which interviews the user about a business term or metric, settles each conflict between two definitions with rows from a real query, and records the result in `GLOSSARY.md`, `METRICS.md`, and `docs/decisions/`. Its `references/` ship the comparison as SQL: `check-keys.sql` rejects a duplicate or null key, and `compare-definitions.sql` puts each key in one class (`only_in_a`, `only_in_b`, `period_differs`, `amount_differs`, `same`) with its row count and amounts.
+- Added `data-modeling-docs`, which keeps the three ledgers while the data model is discussed: business terms in `GLOSSARY.md`, one section per metric in `METRICS.md`, and hard-to-reverse platform decisions in `docs/decisions/`, with a format file for each.
+- Added `requirements-grill`, which turns a data request into a spec by interviewing for the decision it serves, delivery, grain, metrics, freshness, history, sources, sensitive data, failure impact, and cost. A metric name hands off to `definition-grill`.
+- Imported `grilling` from Matt Pocock's skills unchanged. `definition-grill` and `requirements-grill` run their interviews by its rounds.
+- `de-mode` routes a metric definition to `definition-grill` and an underspecified data request to `requirements-grill`.
+- A synthetic shop in `tests/fixtures/conflicting-revenue` holds two revenue models that disagree, and `tests/definition-grill.test.mjs` runs the shipped SQL on it.
+- The package now has 80 skill directories: 48 public skills and 32 principle leaves.
+
 ## 0.3.0 - Data engineering principles
 
 - Added nine principle leaves for data engineering, indexed in a new Data group of `de-mode`'s Principles section: Declare the Grain, Define Once, Contract the Schema, Expand Then Contract, Rerun Safely, Backfill on Purpose, Price the Scan, Reconcile the Count, and State the Freshness. Each names when it applies and ends with a self-check.

@@ -2,7 +2,7 @@
 
 A skill stack for data engineers, for [Claude Code](https://code.claude.com). dstack is a fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (Michael Denyer), which ports [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (poteto) to Claude Code.
 
-**Status: 0.1.0, the foundation.** This release is the fork cut down to Claude Code and renamed. The skills are still pstack-claude's general-purpose set. The data-engineering skills (definition and requirements grilling, test-first data work, schema diff, cost check, lineage impact, quality watch, SQL review) arrive in the next releases.
+**Status: 0.4.0.** The fork is cut down to Claude Code and renamed, with the `de-mode` router, nine data-engineering principles, and the grilling skills for requirements and metric definitions. Test-first data work, schema diff, cost check, lineage impact, quality watch, and SQL review arrive in the next releases.
 
 Tell `de-mode` your goal and it invokes the workflow that fits: reproduce and root-cause a bug, sketch a design with `architect`, race candidates in `arena`, review a diff with `interrogate`, cut prose with `unslop`.
 
@@ -37,4 +37,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). Copyright lines for Lauren Tan, Michael Denyer, Matt Pocock, and tunotuki are listed there. Imported Cursor skills keep their own licenses ([LICENSE-cursor-team-kit](LICENSE-cursor-team-kit), [LICENSE-thermos](LICENSE-thermos)). [NOTICE.md](NOTICE.md) records where each component comes from, pinned to upstream commits.
+[MIT](LICENSE). Copyright lines for Lauren Tan, Michael Denyer, Matt Pocock, and tunotuki are listed there. Imported skills keep their own licenses ([LICENSE-cursor-team-kit](LICENSE-cursor-team-kit), [LICENSE-thermos](LICENSE-thermos), [LICENSE-mattpocock-skills](LICENSE-mattpocock-skills)). [NOTICE.md](NOTICE.md) records where each component comes from, pinned to upstream commits.

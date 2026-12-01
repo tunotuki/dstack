@@ -10,9 +10,9 @@ dstack is a GitHub fork of `michael-denyer/pstack-claude`, which ports `pstack` 
 | --- | --- | --- | --- | --- |
 | [michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude) | Direct fork source. Everything under `plugins/dstack/`, `tools/`, and `tests/` descends from it. | [`abedb40`](https://github.com/michael-denyer/pstack-claude/commit/abedb40100a6fab56f991bfcd76834a4d9191418) (release 0.9.162) | (c) 2026 Michael Denyer, over Lauren Tan's pstack | MIT, [LICENSE](LICENSE) |
 | [backnotprop/pstack](https://github.com/backnotprop/pstack) | The pstack lineage that pstack-claude tracks. Read for reference. | [`a9eca6c`](https://github.com/backnotprop/pstack/commit/a9eca6cadf8a4f78eae1e8979bee5570e3ed89fd) | (c) 2026 Lauren Tan | MIT |
-| [mattpocock/skills](https://github.com/mattpocock/skills) | Planned second source for the grilling and domain-modeling skills (phase D). No file from it is in the tree yet. | [`fe3b143`](https://github.com/mattpocock/skills/commit/fe3b143d813e0d9f0b22531e4e4c5f239745d643) | (c) 2026 Matt Pocock | MIT |
+| [mattpocock/skills](https://github.com/mattpocock/skills) | Second source. `grilling` is imported from it unchanged, and `data-modeling-docs` and `definition-grill` are adapted from its `domain-modeling` and `grill-with-docs`. | [`fe3b143`](https://github.com/mattpocock/skills/commit/fe3b143d813e0d9f0b22531e4e4c5f239745d643) | (c) 2026 Matt Pocock | MIT |
 
-The copyright line for Matt Pocock is kept in [LICENSE](LICENSE) ahead of the import so the notice is complete the day the first file arrives. When it arrives, a `LICENSE-mattpocock-skills` file and a row in the table below will record it.
+Matt Pocock's copyright line is in [LICENSE](LICENSE), and his license is copied verbatim in [LICENSE-mattpocock-skills](LICENSE-mattpocock-skills). The components taken from his repository are listed in [Components from mattpocock/skills](#components-from-mattpocockskills).
 
 ## Components inherited from pstack-claude
 
@@ -39,6 +39,16 @@ The copyright line for Matt Pocock is kept in [LICENSE](LICENSE) ahead of the im
 | `plugins/dstack/skills/statechart/`, `plugins/dstack/skills/ketchup-video/` (v0.15.31 and v0.15.32 additions) | [cursor/plugins/pstack @ e73df47](https://github.com/cursor/plugins/tree/e73df47/pstack) | (c) 2026 Lauren Tan | MIT | [LICENSE](LICENSE) |
 | `plugins/dstack/skills/reframe/` (v0.15.48 addition) | [cursor/plugins/pstack @ ca782ed](https://github.com/cursor/plugins/tree/ca782ed/pstack) | (c) 2026 Lauren Tan | MIT | [LICENSE](LICENSE) |
 
+## Components from mattpocock/skills
+
+| Component | Upstream | Change | Copyright | License | License file |
+| --- | --- | --- | --- | --- | --- |
+| `plugins/dstack/skills/grilling/` | [skills/productivity/grilling @ fe3b143](https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/productivity/grilling) | None. `SKILL.md` is byte-identical to upstream. The `agents/openai.yaml` file was not imported. | (c) 2026 Matt Pocock | MIT | [LICENSE-mattpocock-skills](LICENSE-mattpocock-skills) |
+| `plugins/dstack/skills/data-modeling-docs/` | [skills/engineering/domain-modeling @ fe3b143](https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/domain-modeling) | Adapted for data work. `METRICS.md` added beside `GLOSSARY.md`, `docs/adr/` renamed `docs/decisions/` with data-platform examples, contexts drawn per department or domain, and boundary testing with real rows. `GLOSSARY-FORMAT.md` and `DECISION-FORMAT.md` adapt upstream's `GLOSSARY-FORMAT.md` and `ADR-FORMAT.md`. `METRICS-FORMAT.md` is dstack-authored. | (c) 2026 Matt Pocock, modifications (c) 2026 tunotuki | MIT | [LICENSE-mattpocock-skills](LICENSE-mattpocock-skills) |
+| `plugins/dstack/skills/definition-grill/SKILL.md` | [skills/engineering/grill-with-docs @ fe3b143](https://github.com/mattpocock/skills/tree/fe3b143d813e0d9f0b22531e4e4c5f239745d643/skills/engineering/grill-with-docs) | Keeps upstream's one instruction, to call `grilling` and the domain-modeling skill (here `data-modeling-docs`). The rest of the body, the comparison procedure, and `references/` are dstack-authored. | (c) 2026 Matt Pocock, modifications (c) 2026 tunotuki | MIT | [LICENSE-mattpocock-skills](LICENSE-mattpocock-skills) |
+
+`plugins/dstack/skills/requirements-grill/` is dstack-authored. It runs its interview by `grilling` and takes the idea of restating the goal first from pstack's `in-your-own-words`.
+
 ## What changed in the fork
 
 [CHANGES.md](CHANGES.md) records each dstack release. The history before the fork is in [docs/UPSTREAM-CHANGES.md](docs/UPSTREAM-CHANGES.md).
@@ -50,10 +60,11 @@ The copyright line for Matt Pocock is kept in [LICENSE](LICENSE) ahead of the im
 - Skill bodies are unchanged from pstack-claude 0.9.162 apart from the rename and the removal of text and links that pointed at deleted runtime mappings.
 - The router skill `poteto-mode` was renamed `de-mode`, and the agent `poteto-agent` was renamed `de-agent` (dstack 0.2.0). The tables above list them under their new paths. `de-mode`'s description, its data-engineering non-negotiables, its Autonomy section, and its role lines, the SessionStart routing instruction, and the `models.json` roles were rewritten for data engineering. The rest of `de-mode`, its playbooks, and its scripts are pstack-claude's text.
 - Nine data-engineering principle leaves were added (dstack 0.3.0): `principle-rerun-safely`, `principle-contract-the-schema`, `principle-backfill-on-purpose`, `principle-price-the-scan`, `principle-define-once`, `principle-declare-the-grain`, `principle-reconcile-the-count`, `principle-expand-then-contract`, and `principle-state-the-freshness`. They are dstack-authored and follow the form of the pstack principles they specialize (`make-operations-idempotent`, `boundary-discipline`, `type-system-discipline`, `outcome-oriented-execution`, `sequence-verifiable-units`, `explain-the-number`, `model-the-domain`, `foundational-thinking`, `prove-it-works`, `migrate-callers-then-delete-legacy-apis`). `de-mode`'s Principles index gained a Data group for them. `principle-experience-first` was removed.
+- `grilling`, `data-modeling-docs`, `definition-grill`, and `requirements-grill` were added (dstack 0.4.0). The table above lists what each takes from mattpocock/skills. `de-mode`'s non-negotiables route a metric definition to `definition-grill` and an underspecified data request to `requirements-grill`.
 - `.github/FUNDING.yml` and the Scorecard workflow, which belong to the upstream maintainer, were removed.
 
 ## Modifications
 
 Per the MIT license, modifications are permitted. dstack-authored files include `NOTICE.md` (this file), `README.md`, `CHANGES.md`, `Dockerfile`, `.github/workflows/ci.yml`, `plugins/dstack/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, and the rewritten tests under `tests/`. Files that carry pstack-claude's own modifications over pstack, such as `plugins/dstack/skills/babysit/SKILL.md` (independently authored there as the Claude Code analog of Cursor's `/babysit`), stay under that notice.
 
-`LICENSE-cursor-team-kit` and `LICENSE-thermos` are copied verbatim from upstream cursor-team-kit and thermos.
+`LICENSE-cursor-team-kit` and `LICENSE-thermos` are copied verbatim from upstream cursor-team-kit and thermos. `LICENSE-mattpocock-skills` is copied verbatim from mattpocock/skills at `fe3b143`.
