@@ -50,8 +50,8 @@ One synthesized artifact, with a short synthesis note alongside naming the base 
 
 Role defaults, stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`). A matching role line in the `dstack-models.md` override sheet overrides each at runtime; `/setup-dstack` writes it.
 
-- arena runners: `opus`, `fable`, `sonnet`, `haiku`
-- arena cross-judge pool: `opus`, `fable`, `sonnet`, `haiku`
+- arena runners: `opus`, `fable`, `sonnet`
+- arena cross-judge pool: `opus`, `fable`, `sonnet`
 
 ## Reasoning effort
 

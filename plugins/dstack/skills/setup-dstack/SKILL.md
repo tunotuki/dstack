@@ -55,11 +55,13 @@ bug-fix: opus
 perf-issue: opus
 hillclimb: opus
 judgment and prose: opus
+definition rulings: opus
+lineage and reconciliation: sonnet
 strongest judgment: fable
-arena runners: opus, fable, sonnet, haiku
-arena cross-judge pool: opus, fable, sonnet, haiku
+arena runners: opus, fable, sonnet
+arena cross-judge pool: opus, fable, sonnet
 swarm workers: opus
-interrogate reviewers: opus, fable, sonnet, haiku
+interrogate reviewers: opus, fable, sonnet
 thermos reviewers: opus
 no-comments reviewer: opus
 
@@ -88,7 +90,7 @@ Check whether the project already has a formal verification skill (a project ski
 Stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`).
 
 - Available Claude models: `opus`, `fable`, `sonnet`, `haiku`
-- Default panel: `opus`, `fable`, `sonnet`, `haiku`
+- Default panel: `opus`, `fable`, `sonnet`
 - Reasoning effort levels: `low`, `medium`, `high`, `xhigh`, `max`
 - Default reasoning effort: `session`
 - Single-role default: `opus`

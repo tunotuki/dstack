@@ -176,6 +176,26 @@ const rules = [
     file: "no-comments/SKILL.md",
     phrase: "unless the report cites a documentation page or source file that refutes the rule",
   },
+  {
+    source: "dstack#3 DE autonomy pauses on a real backfill",
+    file: "de-mode/SKILL.md",
+    phrase: "the real run of a backfill (its dry run and a sample range in development proceed)",
+  },
+  {
+    source: "dstack#3 DE autonomy treats an unknown target as production",
+    file: "de-mode/SKILL.md",
+    phrase: "When you cannot tell whether a target is production, treat it as production.",
+  },
+  {
+    source: "dstack#3 conflicting metric definitions are settled by rows",
+    file: "de-mode/SKILL.md",
+    phrase: "run both and report which rows differ and by how much",
+  },
+  {
+    source: "dstack#3 a data change is done when the numbers reconcile",
+    file: "de-mode/SKILL.md",
+    phrase: "A green build is not that evidence.",
+  },
 ];
 
 describe("port-local skill rules", () => {

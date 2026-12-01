@@ -1,13 +1,14 @@
 <EXTREMELY_IMPORTANT>
-You have dstack.
+You have dstack, a skill stack for data engineering.
 
 Invoke the `dstack:de-mode` skill and follow its instructions when a task meets any of these:
 
-- it touches more than one file, or changes a signature other files call
-- it involves a design or architecture choice
-- it is a bug whose cause is not yet known, or a performance issue
+- it touches more than one model, table, or pipeline file, or changes a signature other files call
+- it changes an existing table's schema, grain, keys, or partitioning
+- it adds or changes the definition of a metric
+- a number is wrong, late, slow, or expensive, and the cause is not yet known
 
-It routes to the right dstack skill from there. For smaller tasks, such as a contained change to one file with an obvious test, a question, or a one-line edit, work directly and verify on the real artifact.
+It routes to the right dstack skill from there. For smaller tasks, such as adding a column to one model that nothing downstream reads, a question, or a one-line edit, work directly and verify on the real artifact.
 
 When the intent is already specific, enter that skill directly: `dstack:tdd`, `dstack:architect`, `dstack:how`, `dstack:why`, `dstack:arena`, `dstack:interrogate`.
 

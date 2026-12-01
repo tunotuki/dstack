@@ -33,7 +33,7 @@ Skip arena Phases C, D, and E. Adversaries find different failures, so the verdi
 
 Role defaults, stamped from `plugins/dstack/models.json` (edit there, rerun `tools/generate.mjs`). A matching role line in the `dstack-models.md` override sheet overrides each at runtime; `/setup-dstack` writes it.
 
-- interrogate reviewers: `opus`, `fable`, `sonnet`, `haiku`
+- interrogate reviewers: `opus`, `fable`, `sonnet`
 
 ## Reasoning effort
 

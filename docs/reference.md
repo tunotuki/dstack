@@ -63,11 +63,12 @@ dstack ships to Claude Code only (2.1.292 or later). The skills use Claude tool 
 
 The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/dstack/hooks/session-start-context.md) on startup, resume, clear, and compact. It tells the agent to invoke `dstack:de-mode` when a task meets any of these:
 
-- It touches more than one file or changes a signature other files call.
-- It involves a design or architecture choice.
-- It concerns a bug with an unknown cause or a performance issue.
+- It touches more than one model, table, or pipeline file, or changes a signature other files call.
+- It changes an existing table's schema, grain, keys, or partitioning.
+- It adds or changes the definition of a metric.
+- A number is wrong, late, slow, or expensive, and the cause is not yet known.
 
-Smaller tasks proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
+Smaller tasks, such as one new column that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.
 
