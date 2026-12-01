@@ -54,6 +54,18 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 - **Exhaust the Design Space.** A novel interaction or architectural decision with no precedent. Build 2-3 competing prototypes and compare before committing.
 - **Build the Lever.** Any non-trivial work. Build the tool that does or proves it (codemod, script, generator), not by hand. The tool is the artifact a reviewer reruns.
 
+**Data**
+
+- **Declare the Grain.** Creating a table or joining two. Say what one row is, guard its key with a uniqueness test, and fix a fan-out at the join key, never with `DISTINCT`.
+- **Define Once.** A metric, business rule, or filter about to be written in a second place. One definition, one implementing model, one owner. Two that disagree are reconciled before a third is written.
+- **Contract the Schema.** A table, view, or file that another team, job, or tool reads. Columns, types, nullability, and key are a promise, parsed and enforced where the data enters, never coerced silently.
+- **Expand Then Contract.** Renaming, retyping, or removing a column, or replacing a table others read. Add the new, migrate every reader, then delete the old in the same wave.
+- **Rerun Safely.** A load, transform, or schedule that retries, overlaps, or backfills. Replace a partition or merge on a key so any number of runs leaves the same rows.
+- **Backfill on Purpose.** Recomputing history. A separate operation with a stated window, a dry run, one checked partition, then bounded batches that resume.
+- **Price the Scan.** Before running or scheduling a query on a large table, and when its cost or runtime surprises you. Dry-run the bytes first and explain any gap from the actual.
+- **Reconcile the Count.** Before calling a pipeline change done, and when two numbers should agree. Compare counts and key totals across source, layers, and target, and explain every difference.
+- **State the Freshness.** A table with a deadline-bound consumer, or data that arrives late or is corrected. Write how fresh it must be and how late data lands, and check the newest partition's content.
+
 **Architecture**
 
 - **Model the Domain.** Writing stateful logic, or code that branches a lot or repeats a shape assumption across files. Encode the domain in a structure (state machine, typed model, table or registry, reducer, boundary, the right collection) instead of scattered conditionals.
