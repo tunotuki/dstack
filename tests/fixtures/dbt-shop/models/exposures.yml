@@ -1,0 +1,8 @@
+exposures:
+  - name: daily_revenue_dashboard
+    type: dashboard
+    owner:
+      name: Analytics
+      email: analytics@example.com
+    depends_on:
+      - ref('fct_daily_revenue')

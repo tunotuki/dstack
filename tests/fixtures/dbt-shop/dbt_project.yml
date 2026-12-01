@@ -1,0 +1,22 @@
+name: dbt_shop
+version: "1.0.0"
+config-version: 2
+profile: dbt_shop
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+seeds:
+  dbt_shop:
+    +column_types:
+      shipping_fee: integer
+      quantity: integer
+      unit_price: integer
+
+models:
+  dbt_shop:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

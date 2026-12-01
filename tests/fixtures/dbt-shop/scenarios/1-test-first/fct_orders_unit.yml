@@ -1,0 +1,16 @@
+unit_tests:
+  # Requirement: the shipping fee is charged once per order, whatever the
+  # number of lines. The expected row is derived from that sentence.
+  - name: fct_orders_charges_shipping_once
+    model: fct_orders
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: t1, customer_id: c1, order_date: 2026-01-01, status: completed, shipping_fee: 500}
+      - input: ref('stg_order_lines')
+        rows:
+          - {line_id: x1, order_id: t1, product: a, quantity: 1, unit_price: 1000}
+          - {line_id: x2, order_id: t1, product: b, quantity: 2, unit_price: 1000}
+    expect:
+      rows:
+        - {order_id: t1, lines_amount: 3000, shipping_fee: 500, order_total: 3500}

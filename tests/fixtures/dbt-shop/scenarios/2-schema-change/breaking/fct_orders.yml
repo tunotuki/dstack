@@ -1,0 +1,25 @@
+models:
+  - name: fct_orders
+    description: One row per order.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: varchar
+        constraints:
+          - type: not_null
+        data_tests:
+          - unique
+      - name: buyer_id
+        data_type: varchar
+      - name: order_date
+        data_type: date
+      - name: status
+        data_type: varchar
+      - name: lines_amount
+        data_type: bigint
+      - name: shipping_fee
+        data_type: bigint
+      - name: order_total
+        data_type: decimal(18, 2)

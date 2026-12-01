@@ -1,0 +1,7 @@
+order_id,customer_id,ordered_at,status,shipping_fee
+o01,c01,2026-03-01,completed,500
+o02,c02,2026-03-01,completed,500
+o03,c01,2026-03-02,cancelled,0
+o04,c03,2026-03-02,completed,800
+o05,c02,2026-03-03,completed,300
+o06,c04,2026-03-03,completed,0
