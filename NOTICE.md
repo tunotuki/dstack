@@ -48,6 +48,7 @@ The copyright line for Matt Pocock is kept in [LICENSE](LICENSE) ahead of the im
 - `hooks/session-start.sh` and `hooks/session-start.ps1` serve Claude Code only. The override sheet is `dstack-models.md` and the opt-out variable is `DSTACK_SESSION_HOOK`.
 - `tools/generate.mjs` and `tools/runtimes.mjs` were reduced to the Claude Code build.
 - Skill bodies are unchanged from pstack-claude 0.9.162 apart from the rename and the removal of text and links that pointed at deleted runtime mappings.
+- The router skill `poteto-mode` was renamed `de-mode`, and the agent `poteto-agent` was renamed `de-agent` (dstack 0.2.0). The tables above list them under their new paths. `de-mode`'s description, its data-engineering non-negotiables, its Autonomy section, and its role lines, the SessionStart routing instruction, and the `models.json` roles were rewritten for data engineering. The rest of `de-mode`, its playbooks, and its scripts are pstack-claude's text.
 - `.github/FUNDING.yml` and the Scorecard workflow, which belong to the upstream maintainer, were removed.
 
 ## Modifications
