@@ -136,7 +136,7 @@ describe.skipIf(skip)("Windows Git Bash SessionStart hook", () => {
       const hooks = JSON.parse(readFileSync(join(pluginRoot, "hooks/hooks.json"), "utf8")).hooks.SessionStart[0].hooks[0].command;
       const plugin = pluginRoot.replaceAll("\\", "/").replace(/\/$/, "");
       const result = spawnSync(gitBash, ["-c", hooks.replaceAll("${CLAUDE_PLUGIN_ROOT}", plugin)], {
-        env: { ...windowsEnv(fixture, profile), HOME: profile, ...extra },
+        env: { ...windowsEnv(fixture, profile), HOME: profile, CLAUDE_PLUGIN_ROOT: plugin, ...extra },
         encoding: "utf8",
       });
       if (result.error) throw result.error;
