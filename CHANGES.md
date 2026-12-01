@@ -2,6 +2,12 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.3.0 - Data engineering principles
+
+- Added nine principle leaves for data engineering, indexed in a new Data group of `de-mode`'s Principles section: Declare the Grain, Define Once, Contract the Schema, Expand Then Contract, Rerun Safely, Backfill on Purpose, Price the Scan, Reconcile the Count, and State the Freshness. Each names when it applies and ends with a self-check.
+- Removed `principle-experience-first`. Product and UX tradeoffs are outside dstack's scope.
+- The package now has 76 skill directories: 44 public skills and 32 principle leaves.
+
 ## 0.2.0 - de-mode router for data engineering
 
 - Renamed the router skill `poteto-mode` to `de-mode` and its delegate agent `poteto-agent` to `de-agent` (`dstack:de-mode`, `dstack:de-agent`). Every reference, the generator, and the tests follow the new names.
