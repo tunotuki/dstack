@@ -5,7 +5,7 @@ description: "Generate a project-local verify-<pipeline> skill that builds a dat
 
 # Quality watch
 
-A green build says the SQL ran. It does not say the numbers are right. This skill writes a project-local skill, `.claude/skills/verify-<pipeline>/`, that builds the pipeline into a scratch target the run owns, runs check queries against the tables readers use, and keeps the rows those queries return as evidence. `<pipeline>` is the dbt project name, or the name the repository uses for the pipeline. In a repository with several pipelines, write one skill per pipeline. The **reconcile-the-count** and **state-the-freshness** principle skills are what the checks measure. You write the generated skill for the next agent, which will read it cold, mid-task, with no memory of this one.
+A green build says the SQL ran. It does not say the numbers are right. This skill writes a project-local skill, `.claude/skills/verify-<pipeline>/`, that builds the pipeline into a scratch target the run owns, runs check queries against the tables readers use, and keeps the rows those queries return as evidence. `<pipeline>` is the dbt project name, or the name the repository uses for the pipeline, written in lowercase letters, digits, and hyphens, because a skill name allows nothing else: the dbt project `dbt_events` gets `verify-dbt-events`. In a repository with several pipelines, write one skill per pipeline. The **reconcile-the-count** and **state-the-freshness** principle skills are what the checks measure. You write the generated skill for the next agent, which will read it cold, mid-task, with no memory of this one.
 
 ## 1. Interview the repository, not the user
 
@@ -20,7 +20,7 @@ Answer these from the code and the configuration, and ask the user only what you
 - **Data.** What a scratch build reads: seeds, a sample dataset, a development copy. If no development data exists for a feature, say so in that feature's Gotchas. Never point the run at production data to fill the gap.
 - **Isolation.** Whether two runs can build side by side. A run builds into its own dataset, schema, or file. It never builds into a shared development dataset another person uses, and never into production. If the profile cannot be pointed at a scratch location without editing the user's profile, stop and report that. Do not generate a skill that writes to a location the run does not own.
 
-If the project does not build as-is, fix that or report it precisely before generating. A skill written against a broken build teaches wrong steps.
+If the project does not build as-is, fix that or report it precisely before generating. A skill written against a broken build teaches wrong steps. Check the build against a scratch location, never against the project's default target: on an engine that creates its database on connect, even `dbt debug` against the default target creates a file in the project, and on a warehouse the default target can be shared or production.
 
 ## 2. Generate the skill
 
@@ -30,7 +30,7 @@ Write `.claude/skills/verify-<pipeline>/SKILL.md` with YAML frontmatter, `name: 
 - **Doctor:** one read-only check that answers "is this build worth checking?". The target resolves to the scratch location and to nothing else, compared with the resolved path or dataset the tool reports, not with a configuration file's text alone. Authentication works, the tool versions are recorded, and every feature's table exists in scratch. On an engine that creates a database when it connects, prove the routing before the first connection.
 - **Drive:** run the check queries through the repository's own client, so the run reads what the project reads. For dbt that is `dbt show --inline "<sql>" --output json --limit -1`, which resolves `ref()` to the scratch target on any adapter. Otherwise use the warehouse's client, such as `bq query --format=json` on BigQuery. Drive takes a feature name and runs only that feature's checks, or runs every check without one. It exits non-zero when any check fails.
 - **Evidence:** a directory outside the scratch location, named per run, that holds the build log, the doctor output, and each check's returned rows. State the proof standard in the skill. The rows are the proof, and a green build is not.
-- **Cleanup:** delete the scratch location this run created, by the exact name Launch recorded. Never delete by pattern, and never delete a dataset the run did not create. Keep the evidence and confirm it still exists after the deletion.
+- **Cleanup:** delete the scratch location this run created, by the exact name Launch recorded. Never delete by pattern, and never delete a dataset the run did not create. Keep the evidence and confirm it still exists after the deletion. Add the local scratch and evidence locations to `.gitignore`, so a run leaves `git status` clean.
 - **Helpers:** a script that does Launch, Doctor, Drive, and Cleanup is the usual helper, so each step is one command that works in a fresh shell. Make it executable and show every invocation in the skill body. Write it in a language the project already needs. A dbt project already has Python.
 
 ## 3. Write the checks

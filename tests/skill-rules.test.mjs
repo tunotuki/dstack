@@ -287,6 +287,11 @@ const rules = [
     phrase: "After Cleanup, confirm the evidence still exists at the named location.",
   },
   {
+    source: "dstack#13 a live run named a skill verify-dbt_events, which is not a valid skill name",
+    file: "quality-watch/SKILL.md",
+    phrase: "the dbt project `dbt_events` gets `verify-dbt-events`",
+  },
+  {
     source: "dstack#13 sql-unslop rule numbers are stable",
     file: "sql-unslop/SKILL.md",
     phrase: "Rule numbers are stable ids that other skills and reviews cite.",
