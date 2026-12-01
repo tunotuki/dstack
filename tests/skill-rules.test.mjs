@@ -266,6 +266,56 @@ const rules = [
     file: "de-mode/SKILL.md",
     phrase: "A wrong number in a model, or a change to a model's logic → **test-first-data**.",
   },
+  {
+    source: "dstack#13 a failing check is a finding, not a reason to loosen it",
+    file: "quality-watch/SKILL.md",
+    phrase: "Never raise a tolerance, add a filter, or delete a check to make the run pass.",
+  },
+  {
+    source: "dstack#13 reconcile against the layer below, not only the neighbour",
+    file: "quality-watch/SKILL.md",
+    phrase: "a reconciliation between two wrong tables passes",
+  },
+  {
+    source: "dstack#13 the generated skill owns its target",
+    file: "quality-watch/SKILL.md",
+    phrase: "Do not generate a skill that writes to a location the run does not own.",
+  },
+  {
+    source: "dstack#13 the generated skill is run before it is handed over",
+    file: "quality-watch/SKILL.md",
+    phrase: "After Cleanup, confirm the evidence still exists at the named location.",
+  },
+  {
+    source: "dstack#13 sql-unslop rule numbers are stable",
+    file: "sql-unslop/SKILL.md",
+    phrase: "Rule numbers are stable ids that other skills and reviews cite.",
+  },
+  {
+    source: "dstack#13 a rewrite that changes the result is not unslop",
+    file: "sql-unslop/SKILL.md",
+    phrase: "A changed result is a behavior change, not a cleanup.",
+  },
+  {
+    source: "dstack#13 incident-triage does not fix",
+    file: "incident-triage/SKILL.md",
+    phrase: "This skill finds and attributes. It does not fix.",
+  },
+  {
+    source: "dstack#13 a definition difference goes back to definition-grill",
+    file: "incident-triage/SKILL.md",
+    phrase: "Nothing in the pipeline changes until the definition is settled.",
+  },
+  {
+    source: "dstack#13 de-mode routes an unknown data incident to incident-triage",
+    file: "de-mode/SKILL.md",
+    phrase: "**incident-triage** finds the first layer where it goes wrong before anyone changes SQL",
+  },
+  {
+    source: "dstack#13 de-mode sends SQL diffs to the proving reviewer",
+    file: "de-mode/SKILL.md",
+    phrase: "spawn `dstack:sql-reviewer` on the `judgment and prose` model",
+  },
 ];
 
 describe("port-local skill rules", () => {
