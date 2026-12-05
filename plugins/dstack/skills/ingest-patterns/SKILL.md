@@ -94,7 +94,7 @@ period      source_keys  target_rows  missing_rows  extra_rows  repeated_rows  o
 2026-03-02  2            2            0             0           0              1
 ```
 
-Run it over a window longer than the lookback, so it reaches the rows the filter no longer reads, and add it to the pipeline's checks (the **quality-watch** skill). Fill the source side after its de-duplication, so a re-sent row counts once.
+Run it over a window longer than the lookback, so it reaches the rows the filter no longer reads, and add it to the pipeline's checks (the **quality-watch** skill). Fill the source side after its de-duplication, so a re-sent row counts once. No rows at all means the window holds no data on either side, which is a failure, not a pass.
 
 ## Set on_schema_change
 

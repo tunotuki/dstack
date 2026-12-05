@@ -11,6 +11,8 @@
 -- first per key. ok is 1 when all three are 0.
 -- A key whose period changed between the two sides shows as missing in one
 -- period and extra in the other.
+-- No rows at all means neither side has a row in the window. Treat that as a
+-- failure: a check over no rows proves nothing.
 with source_rows as (
   {{source}}
 ),
