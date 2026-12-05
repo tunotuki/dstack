@@ -1,6 +1,6 @@
 ---
 name: quality-watch
-description: "Generate a project-local verify-<pipeline> skill that builds a data pipeline into a scratch target and proves its tables with numbers: grain, null rates, reconciliation across layers, and the newest period's content. Use for /quality-watch, \"make a verify skill for this pipeline\", or when a dbt, Dataform, or SQL pipeline has no scripted way to prove a change beyond a green build."
+description: "Generate a project-local verify-<pipeline> skill that builds a data pipeline into a scratch target and proves its tables with numbers: grain, null rates, reconciliation across layers, and the newest period's content, and, once the pipeline runs in production, a read-only watch that runs the checks against production with the load's age, volume, and accepted ranges. Use for /quality-watch, \"make a verify skill for this pipeline\", or when a dbt, Dataform, or SQL pipeline has no scripted way to prove a change beyond a green build."
 ---
 
 # Quality watch
@@ -73,3 +73,25 @@ If you proved it in a stand-in for the real target, such as DuckDB in place of t
 ## 7. Offer the maintenance loop
 
 Point the user at `/maintain-verification-skill` for keeping the checks and the feature map honest as the pipeline changes. It finds a `verify-*` skill under `.claude/skills/`. Suggest a cadence only if they ask.
+
+## 8. Watch production
+
+The checks above prove a change in scratch. Once the pipeline runs in production, the same checks, run against production on a schedule, find what breaks after the merge: a source that stopped, a partial load, a value no reader expects. When the user asks for that, or **pipeline-ops** sends you here, add a `watch` command to the generated skill:
+
+- **`watch.yml`** beside `SKILL.md`: the pipeline, its owner, its runbook file, the production target, the route for each severity, a timeout per check, and the checks to run, each with `severity` (`page` or `ticket`) and `alert` (the runbook section it opens). **pipeline-ops** decides the owner, the severities, and the runbook.
+- **The checks it runs.** Production-safe checks only: they select and never write, with no scratch build in front of them. Reuse the feature checks that hold in production, and add the templates below.
+- **The helper's `watch` command** runs those checks through `dbt show` (or the warehouse client) against the production target, with a credential that can only read and, on BigQuery, a `maximum_bytes_billed` in its profile. It never launches, builds, or cleans up. It writes each check's rows as evidence, prints one `ALERT <severity> <alert> ... owner=... runbook=<file>#<alert>` line per failed check, reports a check that errors, times out, or returns no rows as the page alert `watch-broken`, and exits 0, 1 (tickets only), 2 (a page), or 3 (broken).
+
+These templates measure what a scratch build cannot show:
+
+| template | measures | fill with |
+| --- | --- | --- |
+| [age.sql](references/checks/age.sql) | the newest load's age against the clock | a SELECT of `newest_at` and `age_minutes` in the engine's date functions, and the threshold from the freshness promise |
+| [volume.sql](references/checks/volume.sql) | one period's row count against the average of the periods before it | a SELECT of `period` and `row_count`, the period to judge (the newest complete one), the number of baseline periods, and the band |
+| [accepted-range.sql](references/checks/accepted-range.sql) | values outside the range readers accept | a SELECT of `value`, the bounds, and the rows allowed outside them |
+
+Every source gets an age check on its load column. A freshness check between two layers still passes when neither layer receives rows, so it never finds a stopped source.
+
+[pipeline-ops' example](../pipeline-ops/references/example/ops-shop/) is a complete watch for a dbt project on DuckDB: `watch.yml`, five filled checks, `scripts/watch.py`, and the runbook its alerts point at. dstack's tests stop its source, cut a day short at 10:00, load a day twice, plant a negative amount, and rename the source table, and check that each trips the alert the runbook expects.
+
+Run the watch once against production before handing it over, and give the user the schedule to create. Scheduling it is a production change.
