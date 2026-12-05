@@ -46,7 +46,7 @@ Grant roles to groups and service accounts, never to individuals, on the smalles
 | --- | --- | --- |
 | the pipeline's service account | BigQuery Job User | the project its jobs run in (Job User cannot be granted below a project) |
 | | BigQuery Data Viewer | each source dataset |
-| | BigQuery Data Editor | each dataset it writes; Data Owner only where it must create row access policies |
+| | BigQuery Data Editor, plus `bigquery.tables.setIamPolicy` if it applies dbt `grants` (a custom role; Data Owner also has it) | each dataset it writes; `bigquery.rowAccessPolicies.create`, `.update`, `.delete`, and `.setIamPolicy` too where it creates row access policies (Data Owner has them) |
 | the watch (**pipeline-ops**) | Job User and Data Viewer | the tables it checks, read-only |
 | readers | Data Viewer | the mart dataset, or an authorized view's dataset; Job User where their queries run |
 | people | no standing write to production | changes go through the pipeline |
@@ -62,6 +62,8 @@ models:
       +grants:
         roles/bigquery.dataViewer: ["group:analysts@example.com"]
 ```
+
+Applying grants needs more than Data Editor. dbt-bigquery applies them with `GRANT` and `REVOKE` statements, which need `bigquery.tables.setIamPolicy` on a table or view and `bigquery.datasets.update` on a dataset ([DCL](https://cloud.google.com/bigquery/docs/reference/standard-sql/data-control-language)); Data Editor has neither, and Data Owner has both ([BigQuery roles](https://cloud.google.com/iam/docs/roles-permissions/bigquery)). Give the account that runs dbt a custom role, Data Editor's permissions plus `bigquery.tables.setIamPolicy`, on the datasets whose models carry `grants`, rather than Data Owner, which can also rewrite the dataset's own access list and delete it. Whoever can set a table's IAM policy can grant anyone any role on that table, so review `grants` changes like code changes. Not run: the sandbox account owned its datasets, so it had every permission; a Data Editor-only account was not tried.
 
 dbt makes the grants on each node with a `grants` config match the config, revoking the rest; a node without one is left alone, and an empty list revokes every grantee of that role. On BigQuery it never sees, and so never revokes, a grant to the account that runs dbt (see [bigquery.md](references/bigquery.md)); keep the pipeline's own access out of `grants`. Read grants back with `INFORMATION_SCHEMA.OBJECT_PRIVILEGES` for tables and `bq show` for a dataset's access list.
 
@@ -105,8 +107,10 @@ In order of preference:
 
 Decide, and write in the runbook, what must be answerable, by whom, and for how long:
 
-- **Who read or changed this table** for the last 180 days: [`references/table-access-log.sql`](references/table-access-log.sql) on `INFORMATION_SCHEMA.JOBS`. A read through a view is listed under the view's base tables, and a cached result is not listed. Ran on BigQuery.
-- **Beyond 180 days, or reads outside BigQuery jobs:** Cloud Audit Logs. BigQuery's Data Access logs are on by default and cannot be turned off; the `_Default` bucket keeps them 30 days, so route them to a bucket or sink with the retention the audit requirement names (documentation, not run).
+- **Who read or changed this table, from the projects you search,** for the last 180 days: [`references/table-access-log.sql`](references/table-access-log.sql) on `INFORMATION_SCHEMA.JOBS`. A read through a view is listed under the view's base tables, and a cached result is not listed. Ran on BigQuery, in one project.
+  It is not a complete answer. `INFORMATION_SCHEMA.JOBS` holds only the jobs run in the project you query it in, in one region, so a reader that runs its queries from another project (a BI tool, another team, a scheduled query elsewhere) is missing (the same limit as in **lineage-impact**, step 3). Reads that make no query job are missing too: the BigQuery Storage Read API (Spark, Dataflow, pandas and BI connectors read tables this way), `tabledata.list`, and the console's table preview. To widen it, run the query in every project that may read the table; or, with `bigquery.jobs.listAll` on the organization, against `INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION`, which covers the organization's projects but not projects in other organizations and has no `query` column. For a complete answer use the Data Access audit logs below: they record each read against the table's dataset whichever project ran it, including Storage Read API `ReadRows` calls. Report which projects and region you searched. The organization view and the audit logs were not run.
+
+- **Every reader, beyond 180 days, or reads outside BigQuery jobs:** Cloud Audit Logs. BigQuery's Data Access logs are on by default and cannot be turned off; the `_Default` bucket keeps them 30 days, so route them to a bucket or sink with the retention the audit requirement names (documentation, not run).
 - **Which policies exist now:** `INFORMATION_SCHEMA.ROW_ACCESS_POLICIES` and `OBJECT_PRIVILEGES`. Policy creation and deletion are audit-logged without their filter.
 
 ## 6. Retention

@@ -7,6 +7,14 @@
 -- a read through a view counts as a read of its base tables; a cached result
 -- has no referenced_tables, so a reader served from the cache is not listed.
 -- Returns one row per principal, access (read or write), and statement type.
+-- Not a complete audit. JOBS holds only jobs run in this project and region:
+-- a reader querying from another project is missing, so run this in every
+-- project that may read the table, or use region-<r>.INFORMATION_SCHEMA
+-- .JOBS_BY_ORGANIZATION (bigquery.jobs.listAll on the organization; misses
+-- projects in other organizations). Reads that create no job are missing:
+-- the BigQuery Storage Read API (Spark, Dataflow, BI and pandas connectors),
+-- tabledata.list, and the console preview. For every reader, use the
+-- Data Access audit logs (TableDataRead, BigQueryRead.ReadRows).
 with touched as (
   select
     j.job_id,
