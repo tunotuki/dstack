@@ -271,7 +271,7 @@ def _():
     expect(observed["view"] == (0, True), observed)
     says(
         "test-first-data/references/dbt.md",
-        "On DuckDB, dbt-duckdb creates the table with its constraints, so `primary_key`, `unique`, and `not_null` are enforced",
+        "On DuckDB, dbt-duckdb 1.11.1 enforces `primary_key`, `unique`, and `not_null`.",
         "PRIMARY KEY or UNIQUE constraint violation: duplicate key",
     )
     return "primary_key and unique: exit 1 `duplicate key \"o01\"`; not_null: exit 1 `NOT NULL constraint failed`; view: exit 0 with a warning"
@@ -656,7 +656,7 @@ def _():
     says(
         "sql-unslop/SKILL.md",
         "On DuckDB reading hive-partitioned Parquet",
-        "`extract(month from col)` and a subquery pruned too",
+        "`extract(month from col)`, and a subquery each read only the matching files",
         "a comparison with another column read every file",
     )
     return f"files read of 10: {files}"
