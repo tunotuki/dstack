@@ -2,7 +2,7 @@
 
 This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
 
-- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). The gap ranking and the proposed cards below are kept as written at the snapshot.
+- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). The gap ranking and the proposed cards below are kept as written at the snapshot.
 - **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
 - **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
 - **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
@@ -45,7 +45,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Decision, consumer, and delivery stated before design | Chg | DAMA | `requirements-grill/SKILL.md:18-19`, spec block `:32-47`; routed by `de-mode/SKILL.md:28` | Full | None found. The 11 branches and the spec block give one form to fill. |
-| R2 | Freshness target and how late data lands | Rel | SRE, DBT-FRESH | `requirements-grill/SKILL.md:23`; `principle-state-the-freshness/SKILL.md:9-15` | Partial | No SLI or SLO form: nothing says who is told when the target is missed, or what counts as a miss. |
+| R2 | Freshness target and how late data lands | Rel | SRE, DBT-FRESH | `pipeline-ops/SKILL.md` "Write the freshness promise" (SLO form: measured on the load column, threshold, miss, objective, who is told); `requirements-grill/SKILL.md:23`; `principle-state-the-freshness/SKILL.md:9-15` | Full | The form is filled once per promise in the runbook (`pipeline-ops/references/example/ops-shop/RUNBOOK.md`). Whether the objective is met over 30 days is not computed by any check. |
 | R3 | Sensitive data identified at intake | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` | Partial | The branch asks the question. Nothing says how to classify a field, or what handling each class requires. |
 | R4 | Metric definition, one place | Qual | DBT-SL, DAMA | `principle-define-once/SKILL.md:9-15`; `definition-grill/SKILL.md:21-36`; `data-modeling-docs/METRICS-FORMAT.md:29-40`; `de-mode/SKILL.md:27` | Full | Where the one implementation lives (a mart model or a semantic layer) is not discussed. |
 | R5 | Business glossary | Qual | DAMA | `data-modeling-docs/SKILL.md:12-18`, `GLOSSARY-FORMAT.md` | Full | None found. |
@@ -67,11 +67,11 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
 | I1 | Incremental load strategy (merge, partition replace, microbatch) and its filter | Rel | DBT-INC, AF | `ingest-patterns/SKILL.md` "Pick the strategy", "Write the filter" (incremental build compared with a rebuild by `sql-unslop/references/same-result.sql`); `ingest-patterns/references/models.md`; `principle-rerun-safely/SKILL.md:11`; `plugins/dstack/agents/sql-reviewer.md:15` | Full | Verified on dbt-duckdb only. `insert_overwrite` and the partition pruning of the filter on BigQuery are written from documentation (`ingest-patterns/references/bigquery.md`). |
-| I2 | Late-arriving data | Qual | LATE, DBT-INC | `ingest-patterns/SKILL.md` "Write the filter" (load-time filter, lookback), "Find the rows a load missed" (`ingest-patterns/references/compare-periods.sql`); `principle-state-the-freshness/SKILL.md:9,13` | Full | Running compare-periods on a schedule in production belongs to A2. |
+| I2 | Late-arriving data | Qual | LATE, DBT-INC | `ingest-patterns/SKILL.md` "Write the filter" (load-time filter, lookback), "Find the rows a load missed" (`ingest-patterns/references/compare-periods.sql`); `principle-state-the-freshness/SKILL.md:9,13` | Full | `compare-periods.sql` returns an `ok` column, so the production watch (`quality-watch/SKILL.md` "8. Watch production") can run it on a schedule; the example watch does not include it. |
 | I3 | De-duplication of source rows (at-least-once delivery, re-sent files) | Qual | BQ-ING, DAMA | `ingest-patterns/SKILL.md` "Keep the latest row per key" (batch ranking, load-column filter, and the check against the stored row, each run on a re-sent file and a late new key); `sql-unslop/SKILL.md:26` (tiebreaker) | Full | None found. |
 | I4 | Change data capture (inserts, updates, deletes, ordering) | Rel | BQ-ING | `ingest-patterns/SKILL.md` "Apply a change feed" (sequence order, stale changes, tombstones); `ingest-patterns/references/bigquery.md` (BigQuery CDC ingestion, not run) | Full | Purging old tombstones is stated as a rule, not given as a job. |
 | I5 | Source contract and upstream schema drift | Chg | ODCS, DBT-CON, DBT-INC | `ingest-patterns/SKILL.md` "Set on_schema_change"; `principle-contract-the-schema/SKILL.md:9-15`; `test-first-data/SKILL.md:16` | Partial | The `on_schema_change` rule is written and measured. There is still no contract artifact agreed with the producer. |
-| I6 | Source freshness check | Rel | DBT-FRESH | `principle-state-the-freshness/SKILL.md:11`; `quality-watch/SKILL.md:45-47` | Partial | Checks run in a scratch build. `dbt source freshness` and a check on the real source are not mentioned. |
+| I6 | Source freshness check | Rel | DBT-FRESH | `pipeline-ops/SKILL.md` "Watch production" (`dbt source freshness` as the build's gate, the age check on every source); `quality-watch/references/checks/age.sql`; `pipeline-ops/references/bigquery.md` (metadata versus `loaded_at_field`) | Full | Measured on dbt-duckdb and, for metadata versus `loaded_at_field` freshness and `age.sql`, on BigQuery. |
 
 ### Transformation
 
@@ -90,8 +90,8 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | Q2 | Data tests on keys and relationships | Qual | DBT-TEST | `test-first-data/SKILL.md:15`; `test-first-data/references/dbt.md:37` | Full | None found. |
 | Q3 | Reconciliation across layers | Qual | DAMA | `principle-reconcile-the-count/SKILL.md:9-15`; `quality-watch/SKILL.md:40-49`; `de-mode/SKILL.md:30` | Full | None found. |
 | Q4 | Contract enforcement on outputs | Chg | DBT-CON | `test-first-data/SKILL.md:16`; `test-first-data/references/dbt.md:57`; `schema-diff/SKILL.md:15-22` | Full | None found. |
-| Q5 | Quality dimensions beyond keys (validity ranges, accepted values, volume and distribution changes) | Qual | DAMA | Validity only as a generic test name at `test-first-data/references/dbt.md:37`; templates at `quality-watch/SKILL.md:40-45` cover grain, nulls, reconciliation, freshness | Partial | No check for a row count that drops by half, or a value outside its range. Silent partial loads pass every template. |
-| Q6 | Test severity policy (fail or warn, store failures) | Rel | DBT-TEST | Only `schema-diff/SKILL.md:18-22` (breaking change as error) | None | Which tests block a deploy and which only warn is never stated. |
+| Q5 | Quality dimensions beyond keys (validity ranges, accepted values, volume and distribution changes) | Qual | DAMA | `quality-watch/references/checks/volume.sql`, `accepted-range.sql`; `quality-watch/SKILL.md` "8. Watch production"; `pipeline-ops/SKILL.md` "Watch production" | Full | A day cut short and a day loaded twice fail the volume check while every dbt test passes (measured). Distribution shape beyond the row count and a range is not checked. |
+| Q6 | Test severity policy (fail or warn, store failures) | Rel | DBT-TEST | `pipeline-ops/SKILL.md` "Severity and routing" (block, page, ticket; `severity: error` and `warn`, `store_failures`); `schema-diff/SKILL.md:18-22` | Full | `error_if` and `warn_if` thresholds are not discussed. |
 
 ### Deployment
 
@@ -107,14 +107,14 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
-| O1 | Orchestration (dependencies, schedules, sensors) | Rel | FoDE, AF | `principle-rerun-safely/SKILL.md:15` mentions a scheduler firing twice | None | No guidance on expressing dependencies, schedule versus data-arrival triggers, or DAG tests. |
-| O2 | Retries and timeouts | Rel | AF | `principle-rerun-safely/SKILL.md:9-15`; `principle-make-operations-idempotent/SKILL.md:9-15` make a retry safe | Partial | Nothing on how many retries, backoff, or a timeout, or which failures should not retry (a permission error, a contract break). |
-| O3 | Production data monitoring against the freshness and quality promise | Qual | SRE, DBT-FRESH, DAMA | `principle-state-the-freshness/SKILL.md:11` says put the promise in a check; `quality-watch/SKILL.md:21` builds only into scratch, never production | Partial | The checks prove a change before merge. Nothing runs them on production data on a schedule, so a source that stops sending is found by a reader. |
-| O4 | Alerting and who responds | Rel | SRE | none | None | No alert routing, severity, or owner. |
-| O5 | Runbook per pipeline and per alert | Rel | SRE | none (`incident-triage` diagnoses, it is not a runbook) | None | At 3 a.m. there is no written first step for this pipeline. |
+| O1 | Orchestration (dependencies, schedules, sensors) | Rel | FoDE, AF | `pipeline-ops/SKILL.md` "Retries and timeouts" (order by data: loader, freshness gate, build, watch); `principle-rerun-safely/SKILL.md:15` | Partial | The freshness gate is measured (`dbt source freshness` exits 1, `dbt build` exits 0 on a stale source). No DAG, sensor, or DAG test was written or run. |
+| O2 | Retries and timeouts | Rel | AF | `pipeline-ops/SKILL.md` "Retries and timeouts" (retry by failure class, bounded inside the freshness threshold, `dbt retry`); `pipeline-ops/references/bigquery.md` (error reasons, dbt-bigquery `job_retries`, `job_execution_timeout_seconds`); `principle-rerun-safely/SKILL.md:9-15` | Full | Airflow's retry settings are cited, not run. A transient BigQuery error was not observed, so dbt-bigquery retrying one was read from its source. |
+| O3 | Production data monitoring against the freshness and quality promise | Qual | SRE, DBT-FRESH, DAMA | `quality-watch/SKILL.md` "8. Watch production"; `pipeline-ops/SKILL.md` "Watch production"; `pipeline-ops/references/example/ops-shop/` (`watch.yml`, `scripts/watch.py`) | Full | The scheduled watch ran on dbt-duckdb only. Creating the schedule is left to the user. |
+| O4 | Alerting and who responds | Rel | SRE | `pipeline-ops/SKILL.md` "Severity and routing" (owner, route, and runbook section on every alert line; exit codes 0-3) | Full | Delivery to a pager or chat is the scheduler's; grouping repeated pages is named, not built. |
+| O5 | Runbook per pipeline and per alert | Rel | SRE | `pipeline-ops/SKILL.md` "Write the runbook"; `pipeline-ops/references/runbook-format.md`; `pipeline-ops/references/example/ops-shop/RUNBOOK.md` | Full | None found. The example's first step ran against the stopped pipeline and named the last hour that loaded. |
 | O6 | Incident diagnosis | Rel | DAMA | `incident-triage/SKILL.md:12-62`; `de-mode/SKILL.md:31` | Full | None found. |
 | O7 | Recovery of deleted or corrupted data | Rel | BQ-REL | none | None | Time travel exists only for seven days by default (BQ-REL). Nothing tells a junior to look there first, or to snapshot before a risky write. |
-| O8 | Cost controls beyond one query (quotas, budgets, storage) | Cost | BQ-COST | `cost-check/SKILL.md:15` (`maximum_bytes_billed` as the budget); `principle-price-the-scan/SKILL.md:13` (scheduled cost) | Partial | No custom quota, budget alert, storage cost, or partition expiration. |
+| O8 | Cost controls beyond one query (quotas, budgets, storage) | Cost | BQ-COST | `pipeline-ops/SKILL.md` "Cost guards on a schedule"; `pipeline-ops/references/bytes-billed-today.sql`; `pipeline-ops/references/bigquery.md`; `cost-check/SKILL.md:15` | Full | Custom quotas and budgets are written from the documentation; the sandbox's service account cannot set them. |
 
 ### Security and governance (cross-cutting)
 
@@ -127,7 +127,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | G5 | Retention and deletion (expiration, erasure requests) | Sec | BQ-COST, BQ-REL, DAMA | `data-modeling-docs/DECISION-FORMAT.md:38` (retention as a decision); `quality-watch/references/bigquery.md:10-13` (scratch expiration only) | Partial | No step enforces retention, and nothing covers deleting one person's rows across layers and snapshots. |
 | G6 | Lineage | Chg | LIN, DBT-DOC | `lineage-impact/SKILL.md:26-56`; `lineage-impact/references/dbt.md:32-49` (exposures) | Full | Full for change impact. A platform lineage catalog is out of scope. |
 | G7 | Documentation of models and columns | Chg | DBT-DOC, DAMA | `data-modeling-docs/SKILL.md:12-16` (glossary, metrics, decisions); `technical-writing` for prose | Partial | No standard for model and column descriptions, so `dbt docs` stays empty. |
-| G8 | Ownership and stewardship | Sec | DAMA | `data-modeling-docs/METRICS-FORMAT.md:39` (metric owner); `requirements-grill/SKILL.md:25` (source owner) | Partial | Tables and pipelines have no owner field, so an alert has nobody to page. |
+| G8 | Ownership and stewardship | Sec | DAMA | `pipeline-ops/SKILL.md` "Name the owner" (dbt `meta.owner` or `group`, `watch.yml`, runbook); `data-modeling-docs/METRICS-FORMAT.md:39` (metric owner); `requirements-grill/SKILL.md:25` (source owner) | Full | Stewardship beyond an owner address (data domains, a steward role) is not covered. |
 
 ### Change management and retirement
 
@@ -142,18 +142,18 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | stage | Full | Partial | None |
 | --- | --- | --- | --- |
-| Requirements (R1-R6) | 4 | 2 | 0 |
+| Requirements (R1-R6) | 5 | 1 | 0 |
 | Modeling (M1-M6) | 2 | 2 | 2 |
-| Ingestion (I1-I6) | 4 | 2 | 0 |
+| Ingestion (I1-I6) | 5 | 1 | 0 |
 | Transformation (T1-T4) | 4 | 0 | 0 |
-| Testing (Q1-Q6) | 4 | 1 | 1 |
+| Testing (Q1-Q6) | 6 | 0 | 0 |
 | Deployment (D1-D5) | 0 | 2 | 3 |
-| Operations (O1-O8) | 1 | 3 | 4 |
-| Security and governance (G1-G8) | 1 | 7 | 0 |
+| Operations (O1-O8) | 6 | 1 | 1 |
+| Security and governance (G1-G8) | 2 | 6 | 0 |
 | Change and retirement (C1-C4) | 2 | 2 | 0 |
-| **Total (53)** | **22** | **21** | **10** |
+| **Total (53)** | **32** | **15** | **6** |
 
-dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. It is weak where the work leaves the repository: environments and deployment, scheduled operation in production, and access control.
+dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards. It is weak where the work leaves the repository in other ways: environments and deployment, and access control.
 
 ## Skill classification
 
@@ -171,6 +171,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
 | `ingest-patterns` | DE-core | Incremental strategy and filter, de-duplication, late rows, CDC, schema drift, bounded backfill (added in 0.7.0). |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
+| `pipeline-ops` | DE-core | Owner, freshness SLO, production watch with severities, runbook, retries and timeouts, scheduled cost guards (added in 0.8.0). |
 | `maintain-verification-skill` | DE-core | Keeps a generated `verify-<pipeline>` honest (quality-watch/SKILL.md:73-75). |
 | `principle-backfill-on-purpose` | DE-core | Data principle. |
 | `principle-contract-the-schema` | DE-core | Data principle. |
@@ -186,7 +187,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `principle-rerun-safely` | DE-core | Data principle. |
 | `principle-state-the-freshness` | DE-core | Data principle. |
 | `principle-test-behavior-not-implementation` | DE-core | Expected rows come from the requirement (test-first-data/SKILL.md:19). |
-| `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks. |
+| `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks, and since 0.8.0 its production watch (age, volume, accepted range). |
 | `requirements-grill` | DE-core | Turns a request into a spec (grain, freshness, history, sensitive data, cost). |
 | `schema-diff` | DE-core | Built-schema diff with breaking-change classes. |
 | `sql-unslop` | DE-core | SQL readability rewrite proven to return the same rows. |
@@ -250,7 +251,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 30, General 43, Noise 15, all 88 (the directory count on `1f0f9a6`, plus `ingest-patterns`).
+Totals: DE-core 31, General 43, Noise 15, all 89 (the directory count on `1f0f9a6`, plus `ingest-patterns` and `pipeline-ops`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step.
 

@@ -1,0 +1,10 @@
+# One DuckDB file stands in for production. tests/dbt/ops_scenarios.py loads
+# raw.orders hour by hour, as a loader would, builds the models with the prod
+# target, and runs pipeline-ops' example watch against it read-only.
+ops_shop:
+  target: prod
+  outputs:
+    prod:
+      type: duckdb
+      path: "{{ env_var('OPS_DB', 'ops.duckdb') }}"
+      schema: prod

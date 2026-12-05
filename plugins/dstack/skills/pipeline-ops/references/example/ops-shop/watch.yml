@@ -1,0 +1,31 @@
+# Production watch for the ops-shop pipeline (synthetic). scripts/watch.py runs
+# each check below read-only against the prod target, on the schedule in
+# RUNBOOK.md, and prints one ALERT line per failed check.
+pipeline: ops-shop
+owner: orders-data@example.com
+runbook: RUNBOOK.md
+target: prod
+# Where each severity goes. The helper prints the destination; the scheduler
+# that runs it delivers the alert (its failure notification, or a step that
+# forwards the ALERT lines).
+routes:
+  page: orders-data on-call rota
+  ticket: orders-data team queue
+# A check that runs longer than this is killed and reported as watch-broken.
+timeout_seconds: 300
+checks:
+  - check: raw_orders__age
+    severity: page
+    alert: source-stopped
+  - check: stg_orders__grain
+    severity: page
+    alert: duplicate-orders
+  - check: fct_daily_orders__freshness
+    severity: page
+    alert: mart-behind
+  - check: fct_daily_orders__volume
+    severity: ticket
+    alert: volume-out-of-band
+  - check: stg_orders__amount_range
+    severity: ticket
+    alert: amount-out-of-range

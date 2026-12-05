@@ -162,6 +162,107 @@ describe("quality-watch freshness.sql", () => {
   });
 });
 
+describe("quality-watch age.sql", () => {
+  const age = (newest) =>
+    one("quality-watch/references/checks/age.sql", { newest: rows(newest, ["newest_at", "age_minutes"]), max_age_minutes: "180" });
+
+  test("passes a newest load younger than the threshold", () => {
+    expect(age([["2026-03-02 10:00:00", 25]])).toEqual({
+      newest_at: "2026-03-02 10:00:00",
+      age_minutes: 25,
+      max_age_minutes: 180,
+      ok: 1,
+    });
+  });
+  test("passes a load exactly at the threshold", () => {
+    expect(age([["2026-03-02 10:00:00", 180]]).ok).toBe(1);
+  });
+  test("fails a newest load older than the threshold", () => {
+    expect(age([["2026-03-02 05:00:00", 319]])).toMatchObject({ age_minutes: 319, ok: 0 });
+  });
+  test("fails an empty source, whose max() is null", () => {
+    expect(age([[null, null]])).toMatchObject({ newest_at: null, ok: 0 });
+  });
+});
+
+describe("quality-watch volume.sql", () => {
+  const volume = (counts, extra = {}) =>
+    one("quality-watch/references/checks/volume.sql", {
+      counts: rows(counts, ["period", "row_count"]),
+      period: "'2026-03-09'",
+      baseline_periods: "7",
+      min_ratio: "0.5",
+      max_ratio: "1.5",
+      ...extra,
+    });
+  const week = ["01", "02", "03", "04", "05", "06", "07", "08"].map((d) => [`2026-03-${d}`, 48]);
+
+  test("passes a period inside the band", () => {
+    expect(volume([...week, ["2026-03-09", 50]])).toEqual({ period: "2026-03-09", row_count: 50, avg_rows: 48, periods: 7, ok: 1 });
+  });
+  test("averages only the baseline_periods periods before the judged one", () => {
+    expect(volume([["2026-02-20", 1000], ...week, ["2026-03-09", 48]])).toMatchObject({ avg_rows: 48, periods: 7, ok: 1 });
+  });
+  test("ignores periods after the judged one", () => {
+    expect(volume([...week, ["2026-03-09", 48], ["2026-03-10", 3]])).toMatchObject({ row_count: 48, ok: 1 });
+  });
+  test("the bounds are inclusive", () => {
+    expect(volume([...week, ["2026-03-09", 24]]).ok).toBe(1);
+    expect(volume([...week, ["2026-03-09", 72]]).ok).toBe(1);
+  });
+  test("fails a partial period", () => {
+    expect(volume([...week, ["2026-03-09", 20]])).toMatchObject({ row_count: 20, ok: 0 });
+  });
+  test("fails a doubled period", () => {
+    expect(volume([...week, ["2026-03-09", 96]])).toMatchObject({ row_count: 96, ok: 0 });
+  });
+  test("fails a judged period with no rows, which counts 0", () => {
+    expect(volume(week)).toMatchObject({ row_count: 0, ok: 0 });
+  });
+  test("fails a baseline with fewer periods than asked", () => {
+    expect(volume([...week.slice(3), ["2026-03-09", 48]])).toMatchObject({ periods: 5, ok: 0 });
+  });
+  test("fails an empty source", () => {
+    expect(volume([]).ok).toBe(0);
+  });
+  test("a gap in a long history is filled by an older period and passes", () => {
+    const older = ["24", "25", "26", "27", "28"].map((d) => [`2026-02-${d}`, 48]);
+    const gapped = week.filter(([d]) => d !== "2026-03-06");
+    expect(volume([...older, ...gapped, ["2026-03-09", 48]])).toMatchObject({ avg_rows: 48, periods: 7, ok: 1 });
+  });
+  test("a calendar that counts the missing period as 0 lowers the average", () => {
+    const calendar = week.map(([d, n]) => [d, d === "2026-03-06" ? 0 : n]);
+    const judged = volume([...calendar, ["2026-03-09", 48]]);
+    expect(judged).toMatchObject({ periods: 7, ok: 1 });
+    expect(judged.avg_rows).toBeCloseTo(288 / 7);
+    expect(volume([...calendar, ["2026-03-09", 62]])).toMatchObject({ periods: 7, ok: 0 });
+  });
+});
+
+describe("quality-watch accepted-range.sql", () => {
+  const range = (values) =>
+    one("quality-watch/references/checks/accepted-range.sql", {
+      values: rows(values.map((v) => [v]), ["value"]),
+      low: "0",
+      high: "10000",
+      max_bad_rows: "0",
+    });
+
+  test("passes values inside the range, bounds included", () => {
+    expect(range([0, 50, 10000])).toEqual({ row_count: 3, null_values: 0, out_of_range: 0, ok: 1 });
+  });
+  test("fails a value below or above the range", () => {
+    expect(range([50, -500])).toMatchObject({ out_of_range: 1, ok: 0 });
+    expect(range([50, 10001])).toMatchObject({ out_of_range: 1, ok: 0 });
+  });
+  test("counts a null in null_values, not out_of_range", () => {
+    expect(range([50, null])).toEqual({ row_count: 2, null_values: 1, out_of_range: 0, ok: 1 });
+  });
+  test("fails an empty input", () => {
+    expect(range([])).toEqual({ row_count: 0, null_values: 0, out_of_range: 0, ok: 0 });
+  });
+});
+
 describe("sql-unslop same-result.sql", () => {
   const same = (before, after) =>
     one("sql-unslop/references/same-result.sql", {
