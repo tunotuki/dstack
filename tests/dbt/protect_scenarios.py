@@ -186,6 +186,22 @@ def main():
     project.restore("models/marts/dim_customers.sql", original)
     project.dbt("build", "--select", "dim_customers")
 
+    step("classification: an unknown class and a declared column that was not built")
+    original_yml = project.edit("models/schema.yml",
+                                "      - name: email_token\n        config:\n",
+                                "      - name: phone\n        config:\n          meta: {classification: personal}\n"
+                                "      - name: email_token\n        config:\n")
+    project.edit("models/schema.yml", "  - name: dim_customers\n    config:\n      meta: {audience: analysts}\n"
+                 "    columns:\n      - name: customer_id\n        config:\n          meta: {classification: personal}",
+                 "  - name: dim_customers\n    config:\n      meta: {audience: analysts}\n"
+                 "    columns:\n      - name: customer_id\n        config:\n          meta: {classification: secret}")
+    project.dbt("docs", "generate")
+    code, output = project.classification()
+    check(code == 1 and "UNKNOWN_CLASS model.protect_shop.dim_customers.customer_id classification=secret" in output
+          and "NOT_BUILT model.protect_shop.dim_customers.phone" in output,
+          "the check names UNKNOWN_CLASS for customer_id and NOT_BUILT for phone")
+    project.restore("models/schema.yml", original_yml)
+
     step("classification: a personal column in a broad model, classified honestly")
     original_sql = project.edit("models/marts/country_daily_sales.sql", "    sum(o.amount) as revenue\n",
                                 "    sum(o.amount) as revenue,\n    max(o.customer_id) as top_customer\n")
