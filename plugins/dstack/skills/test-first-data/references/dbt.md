@@ -1,6 +1,6 @@
 # dbt checks
 
-Checked against dbt Core 1.12.7 with dbt-duckdb 1.11.1 on dstack's test project. Statements marked unverified were read in the dbt documentation and not run.
+Checked against dbt Core 1.12.7 with dbt-duckdb 1.11.1 on dstack's test project, and the unit test, contract, and constraint statements also with dbt-bigquery 1.12.4 on BigQuery (2026-12-05, sandbox project). Statements marked unverified were read in the dbt documentation and not run.
 
 ## Unit test
 
@@ -52,7 +52,9 @@ models:
 ```
 
 - Every column needs `name` and `data_type`. dbt checks the query's column names and types before it builds, and fails the build on a mismatch.
-- Which constraints the platform enforces varies. On BigQuery only `not_null` is enforced, and `primary_key`, `unique`, and `foreign_key` are metadata (dbt's model contracts page). Keep the key's uniqueness as a data test there (unverified on BigQuery).
+- `data_type` is the platform's type name. The example's `varchar` is DuckDB's; on BigQuery write `string` and `int64`, or the build fails with `Type not found: varchar`.
+- On BigQuery, write a contract type without parameters (`numeric`, not `numeric(18, 2)`) on a model with a unit test. dbt casts the unit test's rows to the contract types, and BigQuery rejects the cast: `Parameterized types are not allowed in CAST expressions`.
+- Which constraints the platform enforces varies. On BigQuery only `not_null` is enforced, and `primary_key`, `unique`, and `foreign_key` are metadata (dbt's model contracts page). Keep the key's uniqueness as a data test there. On BigQuery a table model with a `primary_key` constraint built with a repeated key (`INFORMATION_SCHEMA.TABLE_CONSTRAINTS` shows it with `enforced = NO`), and a null in a `not_null` column failed the build with `Required field id cannot be null`. On a view model dbt ignores the constraints with a warning.
 - A contract's breaking change is reported only when dbt compares against a previous manifest. See the **schema-diff** skill.
 
 ## Commands

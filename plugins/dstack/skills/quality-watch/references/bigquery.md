@@ -1,6 +1,6 @@
 # BigQuery notes for a generated verify skill
 
-Read in the bq command-line reference (https://docs.cloud.google.com/bigquery/docs/reference/bq-cli-reference) and dbt's BigQuery setup page. dstack's tests run none of it against BigQuery, so every command here is unverified.
+Read in the bq command-line reference (https://docs.cloud.google.com/bigquery/docs/reference/bq-cli-reference) and dbt's BigQuery setup page. Ran on BigQuery on 2026-12-05, on synthetic data in a personal sandbox project, with BigQuery CLI 2.1.42 (Google Cloud SDK 594.0.1), dbt-core 1.12.7, and dbt-bigquery 1.12.4, with the example `verify-dbt-shop` checks run through `dbt show`. dstack's own tests do not run against BigQuery.
 
 ## A scratch dataset per run
 
@@ -10,7 +10,7 @@ Create the dataset before the build, with a name that holds the run id, so clean
 bq mk --dataset --location=<region> --default_table_expiration=86400 --label=verify_run:<run> <project>:<user>_verify_<run>
 ```
 
-`--default_table_expiration` is in seconds and applies to tables created in the dataset afterwards, so a run whose cleanup never happens still loses its tables after a day. It does not delete the empty dataset. Label values take only lowercase letters, digits, underscores, and dashes, so write the run id in lowercase.
+`--default_table_expiration` is in seconds and applies to tables created in the dataset afterwards, so a run whose cleanup never happens still loses its tables after a day. It does not delete the empty dataset. Label values take only lowercase letters, digits, underscores, and dashes, so write the run id in lowercase. `bq mk` with an uppercase label value fails.
 
 Point dbt at it without editing the profile: let the profile's `dataset` read an environment variable, as in `dataset: "{{ env_var('DBT_VERIFY_DATASET', 'dbt_dev') }}"`, and have the helper set the variable. If the profile hardcodes the dataset, the generated skill cannot own its target. Report that instead of generating.
 

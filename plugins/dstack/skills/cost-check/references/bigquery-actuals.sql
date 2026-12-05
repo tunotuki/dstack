@@ -5,9 +5,11 @@
 -- total_bytes_processed is null for a running job and for a job that read a
 -- table with a row-level access policy; keep it null, and compare-estimate.sql
 -- returns bytes_unknown for that label.
--- Not run by dstack's tests. The columns follow the INFORMATION_SCHEMA.JOBS
--- reference (https://docs.cloud.google.com/bigquery/docs/information-schema-jobs),
--- and the query is unverified against BigQuery.
+-- The columns follow the INFORMATION_SCHEMA.JOBS reference
+-- (https://docs.cloud.google.com/bigquery/docs/information-schema-jobs). Not run
+-- by dstack's tests; ran on BigQuery on 2026-12-05 in a sandbox project, where it
+-- returned the same bytes as each job's statistics. Pass the file to bq on
+-- standard input (bigquery.md).
 select
   job_id as label,
   total_bytes_processed as bytes_processed,
