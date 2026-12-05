@@ -4,7 +4,7 @@ The models `tests/dbt/ingest_scenarios.py` runs, as the scenarios ran them. Each
 
 ## Latest row per key, from a full-row feed
 
-Every change to an order lands as the whole row, at least once. The batch is ranked so that a re-sent row or two versions in one delivery leave one row per key.
+Every change to an order lands as the whole row, at least once, and a file can be re-sent days later. The batch is read by load time, so a late row is read whatever its `updated_at`. It is ranked so that two versions in one delivery leave one row per key, and joined to the stored rows so that a re-sent older version is dropped. On equal `updated_at` the later load wins, the same order the ranking uses, so the incremental build equals a rebuild.
 
 ```sql
 {{ config(materialized='incremental', incremental_strategy='merge', unique_key='order_id') }}
@@ -13,21 +13,32 @@ with batch as (
   select order_id, status, amount, updated_at, _loaded_at
   from {{ source('raw', 'orders') }}
   {% if is_incremental() %}
-  where updated_at >= (select max(updated_at) from {{ this }})
+  where _loaded_at >= (select max(_loaded_at) from {{ this }})
   {% endif %}
 ),
 
-ranked as (
-  select
-    *,
-    row_number() over (partition by order_id order by updated_at desc, _loaded_at desc) as version_rank
-  from batch
+latest as (
+  select *
+  from (
+    select
+      *,
+      row_number() over (partition by order_id order by updated_at desc, _loaded_at desc) as version_rank
+    from batch
+  ) as ranked
+  where version_rank = 1
 )
 
-select order_id, status, amount, updated_at
-from ranked
-where version_rank = 1
+select latest.order_id, latest.status, latest.amount, latest.updated_at, latest._loaded_at
+from latest
+{% if is_incremental() %}
+left join {{ this }} as current_rows on current_rows.order_id = latest.order_id
+where current_rows.order_id is null
+  or latest.updated_at > current_rows.updated_at
+  or (latest.updated_at = current_rows.updated_at and latest._loaded_at > current_rows._loaded_at)
+{% endif %}
 ```
+
+If two rows of one key can share both `updated_at` and `_loaded_at`, add a column the loader makes unique (file name and row number) as the last tiebreaker, in the ranking and in the join condition. Without it, which of the two is kept is undefined (not run here).
 
 ## Late rows: lookback on the event time
 
@@ -126,7 +137,7 @@ where not is_deleted
 
 ## on_schema_change
 
-An incremental model that stops when its columns change. The scenario adds `coupon_code` to the select and runs it with each setting.
+An incremental model that stops when its columns change. The scenario adds `coupon_code` to the select and runs it with each setting. Its filter is kept short to show only the setting; a real full-row model uses the filter and the stored-row check of the first model above.
 
 ```sql
 {{ config(

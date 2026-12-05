@@ -41,7 +41,7 @@ dbt-duckdb 1.11.1 accepts `append`, `delete+insert`, `merge`, and `microbatch` (
 
 `is_incremental()` is true only when the table exists, the run has no `--full-refresh`, and the model is materialized `incremental` (dbt's incremental models page). The model must be valid SQL both ways, and the run without the filter, the first run or a rebuild, must give the same table as the incremental runs.
 
-- **Filter on the load column when the source has one**: `where _loaded_at >= (select max(_loaded_at) from {{ this }})`. A row that arrives late carries a late load time, so it is read. *Measured*: this model caught a row nine days late that the lookback below missed.
+- **Filter on the load column when the source has one**: `where _loaded_at >= (select max(_loaded_at) from {{ this }})`. A row that arrives late carries a late load time, so it is read. *Measured*: this model caught a row nine days late that the lookback below missed. A re-sent file carries a late load time too, so a full-row feed also needs the stored-row check in "Keep the latest row per key".
 - **Filter on the event time only with a lookback** at least as long as the lateness: `where event_date >= (select {{ dbt.dateadd('day', -3, 'max(event_date)') }} from {{ this }})`. A row later than the window is missed without an error. *Measured*: with no lookback, a row three days late was missed; with three days, it landed, and a row nine days late was missed.
 - **Use `>=`, not `>`, and only with a key.** `>=` rereads the rows at the newest value, which catches a row that arrived later with the same timestamp. `merge` and `delete+insert` make the reread harmless. `append` writes it again. *Measured*: an `append` model with a `>=` filter, rerun with no new data, appended `o3` a second time and failed its `unique` test:
 
@@ -69,6 +69,13 @@ row_number() over (partition by order_id order by updated_at desc, _loaded_at de
 ```
 
 and `where version_rank = 1`. Do not use `DISTINCT`: two versions of a key differ in some column, so `DISTINCT` keeps both. The first run reads the whole history through the same ranking, which is why the ranked model's incremental build equals its rebuild (*measured*: `ok` 1, 5 rows each, every order at its latest version).
+
+Ranking fixes the batch, not the batch against the table. A full-row feed (every change sent as the whole row, at least once) needs two more rules, each a defect *measured* when broken:
+
+1. **Filter on the load column, not on the order column.** Filtered on `updated_at` with no lookback, the model missed `o6`, a new order whose update time was older than the newest one in the table when it arrived. The rebuild held it.
+2. **Join the batch to `{{ this }}` on the key, and keep a row only when it is newer than the stored row**, by the same order as the ranking: a greater order column, or an equal one with a later load. Filtered on the load column without this check, a re-sent file rolled `o1` back to `placed` after it had shipped, and the incremental build no longer equaled the rebuild.
+
+With both, the incremental build equals its rebuild after a re-sent file and after a late new key (*measured*: `ok` 1 for each). The model is the first one in [models.md](references/models.md). The check compares only with the stored row, so the table must keep the order column and the load column.
 
 When several models read the same raw feed, de-duplicate once in a staging model (the **define-once** principle skill), and still rank inside each incremental model's batch.
 

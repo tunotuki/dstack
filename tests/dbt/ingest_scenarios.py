@@ -7,7 +7,9 @@ before the passing one:
   incremental   an append model doubles a row on a rerun; a merge model does
                 not, but differs from its own full refresh
   dedup         merge does not remove duplicates inside one batch; ranking to
-                the latest row per key does, and matches a full refresh
+                the latest row per key does, and matches a full refresh; a
+                re-sent old version rolls a row back without the check against
+                the stored row, and an updated_at filter misses a late new key
   late data     a filter on the event date misses a late row; a lookback
                 window catches rows inside it; a filter on the load time
                 catches them all; compare-periods.sql names each missed day
@@ -262,6 +264,61 @@ row = same_result(
 )
 check(row["ok"] == 1, "the incremental build equals the full refresh")
 check(shows("2-dedup/orders.sql"), "ingest-patterns shows the de-duplicating model as tested")
+
+# A full-row feed redelivers old versions and delivers new keys late. Each
+# case first runs a model that ranks the batch but lacks one guard, then the
+# tested model, and compares the incremental build with a rebuild.
+DEDUP_1 = [ORDERS_1[0], ORDERS_1[1]]
+DEDUP_2 = ORDERS_2
+DEDUP_3 = [("o5", "placed", 500, "2026-03-03 10:00", "2026-03-04 01:00")]
+# The loader re-sends the day-1 file: o1 at its old version, newly loaded.
+RESENT_1 = [(k, s, a, u, "2026-03-05 01:00") for k, s, a, u, _ in DEDUP_1]
+# A new key whose update time is older than the newest one in the table.
+LATE_KEY = [("o6", "placed", 600, "2026-03-02 08:00", "2026-03-04 01:00")]
+
+
+def full_row_run(model, deliveries):
+    project = Project(model, "1-incremental/orders.yml")
+    for delivery in deliveries:
+        project.load("orders", delivery)
+        code, output = project.dbt("build")
+        assert code == 0, output
+    code, output = project.dbt("build", "--target", "rebuild")
+    assert code == 0, output
+    built = {r["order_id"]: r["status"] for r in project.query("select order_id, status from dev.orders")}
+    print(f"  built:  {dict(sorted(built.items()))}")
+    row = same_result(
+        project, f"select {ORDER_COLUMNS} from dev.orders", f"select {ORDER_COLUMNS} from rebuild.orders", ORDER_COLUMNS
+    )
+    return built, row
+
+
+step("dedup: filtering on the load column without the stored-row check rolls o1 back on a re-sent file")
+built, row = full_row_run("2-dedup/no-guard/orders.sql", [DEDUP_1, DEDUP_2, DEDUP_3, RESENT_1])
+check(built["o1"] == "placed", "o1 is back at placed, the version the re-sent file carried")
+check(row["ok"] == 0, "the incremental build differs from the rebuild, which holds o1 as shipped")
+
+step("dedup: filtering on updated_at with no lookback misses a new key that arrives late")
+built, row = full_row_run("2-dedup/event-time/orders.sql", [DEDUP_1, DEDUP_2, LATE_KEY])
+check("o6" not in built, "o6 is not in the table")
+check(row["ok"] == 0 and row["rows_only_in_after"] == 1, "the rebuild holds o6, the incremental build does not")
+
+step("dedup: the load-column filter with the stored-row check passes both cases")
+for label, deliveries in [
+    ("re-sent file", [DEDUP_1, DEDUP_2, DEDUP_3, RESENT_1]),
+    ("late new key", [DEDUP_1, DEDUP_2, LATE_KEY]),
+]:
+    built, row = full_row_run("2-dedup/orders.sql", deliveries)
+    check(built.get("o1") == "shipped" and row["ok"] == 1, f"{label}: o1 stays shipped, and the incremental build equals the rebuild")
+check("o6" in built, "the late key o6 is in the table")
+check(
+    says(
+        "keep a row only when it is newer than the stored row",
+        "a re-sent file rolled `o1` back to `placed`",
+        "missed `o6`",
+    ),
+    "ingest-patterns states the rule and both failures as measured",
+)
 
 # ----------------------------------------------------------------- late data
 EVENTS = [

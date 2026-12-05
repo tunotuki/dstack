@@ -4,17 +4,26 @@ with batch as (
   select order_id, status, amount, updated_at, _loaded_at
   from {{ source('raw', 'orders') }}
   {% if is_incremental() %}
-  where updated_at >= (select max(updated_at) from {{ this }})
+  where _loaded_at >= (select max(_loaded_at) from {{ this }})
   {% endif %}
 ),
 
-ranked as (
-  select
-    *,
-    row_number() over (partition by order_id order by updated_at desc, _loaded_at desc) as version_rank
-  from batch
+latest as (
+  select *
+  from (
+    select
+      *,
+      row_number() over (partition by order_id order by updated_at desc, _loaded_at desc) as version_rank
+    from batch
+  ) as ranked
+  where version_rank = 1
 )
 
-select order_id, status, amount, updated_at
-from ranked
-where version_rank = 1
+select latest.order_id, latest.status, latest.amount, latest.updated_at, latest._loaded_at
+from latest
+{% if is_incremental() %}
+left join {{ this }} as current_rows on current_rows.order_id = latest.order_id
+where current_rows.order_id is null
+  or latest.updated_at > current_rows.updated_at
+  or (latest.updated_at = current_rows.updated_at and latest._loaded_at > current_rows._loaded_at)
+{% endif %}
