@@ -17,15 +17,15 @@
 -- and the query is unverified against BigQuery. Querying the view across the
 -- project needs bigquery.jobs.listAll.
 select
-  project_id as run_project,
+  jobs.project_id as run_project,
   user_email,
   job_type,
   statement_type,
   count(*) as jobs,
   max(creation_time) as last_read,
   any_value(query) as sample_query
-from `{{run_project}}`.`region-{{region}}`.INFORMATION_SCHEMA.JOBS,
-  unnest(referenced_tables) as referenced
+from `{{run_project}}`.`region-{{region}}`.INFORMATION_SCHEMA.JOBS as jobs,
+  unnest(jobs.referenced_tables) as referenced
 where creation_time >= timestamp_sub(current_timestamp(), interval {{days}} day)
   and referenced.project_id = '{{project}}'
   and referenced.dataset_id = '{{dataset}}'
