@@ -1,0 +1,291 @@
+# Coverage matrix: data engineering concerns x dstack skills
+
+This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
+
+- **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
+- **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
+- **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
+- **Scores** in the gap ranking are the author's judgment, not measurements.
+
+## Sources
+
+| id | source | what it contributes |
+| --- | --- | --- |
+| DAMA | DAMA-DMBOK knowledge areas: [dama.org context diagrams](https://dama.org/dmbok2r-infographics/), [DMBOK framework summary](https://www.damadmbok.org/copy-of-about-dama-dmbok) | Governance, architecture, modeling, storage and operations, security, integration, reference and master data, warehousing, metadata, data quality (accurate, complete, consistent, timely, valid, unique) |
+| FoDE | Joe Reis, [The Data Engineering Lifecycle and Undercurrents, 4 Years Later](https://joereis.substack.com/p/the-data-engineering-lifecycle-and) (author of *Fundamentals of Data Engineering*) | Lifecycle: generate, store, ingest, transform, serve. Undercurrents: security, data management, DataOps, data architecture, orchestration, software engineering |
+| DBT-STR | [dbt: How we structure our dbt projects](https://docs.getdbt.com/best-practices/how-we-structure/1-guide-overview) | Staging, intermediate, marts layers |
+| DBT-INC | [dbt: incremental models](https://docs.getdbt.com/docs/build/incremental-models), [microbatch](https://docs.getdbt.com/docs/build/incremental-microbatch) | `unique_key`, `is_incremental()`, `on_schema_change`, `lookback` for late-arriving records, batch backfill |
+| DBT-SNAP | [dbt: snapshots](https://docs.getdbt.com/docs/build/snapshots) | Type 2 slowly changing dimensions |
+| DBT-TEST | [dbt: data tests](https://docs.getdbt.com/docs/build/data-tests), [unit tests](https://docs.getdbt.com/docs/build/unit-tests) | `unique`, `not_null`, `relationships`, `severity`, `store_failures`; fixed-row unit tests |
+| DBT-CON | [dbt: model contracts](https://docs.getdbt.com/docs/mesh/govern/model-contracts), [model versions](https://docs.getdbt.com/docs/mesh/govern/model-versions) | Enforced shape, breaking change needs a major version, `deprecation_date` |
+| DBT-ENV | [dbt: environments](https://docs.getdbt.com/docs/environments-in-dbt), [continuous integration](https://docs.getdbt.com/docs/deploy/continuous-integration) | Dev and prod environments; CI builds modified models and their children in a staging schema |
+| DBT-FRESH | [dbt: source freshness](https://docs.getdbt.com/docs/deploy/source-freshness) | Freshness checks on sources |
+| DBT-DOC | [dbt: documentation](https://docs.getdbt.com/docs/build/documentation), [grants](https://docs.getdbt.com/reference/resource-configs/grants) | Model and column descriptions; access grants as config |
+| DBT-SL | [dbt: About MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow) | Metric logic defined once in a semantic layer |
+| ODCS | [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/latest/) | A YAML data contract between producer and consumer |
+| BQ-COST | [BigQuery: estimate and control costs](https://cloud.google.com/bigquery/docs/best-practices-costs), [optimize storage](https://cloud.google.com/bigquery/docs/best-practices-storage) | Dry run, maximum bytes billed, custom quotas, partitioning, table and partition expiration |
+| BQ-SEC | [Row-level security](https://cloud.google.com/bigquery/docs/row-level-security-intro), [column-level access control](https://cloud.google.com/bigquery/docs/column-level-security-intro), [data masking](https://cloud.google.com/bigquery/docs/column-data-masking-intro), [audit logs](https://cloud.google.com/bigquery/docs/introduction-audit-workloads) | Row and column controls, masking by policy tag, who did what |
+| IAM | [Google Cloud: use IAM securely](https://cloud.google.com/iam/docs/using-iam-securely), [Secret Manager](https://cloud.google.com/secret-manager/docs/overview) | Least privilege at the smallest scope; secrets out of code |
+| BQ-REL | [BigQuery: understand reliability](https://cloud.google.com/bigquery/docs/reliability-intro), [time travel and fail-safe](https://cloud.google.com/bigquery/docs/time-travel) | Availability, durability, recovery of deleted or corrupted data |
+| BQ-ING | [BigQuery CDC ingestion](https://cloud.google.com/bigquery/docs/change-data-capture), [streaming best-effort de-duplication](https://cloud.google.com/bigquery/docs/write-api-rest), [managing table schemas](https://cloud.google.com/bigquery/docs/managing-table-schemas) | `_CHANGE_TYPE`, `_CHANGE_SEQUENCE_NUMBER`; `insertId` de-duplication is best effort, for up to one minute; add and relax columns |
+| LATE | [Dataflow streaming pipelines](https://cloud.google.com/dataflow/docs/concepts/streaming-pipelines), [Beam watermarks and late data](https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data) | Watermarks, late data |
+| LIN | [Dataplex: about data lineage](https://cloud.google.com/dataplex/docs/about-data-lineage) | Platform lineage |
+| AF | [Airflow best practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html), [tasks](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/tasks.html) | No INSERT on re-run (use UPSERT), read and write one partition, DAG tests, staging environment, `retries` |
+| IAC | [Infrastructure as Code on Google Cloud](https://cloud.google.com/docs/terraform/iac-overview) | Infrastructure defined in code under version control |
+| SRE | [SRE book: service level objectives](https://sre.google/sre-book/service-level-objectives/), [SRE workbook: on-call](https://sre.google/workbook/on-call/) | SLI, SLO, SLA; every alert has a playbook |
+| GCP-WAF | [Google Cloud Well-Architected Framework](https://cloud.google.com/architecture/framework) | Pillars: operational excellence, security, reliability, cost, performance |
+
+## Concern matrix
+
+Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion, **Xform** transformation, **Test** testing, **Deploy** deployment, **Ops** operations, **Retire** retirement. Cross-cutting area: **Sec** security and governance, **Qual** quality, **Cost**, **Rel** reliability and operations, **Chg** change management.
+
+### Requirements
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Decision, consumer, and delivery stated before design | Chg | DAMA | `requirements-grill/SKILL.md:18-19`, spec block `:32-47`; routed by `de-mode/SKILL.md:28` | Full | None found. The 11 branches and the spec block give one form to fill. |
+| R2 | Freshness target and how late data lands | Rel | SRE, DBT-FRESH | `requirements-grill/SKILL.md:23`; `principle-state-the-freshness/SKILL.md:9-15` | Partial | No SLI or SLO form: nothing says who is told when the target is missed, or what counts as a miss. |
+| R3 | Sensitive data identified at intake | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` | Partial | The branch asks the question. Nothing says how to classify a field, or what handling each class requires. |
+| R4 | Metric definition, one place | Qual | DBT-SL, DAMA | `principle-define-once/SKILL.md:9-15`; `definition-grill/SKILL.md:21-36`; `data-modeling-docs/METRICS-FORMAT.md:29-40`; `de-mode/SKILL.md:27` | Full | Where the one implementation lives (a mart model or a semantic layer) is not discussed. |
+| R5 | Business glossary | Qual | DAMA | `data-modeling-docs/SKILL.md:12-18`, `GLOSSARY-FORMAT.md` | Full | None found. |
+| R6 | Cost budget agreed before build | Cost | BQ-COST | `requirements-grill/SKILL.md:28`; `cost-check/SKILL.md:15` | Full | None found. |
+
+### Modeling
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | Grain and key declared and tested | Qual | DAMA, DBT-TEST | `principle-declare-the-grain/SKILL.md:9-15`; `de-mode/SKILL.md:25`; `plugins/dstack/agents/sql-reviewer.md:14` | Full | None found. |
+| M2 | Layering (staging, intermediate, marts) | Chg | DBT-STR | `data-modeling-docs/SKILL.md:16` names layering only as a decision-record topic | None | No layer conventions: which logic goes in staging versus marts, naming, or what a layer may read. A junior invents a layout per project. |
+| M3 | History: snapshot or restate, slowly changing dimensions | Qual | DBT-SNAP | `requirements-grill/SKILL.md:24`; `data-modeling-docs/METRICS-FORMAT.md:36`; `data-modeling-docs/DECISION-FORMAT.md:40` | Partial | The question is asked and recorded. No how-to for a type 2 dimension (dbt snapshot, validity columns, the test that no key has two current rows). |
+| M4 | Partitioning and clustering choice | Cost | BQ-COST | `de-mode/SKILL.md:25` (architect for two layouts); `principle-price-the-scan/SKILL.md:9`; `schema-diff/SKILL.md:33,42` | Partial | Nothing says how to choose the partition column and granularity, or when to set `require_partition_filter`. |
+| M5 | Reference and master data (conformed dimensions) | Qual | DAMA | none | None | Two marts each build their own customer dimension. `principle-define-once` covers metrics, not dimensions. |
+| M6 | Hard-to-reverse decisions recorded | Chg | DAMA | `data-modeling-docs/SKILL.md:80-88`; `DECISION-FORMAT.md` | Full | None found. |
+
+### Ingestion
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| I1 | Incremental load strategy (merge, partition replace, microbatch) and its filter | Rel | DBT-INC, AF | `principle-rerun-safely/SKILL.md:11`; `plugins/dstack/agents/sql-reviewer.md:15`; `cost-check/SKILL.md:12`; `test-first-data/references/dbt.md:32` (marked unverified) | Partial | Says what must hold, not how to build it: no choice between `merge`, `insert_overwrite`, and `microbatch`, no `is_incremental()` filter pattern, no test for the first run versus later runs. |
+| I2 | Late-arriving data | Qual | LATE, DBT-INC | `principle-state-the-freshness/SKILL.md:9,13`; `data-modeling-docs/METRICS-FORMAT.md:37`; `principle-backfill-on-purpose/SKILL.md:13` | Partial | The policy is written down. The mechanism is missing: a lookback window on the incremental filter and a check that late rows landed. |
+| I3 | De-duplication of source rows (at-least-once delivery, re-sent files) | Qual | BQ-ING, DAMA | Adjacent only: `sql-unslop/SKILL.md:15` (fan-out, not source duplicates); `principle-reconcile-the-count/SKILL.md:11` (dedupe as an explained difference); `plugins/dstack/agents/sql-reviewer.md:15` (`row_number()` tiebreaker) | None | `DISTINCT` is banned for fan-out, and no rule says how to keep the latest row per business key, or where in the layers to do it. |
+| I4 | Change data capture (inserts, updates, deletes, ordering) | Rel | BQ-ING | none | None | Deletes and out-of-order updates are not mentioned anywhere. A junior merges on key and loses deletes. |
+| I5 | Source contract and upstream schema drift | Chg | ODCS, DBT-CON, DBT-INC | `principle-contract-the-schema/SKILL.md:9-15`; `test-first-data/SKILL.md:16` | Partial | Says fail loud at the edge. No contract artifact with the producer, and no rule for `on_schema_change` on incremental models, which decides whether drift fails or passes silently. |
+| I6 | Source freshness check | Rel | DBT-FRESH | `principle-state-the-freshness/SKILL.md:11`; `quality-watch/SKILL.md:45-47` | Partial | Checks run in a scratch build. `dbt source freshness` and a check on the real source are not mentioned. |
+
+### Transformation
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | Idempotent writes | Rel | AF | `principle-rerun-safely/SKILL.md:9-15`; `principle-make-operations-idempotent/SKILL.md:9-15`; `plugins/dstack/agents/sql-reviewer.md:15` | Full | None found. |
+| T2 | Backfill as its own operation | Rel | DBT-INC, AF | `principle-backfill-on-purpose/SKILL.md:9-15`; real run pauses at `de-mode/SKILL.md:102` | Partial | The principle is complete, but there is no procedure: no commands for bounded batches (dbt `--event-time-start`/`--event-time-end`, Airflow backfill), no template for the done-partitions log. |
+| T3 | Join fan-out and SQL correctness | Qual | DBT-TEST | `principle-declare-the-grain/SKILL.md:11`; `sql-unslop/SKILL.md:15,23`; `plugins/dstack/agents/sql-reviewer.md:14` | Full | None found. |
+| T4 | Readable SQL | Chg | DBT-STR | `sql-unslop/SKILL.md` rules 1-13 | Full | None found. |
+
+### Testing
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q1 | Unit tests on model logic | Qual | DBT-TEST | `test-first-data/SKILL.md:12-21`; `test-first-data/references/dbt.md` | Full | None found. |
+| Q2 | Data tests on keys and relationships | Qual | DBT-TEST | `test-first-data/SKILL.md:15`; `test-first-data/references/dbt.md:37` | Full | None found. |
+| Q3 | Reconciliation across layers | Qual | DAMA | `principle-reconcile-the-count/SKILL.md:9-15`; `quality-watch/SKILL.md:40-49`; `de-mode/SKILL.md:30` | Full | None found. |
+| Q4 | Contract enforcement on outputs | Chg | DBT-CON | `test-first-data/SKILL.md:16`; `test-first-data/references/dbt.md:57`; `schema-diff/SKILL.md:15-22` | Full | None found. |
+| Q5 | Quality dimensions beyond keys (validity ranges, accepted values, volume and distribution changes) | Qual | DAMA | Validity only as a generic test name at `test-first-data/references/dbt.md:37`; templates at `quality-watch/SKILL.md:40-45` cover grain, nulls, reconciliation, freshness | Partial | No check for a row count that drops by half, or a value outside its range. Silent partial loads pass every template. |
+| Q6 | Test severity policy (fail or warn, store failures) | Rel | DBT-TEST | Only `schema-diff/SKILL.md:18-22` (breaking change as error) | None | Which tests block a deploy and which only warn is never stated. |
+
+### Deployment
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 | Environment separation (dev, stg, prod) | Rel | DBT-ENV, AF | `de-mode/SKILL.md:102` (unknown target is production); `quality-watch/SKILL.md:15,21`; `schema-diff/SKILL.md:12`; `test-first-data/SKILL.md:8` | Partial | Every skill assumes a development target exists. None says how to set one up: per-developer datasets, a staging environment, separate service accounts. |
+| D2 | CI for data changes (build modified models and children in a CI schema) | Chg | DBT-ENV | `schema-diff/SKILL.md:18-20`; `lineage-impact/SKILL.md:29` | Partial | The `state:modified+` command appears, but there is no CI workflow for a data project, and the generated `verify-<pipeline>` is not wired into CI. |
+| D3 | Deploy to production (order, after-merge run, rollback) | Rel | DBT-ENV, GCP-WAF | `de-mode/SKILL.md:102` pauses deploys; the Shipping playbook lands PRs (`de-mode/playbooks/shipping.md`), not data releases | None | After merge, nothing says what runs in production, in which order the expand and contract steps deploy, or how to roll back a bad build. |
+| D4 | Infrastructure as code (datasets, IAM, schedules) | Chg | IAC | `de-mode/SKILL.md:102` pauses `terraform apply` only | None | Datasets, grants, and scheduled queries get created by hand in the console. |
+| D5 | Secrets and credentials | Sec | IAM, AF | Only `de-mode/playbooks/bug-fix.md:7` (do not print configuration) | None | No rule against keys in profiles or DAG code, and no pointer to a secret store. |
+
+### Operations
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| O1 | Orchestration (dependencies, schedules, sensors) | Rel | FoDE, AF | `principle-rerun-safely/SKILL.md:15` mentions a scheduler firing twice | None | No guidance on expressing dependencies, schedule versus data-arrival triggers, or DAG tests. |
+| O2 | Retries and timeouts | Rel | AF | `principle-rerun-safely/SKILL.md:9-15`; `principle-make-operations-idempotent/SKILL.md:9-15` make a retry safe | Partial | Nothing on how many retries, backoff, or a timeout, or which failures should not retry (a permission error, a contract break). |
+| O3 | Production data monitoring against the freshness and quality promise | Qual | SRE, DBT-FRESH, DAMA | `principle-state-the-freshness/SKILL.md:11` says put the promise in a check; `quality-watch/SKILL.md:21` builds only into scratch, never production | Partial | The checks prove a change before merge. Nothing runs them on production data on a schedule, so a source that stops sending is found by a reader. |
+| O4 | Alerting and who responds | Rel | SRE | none | None | No alert routing, severity, or owner. |
+| O5 | Runbook per pipeline and per alert | Rel | SRE | none (`incident-triage` diagnoses, it is not a runbook) | None | At 3 a.m. there is no written first step for this pipeline. |
+| O6 | Incident diagnosis | Rel | DAMA | `incident-triage/SKILL.md:12-62`; `de-mode/SKILL.md:31` | Full | None found. |
+| O7 | Recovery of deleted or corrupted data | Rel | BQ-REL | none | None | Time travel exists only for seven days by default (BQ-REL). Nothing tells a junior to look there first, or to snapshot before a risky write. |
+| O8 | Cost controls beyond one query (quotas, budgets, storage) | Cost | BQ-COST | `cost-check/SKILL.md:15` (`maximum_bytes_billed` as the budget); `principle-price-the-scan/SKILL.md:13` (scheduled cost) | Partial | No custom quota, budget alert, storage cost, or partition expiration. |
+
+### Security and governance (cross-cutting)
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| G1 | PII classification and handling | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` | Partial | Same as R3. Nothing says mask, tokenize, aggregate, or drop. |
+| G2 | Least-privilege access to datasets | Sec | IAM, DBT-DOC | `de-mode/SKILL.md:102` (IAM changes pause); `incident-triage/SKILL.md:59` (do not grant access yourself) | Partial | Says what not to do. No design: which role a pipeline service account gets, at which scope, and how dbt `grants` express it. |
+| G3 | Row-level and column-level security, masking | Sec | BQ-SEC | Side effects only: `cost-check/references/bigquery.md:20`; `quality-watch/references/bigquery.md:38`; `incident-triage/SKILL.md:20` | Partial | How the policies change bytes and visible rows is covered. How to design them is not. |
+| G4 | Audit logging (who read or changed what) | Sec | BQ-SEC | `lineage-impact/SKILL.md:36` uses `INFORMATION_SCHEMA.JOBS` to find readers | Partial | Used for lineage, never as an audit requirement or retention decision. |
+| G5 | Retention and deletion (expiration, erasure requests) | Sec | BQ-COST, BQ-REL, DAMA | `data-modeling-docs/DECISION-FORMAT.md:38` (retention as a decision); `quality-watch/references/bigquery.md:10-13` (scratch expiration only) | Partial | No step enforces retention, and nothing covers deleting one person's rows across layers and snapshots. |
+| G6 | Lineage | Chg | LIN, DBT-DOC | `lineage-impact/SKILL.md:26-56`; `lineage-impact/references/dbt.md:32-49` (exposures) | Full | Full for change impact. A platform lineage catalog is out of scope. |
+| G7 | Documentation of models and columns | Chg | DBT-DOC, DAMA | `data-modeling-docs/SKILL.md:12-16` (glossary, metrics, decisions); `technical-writing` for prose | Partial | No standard for model and column descriptions, so `dbt docs` stays empty. |
+| G8 | Ownership and stewardship | Sec | DAMA | `data-modeling-docs/METRICS-FORMAT.md:39` (metric owner); `requirements-grill/SKILL.md:25` (source owner) | Partial | Tables and pipelines have no owner field, so an alert has nobody to page. |
+
+### Change management and retirement
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | Schema change of a shared table | Chg | DBT-CON, BQ-ING | `principle-expand-then-contract/SKILL.md:9-13`; `schema-diff/SKILL.md:8-37`; `lineage-impact/SKILL.md:26-56`; `de-mode/SKILL.md:25` | Full | None found. |
+| C2 | Model versions and deprecation dates | Chg | DBT-CON | `schema-diff/SKILL.md:22` (versioned models raise an error) | Partial | dbt `versions` and `deprecation_date` are not explained as the way to run expand-then-contract in dbt. |
+| C3 | Metric definition change another team reads | Chg | DBT-SL | `definition-grill/SKILL.md:53`; `de-mode/SKILL.md:102` | Full | None found. |
+| C4 | Retiring a table or pipeline | Retire | DAMA, DBT-CON | `principle-expand-then-contract/SKILL.md:9` (the contract step deletes the old) | Partial | No checklist: stop the schedule, confirm zero reads, revoke grants, remove from IaC, archive or expire the data, delete the docs entry. |
+
+## Coverage summary
+
+| stage | Full | Partial | None |
+| --- | --- | --- | --- |
+| Requirements (R1-R6) | 4 | 2 | 0 |
+| Modeling (M1-M6) | 2 | 2 | 2 |
+| Ingestion (I1-I6) | 0 | 4 | 2 |
+| Transformation (T1-T4) | 3 | 1 | 0 |
+| Testing (Q1-Q6) | 4 | 1 | 1 |
+| Deployment (D1-D5) | 0 | 2 | 3 |
+| Operations (O1-O8) | 1 | 3 | 4 |
+| Security and governance (G1-G8) | 1 | 7 | 0 |
+| Change and retirement (C1-C4) | 2 | 2 | 0 |
+| **Total (53)** | **17** | **24** | **12** |
+
+dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, and scan cost. It is weak where the work leaves the repository: ingestion mechanics, environments and deployment, scheduled operation in production, and access control.
+
+## Skill classification
+
+Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: a junior building a pipeline needs it. **General**: keep for general development. **Noise**: a junior building a pipeline does not need it, so it is a candidate to hide from a junior path. No skill is removed by this page.
+
+| skill | class | why |
+| --- | --- | --- |
+| `architect` | DE-core | Two candidate layouts for a schema, grain, key, or partitioning change (de-mode/SKILL.md:25). |
+| `blast-radius` | DE-core | Reader search that principle-expand-then-contract names (:11). |
+| `cost-check` | DE-core | Dry-run bytes, budget gate, estimate vs actual. |
+| `data-modeling-docs` | DE-core | Glossary, metrics, and decision ledgers. |
+| `de-mode` | DE-core | Entry router; holds the data non-negotiables (de-mode/SKILL.md:25-32) and the Autonomy pause list (:102). |
+| `definition-grill` | DE-core | Settles a metric or term with rows, writes METRICS.md. |
+| `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
+| `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
+| `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
+| `maintain-verification-skill` | DE-core | Keeps a generated `verify-<pipeline>` honest (quality-watch/SKILL.md:73-75). |
+| `principle-backfill-on-purpose` | DE-core | Data principle. |
+| `principle-contract-the-schema` | DE-core | Data principle. |
+| `principle-declare-the-grain` | DE-core | Data principle. |
+| `principle-define-once` | DE-core | Data principle. |
+| `principle-expand-then-contract` | DE-core | Data principle. |
+| `principle-explain-the-number` | DE-core | Explains a scan estimate gap (principle-price-the-scan/SKILL.md:11). |
+| `principle-fix-root-causes` | DE-core | Where incident-triage puts the fix (incident-triage/SKILL.md:8). |
+| `principle-make-operations-idempotent` | DE-core | Parent of rerun-safely (principle-rerun-safely/SKILL.md:9). |
+| `principle-price-the-scan` | DE-core | Data principle. |
+| `principle-prove-it-works` | DE-core | Parent of reconcile-the-count (principle-reconcile-the-count/SKILL.md:13). |
+| `principle-reconcile-the-count` | DE-core | Data principle. |
+| `principle-rerun-safely` | DE-core | Data principle. |
+| `principle-state-the-freshness` | DE-core | Data principle. |
+| `principle-test-behavior-not-implementation` | DE-core | Expected rows come from the requirement (test-first-data/SKILL.md:19). |
+| `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks. |
+| `requirements-grill` | DE-core | Turns a request into a spec (grain, freshness, history, sensitive data, cost). |
+| `schema-diff` | DE-core | Built-schema diff with breaking-change classes. |
+| `sql-unslop` | DE-core | SQL readability rewrite proven to return the same rows. |
+| `test-first-data` | DE-core | Failing dbt/Dataform check before a model change. |
+| `arena` | General | Parallel candidates. |
+| `babysit` | General | Drive one PR to mergeable. |
+| `benchmark-checklist` | General | Vets a measured number (de-mode/SKILL.md:37). |
+| `correct` | General | Turn repeated mistakes into lints or tests. |
+| `create-verification-skill` | General | Verification skill for app/CLI code (DAG UIs, internal tools). |
+| `deslop` | General | Pre-commit code cleanup. |
+| `figure-it-out` | General | Playbook for large or unattended work. |
+| `fix-ci` | General | Failing checks. |
+| `fix-merge-conflicts` | General | Conflicts. |
+| `get-pr-comments` | General | Review comments. |
+| `how` | General | Code walkthrough. |
+| `in-your-own-words` | General | Goal restatement; cheap check that the agent understood. |
+| `interrogate` | General | Adversarial multi-model review. |
+| `make-pr-easy-to-review` | General | PR tidy-up. |
+| `no-comments` | General | Comment review before review. |
+| `poteto-help` | General | Help and skill picker. |
+| `principle-attack-the-premise` | General | Core principle. |
+| `principle-boundary-discipline` | General | Architecture principle. |
+| `principle-build-the-lever` | General | Core principle. |
+| `principle-encode-lessons-in-structure` | General | Meta principle. |
+| `principle-foundational-thinking` | General | Core principle. |
+| `principle-guard-the-context-window` | General | Delegation principle. |
+| `principle-laziness-protocol` | General | Core principle. |
+| `principle-migrate-callers-then-delete-legacy-apis` | General | Architecture principle. |
+| `principle-minimize-reader-load` | General | Core principle; also applied to SQL (de-mode/SKILL.md:55). |
+| `principle-model-the-domain` | General | Architecture principle. |
+| `principle-never-block-on-the-human` | General | Delegation principle; bounded by the Autonomy pause list. |
+| `principle-outcome-oriented-execution` | General | Core principle. |
+| `principle-redesign-from-first-principles` | General | Core principle. |
+| `principle-separate-before-serializing-shared-state` | General | Architecture principle. |
+| `principle-sequence-verifiable-units` | General | Verification principle. |
+| `principle-subtract-before-you-add` | General | Core principle. |
+| `principle-type-system-discipline` | General | For DAG, ingestion, and tooling code (de-mode/SKILL.md:76). |
+| `recall` | General | Context recovery. |
+| `setup-dstack` | General | Model sheet; needed to run at all. |
+| `show-me-your-work` | General | Decision trail for long runs (de-mode/SKILL.md:42). |
+| `swarm` | General | Parallel workers. |
+| `tdd` | General | Failing test first for non-SQL code (DAG, ingestion scripts). |
+| `teach` | General | how + why for a person. |
+| `technical-writing` | General | Docs and PR text standard. |
+| `thermo-nuclear-review` | General | Security and correctness audit of a branch. |
+| `unslop` | General | Prose cleanup. |
+| `why` | General | Decision history. |
+| `automate-me` | Noise | Builds a personal -mode skill from transcripts; advanced customization. |
+| `bro` | Noise | Plain-language restatement; overlaps teach and unslop. |
+| `create-formal-verification-skill` | Noise | Formal verification generator; rare in pipeline work. |
+| `ketchup` | Noise | Chat catch-up; useful to an operator, not a step in building a pipeline. |
+| `ketchup-video` | Noise | Video catch-up; no data engineering step uses it. |
+| `maintain-formal-verification-skill` | Noise | Pairs with the above. |
+| `principle-exhaust-the-design-space` | Noise | Its trigger is a novel UI interaction or architecture (:3); architect already asks for two layouts on data changes. |
+| `reflect` | Noise | Edits skills from transcripts; maintainer tool, not a builder step. |
+| `reframe` | Noise | Vocabulary coaching; overlaps grilling for a junior. |
+| `sharpen` | Noise | Prompt rewriting; a junior needs the path, not prompt tuning. |
+| `statechart` | Noise | TLA+ model checking of a state machine; rare in pipeline work. |
+| `thermo-nuclear-code-quality-review` | Noise | 201-line application maintainability audit; sql-reviewer and sql-unslop cover SQL. |
+| `thermos` | Noise | Runs both thermo reviews; inherits the above. |
+| `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
+| `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
+
+Totals: DE-core 29, General 43, Noise 15, all 87 (the directory count on `1f0f9a6`).
+
+The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step.
+
+## Gaps ranked
+
+Score = incident size (1 to 3) x frequency (1 to 3), author's judgment. Every Partial or None row in the matrix (36 rows) appears in exactly one gap below and in exactly one stage A card. Full rows need no stage A card; B1 gates them as they stand.
+
+| rank | gap | rows | size | freq | score | card | why it ranks here |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Production monitoring, freshness promise, alerting, runbooks | O3, O4, O5, G8, R2, I6 | 3 | 3 | 9 | A2 | Every pipeline eventually stops or goes partial. Today a reader finds it first: no freshness target has an owner to tell (R2), and no check reads the real source (I6). |
+| 2 | Ingestion mechanics: incremental strategy, de-duplication, late data, CDC | I1, I2, I3, I4 | 3 | 3 | 9 | A1 | Every new pipeline starts here, and duplicates or lost deletes corrupt every layer above. |
+| 3 | Environments, CI/CD, IaC, secrets | D1, D2, D3, D4, D5 | 3 | 2 | 6 | A4 | A junior with one shared target writes to production. The skills' safety assumes a development target exists. |
+| 4 | Access control: PII, least privilege, row and column security, audit | G1, G2, G3, G4, R3 | 3 | 2 | 6 | A3 | A leak is the largest single incident and is legal, not only technical. |
+| 5 | Orchestration and retry policy | O1, O2 | 2 | 3 | 6 | A2 | Every scheduled pipeline needs it. Idempotence already limits the damage of a bad retry. |
+| 6 | Quality dimensions and test severity | Q5, Q6 | 2 | 2 | 4 | A2 | A half-loaded day passes every current template. |
+| 7 | History and slowly changing dimensions | M3 | 2 | 2 | 4 | A5 | Restated history is expensive to fix later. |
+| 8 | Layering, partitioning choice, conformed dimensions | M2, M4, M5 | 2 | 2 | 4 | A5 | Wrong early choices cost a migration, not an outage. |
+| 9 | Cost controls beyond a query | O8 | 2 | 2 | 4 | A2 | Budget surprises are common and bounded. |
+| 10 | Recovery from bad writes | O7 | 3 | 1 | 3 | A4 | Rare, but without it a bad overwrite is permanent once time travel expires. |
+| 11 | Retention, erasure, and retirement | G5, C4 | 3 | 1 | 3 | A3 (G5), A4 (C4) | Rare, legally sensitive. |
+| 12 | Documentation of models and columns | G7 | 1 | 3 | 3 | A5 | Frequent but slow-burning. No incident follows directly. |
+| 13 | Backfill procedure, schema drift rule, model versions | T2, I5, C2 | 2 | 1 | 2 | A1 (T2, I5), A4 (C2) | The principles exist. The missing parts are commands and templates. |
+
+## Proposed next cards
+
+Three stages. Each stage depends on the one before.
+
+| stage | card | scope | done when |
+| --- | --- | --- | --- |
+| A. Fill the gaps | A1 ingest patterns | One skill for incremental strategy choice, `is_incremental()` filter with lookback, de-duplication to the latest row per key, CDC with deletes and ordering, the `on_schema_change` rule, and a bounded backfill procedure with a done-partitions log. Rows I1-I5, T2. | Each pattern runs on the DuckDB test project and, where the claim is BigQuery-specific, on BigQuery, the way #15 and #21 verified the current skills. |
+| A | A2 operate in production | Extend quality-watch so its checks run on production on a schedule with an owner and a severity, plus a runbook template per pipeline, plus a retry and timeout policy. Adds a freshness SLO form (target, what counts as a miss, who is told), a freshness check on the real source, and cost guards that run on a schedule (custom quota, budget alert, storage and partition expiration). Rows O1-O5, O8, Q5, Q6, G8, R2, I6. | A synthetic pipeline that stops loading trips a check, and the runbook names the first step. |
+| A | A3 access and data protection | One skill for field classification, least-privilege service accounts, row and column policies, masking, audit, retention and erasure. Rows R3, G1-G5. | Each policy is applied and read back on a sandbox dataset. |
+| A | A4 environments and delivery | Dev, stg, prod targets; a CI workflow for a dbt project that runs `state:modified+` and the verify skill; deploy order for expand-then-contract run through dbt `versions` and `deprecation_date`; IaC and secrets pointers; recovery from a bad write; a retirement checklist. Rows D1-D5, O7, C2, C4. | The CI workflow runs on the test project, and a contract break fails it. |
+| A | A5 modeling conventions | One skill for layer conventions (what staging, intermediate, and marts may do and read), a type 2 dimension with a dbt snapshot and its one-current-row test, choosing the partition column, granularity, and `require_partition_filter`, conformed dimensions shared across marts, and a minimum standard for model and column descriptions. Rows M2-M5, G7. | Each convention runs on the DuckDB test project (BigQuery for partition options), and `dbt docs generate` on the test project shows every model and column described. |
+| B. One path for a junior | B1 junior path | One playbook from requirements to retirement with a gate per stage. Each gate is the matrix rows for that stage, as checks with evidence. Hide the Noise skills from the junior route. | Each gate cites the rows it enforces, and the generator checks that every row maps to a gate. |
+| C. Measure | C1 junior evaluation | Synthetic cases with planted defects (duplicate source rows, a late day, a PII column, an append that a retry doubles, a breaking rename, a source that stops). A junior-role agent on a weaker model runs each case through dstack. A grader scores against the matrix rows. | Scores before A, after A, and after B, with the transcripts kept as evidence. |
+
+Ownership to avoid collisions: A1 to A5 each add their own skill directory and do not edit `de-mode/SKILL.md`. A2 alone edits `quality-watch`. B1 alone wires routing into `de-mode/SKILL.md` and owns the junior playbook.
+
+Decisions for the owner before stage B: whether hiding a Noise skill means a separate junior install, a `dstack-models.md` switch, or only leaving it out of the junior playbook. The recommendation is the playbook-only option, because it changes no install and no skill.
