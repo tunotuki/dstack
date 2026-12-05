@@ -225,6 +225,18 @@ describe("quality-watch volume.sql", () => {
   test("fails an empty source", () => {
     expect(volume([]).ok).toBe(0);
   });
+  test("a gap in a long history is filled by an older period and passes", () => {
+    const older = ["24", "25", "26", "27", "28"].map((d) => [`2026-02-${d}`, 48]);
+    const gapped = week.filter(([d]) => d !== "2026-03-06");
+    expect(volume([...older, ...gapped, ["2026-03-09", 48]])).toMatchObject({ avg_rows: 48, periods: 7, ok: 1 });
+  });
+  test("a calendar that counts the missing period as 0 lowers the average", () => {
+    const calendar = week.map(([d, n]) => [d, d === "2026-03-06" ? 0 : n]);
+    const judged = volume([...calendar, ["2026-03-09", 48]]);
+    expect(judged).toMatchObject({ periods: 7, ok: 1 });
+    expect(judged.avg_rows).toBeCloseTo(288 / 7);
+    expect(volume([...calendar, ["2026-03-09", 62]])).toMatchObject({ periods: 7, ok: 0 });
+  });
 });
 
 describe("quality-watch accepted-range.sql", () => {

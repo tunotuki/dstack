@@ -9,8 +9,11 @@
 -- min_ratio and max_ratio times the average of the baseline_periods periods
 -- before it, and the baseline holds that many periods with rows. A judged
 -- period with no rows counts 0 and fails. A period with no rows is missing
--- from `counts`, so a gap in the baseline fails until it ages out; build
--- `counts` from a calendar of periods if the source can have empty ones.
+-- from `counts`, and the baseline takes the newest baseline_periods periods
+-- that do have rows, so a gap is filled by an older period and passes
+-- unseen; the check fails on a short baseline only when fewer periods exist.
+-- Build `counts` from a calendar of periods (a missing one counts 0) if a
+-- gap in the baseline must count as an empty period.
 -- This catches a partial load and a doubled load that pass the grain check.
 with counts as (
   {{counts}}

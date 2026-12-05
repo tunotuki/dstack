@@ -1,6 +1,6 @@
 # BigQuery notes for pipeline-ops
 
-Statements marked **ran** ran on BigQuery on 2026-12-05, on synthetic tables in a personal sandbox project, with BigQuery CLI 2.1.42 (Google Cloud SDK 594.0.1), dbt-core 1.12.7, and dbt-bigquery 1.12.4, as a service account that owns only the datasets it creates. Statements marked **not run** come from the linked page alone. dstack's own tests do not run against BigQuery.
+Statements marked **ran** ran on BigQuery on 2026-12-05, on synthetic tables in a personal sandbox project, with BigQuery CLI 2.1.42 (Google Cloud SDK 594.0.1), dbt-core 1.12.7, dbt-bigquery 1.12.4, and google-cloud-bigquery 3.47.0, as a service account that owns only the datasets it creates. Statements marked **not run** come from the linked page alone. dstack's own tests do not run against BigQuery.
 
 ## Freshness of a source
 
@@ -26,7 +26,7 @@ Statements marked **ran** ran on BigQuery on 2026-12-05, on synthetic tables in 
 
 **not run** Per [BigQuery's error messages page](https://cloud.google.com/bigquery/docs/error-messages), `backendError` and `internalError` are retried with exponential backoff, `jobRateLimitExceeded` and `jobBackendError` are retried with a new job id, and a custom quota fails with `quotaExceeded` whose message names the quota.
 
-dbt-bigquery's retry, read from its source (`dbt/adapters/bigquery/retry.py` and `credentials.py`, dbt-bigquery 1.12.4): `job_retries` defaults to 1 and retries only errors that `google-cloud-bigquery` classes as retryable, the reasons `rateLimitExceeded`, `backendError`, `internalError`, and `badGateway` plus connection errors. `job_execution_timeout_seconds` has no default in the profile, and the adapter then waits up to a day. `job_retry_deadline_seconds` bounds the retries as a whole.
+dbt-bigquery's retry, read from its source (`dbt/adapters/bigquery/retry.py` and `credentials.py`, dbt-bigquery 1.12.4, with google-cloud-bigquery 3.47.0 as the run installed it): `job_retries` defaults to 1 and retries only errors that google-cloud-bigquery's `_job_should_retry` (`google/cloud/bigquery/retry.py`) classes as retryable: the reasons `rateLimitExceeded`, `backendError`, `internalError`, and `badGateway`, connection errors, and the job reasons `jobBackendError`, `jobInternalError`, and `jobRateLimitExceeded`. google-cloud-bigquery 3.47.1 has the same lists. `job_execution_timeout_seconds` has no default in the profile, and the adapter then waits up to a day. `job_retry_deadline_seconds` bounds the retries as a whole.
 
 **ran** With `job_execution_timeout_seconds: 1`, `dbt show` of a query that runs longer failed with exit 2 and `Job execution was cancelled: Job timed out after 1 sec`. The command took 33 seconds in all, so the profile's timeout bounds the query, not dbt's own start-up.
 
