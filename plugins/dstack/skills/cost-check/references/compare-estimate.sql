@@ -6,8 +6,9 @@
 --              bytes_processed null when the engine reported none, such as
 --              a BigQuery job still running or one that read a table with a
 --              row-level access policy (the INFORMATION_SCHEMA.JOBS reference).
---              sum() skips nulls, so a label with any null job gets a
---              null sum: case when count(*) = count(bytes) then sum(bytes) end.
+--              sum() skips nulls, so it would return a partial total for a
+--              label with a null job. To get null for that label instead,
+--              use: case when count(*) = count(bytes) then sum(bytes) end.
 --   tolerance  the fraction of the estimate a run may differ by, such as 0.1.
 -- Returns one row per label with its class. Every class other than
 -- as_estimated needs an explanation before the number is trusted.

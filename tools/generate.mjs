@@ -65,6 +65,10 @@ export const PORTABLE_ASSETS = [
     target: "de-mode/references/licenses/LICENSE-cursor-team-kit",
   },
   { source: "LICENSE-thermos", target: "de-mode/references/licenses/LICENSE-thermos" },
+  {
+    source: "LICENSE-mattpocock-skills",
+    target: "de-mode/references/licenses/LICENSE-mattpocock-skills",
+  },
   { source: "NOTICE-skills.md", target: "de-mode/references/licenses/NOTICE.md" },
 ];
 
