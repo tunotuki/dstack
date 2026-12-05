@@ -257,7 +257,11 @@ def main():
     check(layer["status"] == "ok", "the layer freshness check passed while the source was stopped")
     age = json.loads((evidence / "raw_orders__age.json").read_text())["rows"][0]
     print(f"  age row: {age}", flush=True)
-    check(300 <= age["age_minutes"] < 360, f"age_minutes is about five hours: {age['age_minutes']}")
+    stopped_at = HOUR - timedelta(hours=5)
+    expected = (datetime.now(timezone.utc).replace(tzinfo=None) - stopped_at).total_seconds() / 60
+    check(str(age["newest_at"]).replace("T", " ").startswith(stopped_at.isoformat(sep=" ")[:16])
+          and expected - 3 <= age["age_minutes"] <= expected + 1,
+          f"newest_at is the last load, {stopped_at}, and age_minutes {age['age_minutes']} is its age, about {expected:.0f}")
     sql = first_step_sql("source-stopped")
     check(sql is not None, "the source-stopped section's first step holds a sql block")
     rows, out = project.show(sql) if sql else (None, "")

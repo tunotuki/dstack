@@ -9,7 +9,7 @@ A pipeline that passed every check before merge still stops, loads half a day, a
 
 Behavior marked *measured* ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1 in `tests/dbt/ops_scenarios.py`, against the synthetic pipeline in [`references/example/ops-shop/`](references/example/ops-shop/), and the quoted output is what that run printed. BigQuery behavior is in [references/bigquery.md](references/bigquery.md), each statement marked with whether it ran on BigQuery.
 
-Scheduling a job in production, changing a quota, a budget, or a table's expiration, and granting a role are production changes. Write them down for the user to apply; de-mode's Autonomy section pauses them.
+Scheduling a job in production, changing a quota, a budget, or a table's expiration, and granting a role are production changes. Write them down for the user to apply. de-mode's Autonomy section pauses production writes, IAM changes, and deploys; treat a schedule, a quota, and a budget the same way.
 
 ## 1. Name the owner
 
