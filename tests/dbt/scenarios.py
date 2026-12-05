@@ -491,6 +491,54 @@ grain_row = list(query(grain.replace("<key>", "order_id").replace("<model>", "ba
 print(f"  grain: {grain_row}")
 check(grain_row == [6, 6, 0], "the key check passes, so the defect is the sum, not the key")
 
+# verify.py: launch checks the profile routing before any connection, and a
+# dbt that prints a warning or non-JSON output fails the check instead of raising.
+step("quality-watch: verify.py refuses a profile that does not route through DBT_SHOP_DB, and survives odd dbt output")
+import importlib.util
+import stat
+
+unrouted = work / "unrouted"
+shutil.copytree(example, unrouted / ".claude/skills/verify-dbt-shop")
+(unrouted / "profiles.yml").write_text(
+    "dbt_shop:\n  target: dev\n  outputs:\n    dev:\n      type: duckdb\n      path: hardcoded.duckdb\n"
+)
+result = subprocess.run(
+    [sys.executable, str(unrouted / ".claude/skills/verify-dbt-shop/scripts/verify.py"), "launch"],
+    cwd=unrouted, capture_output=True, text=True,
+)
+check(
+    result.returncode == 1 and "no longer reads DBT_SHOP_DB" in result.stdout,
+    "launch fails on a profile that does not read DBT_SHOP_DB",
+)
+check(
+    not (unrouted / ".verify").exists() and not (unrouted / "hardcoded.duckdb").exists(),
+    "launch made no scratch directory and opened no database before refusing",
+)
+
+fake_bin = work / "fake-bin"
+fake_bin.mkdir()
+spec = importlib.util.spec_from_file_location("verify_under_test", example / "scripts/verify.py")
+verify = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify)
+for name, body, expected in [
+    ("noisy-stderr", "echo 'warning: deprecated' >&2\necho '{\"show\": [{\"ok\": 1}]}'", [{"ok": 1}]),
+    ("not-json", "echo 'no json here'", None),
+    ("no-show-key", "echo '{\"other\": 1}'", None),
+    ("bad-json", "echo '{not json'", None),
+]:
+    script = fake_bin / "dbt"
+    script.write_text("#!/bin/sh\n" + body + "\n")
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    saved_path = os.environ["PATH"]
+    os.environ["PATH"] = f"{fake_bin}{os.pathsep}{saved_path}"
+    try:
+        rows, _ = verify.show("select 1")
+    except Exception as error:
+        rows = f"raised {error!r}"
+    finally:
+        os.environ["PATH"] = saved_path
+    check(rows == expected, f"show handles dbt output '{name}' (got {rows!r})")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed:")
