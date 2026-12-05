@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 89 skill directories: 57 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
+The package includes 90 skill directories: 58 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -37,6 +37,7 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/quality-watch` | generate a project `verify-<pipeline>` skill that builds the pipeline into scratch and proves its tables with grain, null-rate, reconciliation, and freshness checks, and a read-only production watch |
 | `/sql-unslop` | clean up SQL by numbered rules and prove the rewrite returns the same rows |
 | `/pipeline-ops` | prepare a pipeline for production: owner, freshness SLO, a read-only watch with severities and routes, a runbook per alert, retries and timeouts by failure class, and scheduled cost guards |
+| `/data-protection` | classify every field and handle it by class, least-privilege roles with dbt grants, row access policies, column restriction and keyed hashing, an access log, retention, and erasing one person from every layer, snapshot, and time-travel window |
 | `/ingest-patterns` | build an incremental load that survives reruns, duplicates, late rows, deletes, and schema drift, and backfill the days it missed in bounded batches |
 | `/incident-triage` | find the first layer where a wrong, late, or missing number goes wrong, and hand the cause to the skill that fixes it |
 | `/in-your-own-words` | play back your goal and the problem before the agent starts |
