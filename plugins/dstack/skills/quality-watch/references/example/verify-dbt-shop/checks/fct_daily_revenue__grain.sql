@@ -1,7 +1,10 @@
 -- Grain check for one table: one row per key, and every row has a key.
 -- Fill `table` with the table (or a dbt ref), and `key` with the
 -- expression that names one row. For a composite key, concatenate the parts
--- with a separator that cannot occur in them, or use the engine's struct.
+-- with a separator that cannot occur in them, in an expression that is null when
+-- any part is null (`a || '|' || b`, or concat() on BigQuery). Do not use the
+-- engine's struct: a struct with one null part is not null, so a partly null key
+-- would pass the null check.
 -- Returns one row. ok is 1 when the table has rows, no key is null, and no
 -- key repeats. An empty table fails, because a check over no rows proves
 -- nothing.

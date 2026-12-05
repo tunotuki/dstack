@@ -10,8 +10,13 @@
 -- Fill in the region (such as us), the days to look back (at most 180, the
 -- view's retention), and the project, dataset, and table of the table you change.
 -- Cache hits do not record their referenced tables, so a reader served from
--- cache in the window is missing. A reader that goes through a view shows the
--- view in referenced_logical_views and its base tables in referenced_tables.
+-- cache in the window is missing. This query unnests referenced_tables only.
+-- A reader that goes through a view lists the view in referenced_logical_views
+-- (JOBS reference); whether the view's base tables also appear in
+-- referenced_tables is not stated there and was not checked, so a reader of a
+-- view over the table may be missing. To find such readers, run this with the
+-- view as {{table}} after replacing referenced_tables with
+-- referenced_logical_views. That variant was not run.
 -- The columns follow the INFORMATION_SCHEMA.JOBS reference
 -- (https://docs.cloud.google.com/bigquery/docs/information-schema-jobs). Not run
 -- by dstack's tests; ran on BigQuery on 2026-12-05 in a sandbox project with

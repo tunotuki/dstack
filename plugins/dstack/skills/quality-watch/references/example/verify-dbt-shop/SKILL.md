@@ -15,7 +15,7 @@ Every step goes through one helper, run from any directory with the project's db
 python .claude/skills/verify-dbt-shop/scripts/verify.py launch
 ```
 
-It refuses to start when `.verify/scratch/` exists, because that means another run is in progress or a run was not cleaned up. It then builds every seed, model, and data test with `dbt build --target dev` into `.verify/scratch/shop.duckdb`, by setting `DBT_SHOP_DB`, which `profiles.yml` reads. dbt's `target/` and `logs/` go to `.verify/scratch/` too, so the run leaves the project's own `target/` alone. Ready means `launch: ok`, printed only after dbt exits 0. The seeds are the data, so an empty scratch file reaches a usable state with no other setup.
+Before anything else it checks that `profiles.yml` still routes the database path through `DBT_SHOP_DB`, and it refuses to start when that check fails, so dbt never opens a connection outside the scratch file. It also refuses to start when `.verify/scratch/` exists, because that means another run is in progress or a run was not cleaned up. It then builds every seed, model, and data test with `dbt build --target dev` into `.verify/scratch/shop.duckdb`, by setting `DBT_SHOP_DB`, which `profiles.yml` reads. dbt's `target/` and `logs/` go to `.verify/scratch/` too, so the run leaves the project's own `target/` alone. Ready means `launch: ok`, printed only after dbt exits 0. The seeds are the data, so an empty scratch file reaches a usable state with no other setup.
 
 ## Doctor
 

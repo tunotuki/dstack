@@ -56,6 +56,16 @@ describe("quality-watch grain.sql", () => {
   test("fails an empty table", () => {
     expect(grain([])).toEqual({ row_count: 0, null_keys: 0, repeated_keys: 0, ok: 0 });
   });
+  test("a composite key built with a null-propagating concatenation fails when one part is null", () => {
+    const composite = (pairs) =>
+      one("quality-watch/references/checks/grain.sql", {
+        table: table(pairs, ["a", "b"]),
+        key: "a || '|' || b",
+      });
+    expect(composite([["x", "1"], ["x", "2"], ["y", "1"]])).toEqual({ row_count: 3, null_keys: 0, repeated_keys: 0, ok: 1 });
+    expect(composite([["x", "1"], ["x", null]])).toEqual({ row_count: 2, null_keys: 1, repeated_keys: 0, ok: 0 });
+    expect(composite([["x", "1"], ["x", "1"]])).toEqual({ row_count: 2, null_keys: 0, repeated_keys: 1, ok: 0 });
+  });
 });
 
 describe("quality-watch null-rate.sql", () => {

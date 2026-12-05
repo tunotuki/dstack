@@ -36,7 +36,7 @@ def fail(message):
     sys.exit(1)
 
 
-def dbt(*args):
+def run_dbt(*args):
     env = dict(os.environ, DBT_SHOP_DB=str(DATABASE), DBT_SEND_ANONYMOUS_USAGE_STATS="false")
     command = [
         "dbt", "--no-use-colors", *args,
@@ -47,15 +47,27 @@ def dbt(*args):
     ]
     if args[0] != "debug":
         command += ["--target-path", str(SCRATCH / "target")]
-    result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+    return subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+def dbt(*args):
+    result = run_dbt(*args)
     return result.returncode, result.stdout + result.stderr
 
 
 def show(sql):
-    code, output = dbt("show", "--inline", sql, "--output", "json", "--limit", "-1", "--quiet")
-    if code != 0:
+    # Parse stdout alone: dbt prints warnings on stderr, and a joined stream is
+    # not JSON. Any output that is not the expected document is a failed check
+    # (rows None), not a traceback.
+    result = run_dbt("show", "--inline", sql, "--output", "json", "--limit", "-1", "--quiet")
+    output = result.stdout + result.stderr
+    if result.returncode != 0:
         return None, output
-    return json.loads(output[output.index("{") :])["show"], output
+    try:
+        document, _ = json.JSONDecoder().raw_decode(result.stdout[result.stdout.index("{") :])
+        return document["show"], output
+    except (ValueError, KeyError, TypeError):
+        return None, "dbt show did not print the expected JSON:\n" + output[-2000:]
 
 
 def run_dir():
@@ -64,7 +76,15 @@ def run_dir():
     return EVIDENCE / RUN_FILE.read_text().strip()
 
 
+def check_routing():
+    # DuckDB creates a missing database file on connect, so prove the profile
+    # routes through DBT_SHOP_DB before dbt opens its first connection.
+    if "env_var('DBT_SHOP_DB'" not in (ROOT / "profiles.yml").read_text():
+        fail("profiles.yml no longer reads DBT_SHOP_DB, so dbt would open a database outside the scratch file")
+
+
 def launch():
+    check_routing()
     if SCRATCH.exists():
         fail(f"{SCRATCH} exists, so a run is in progress or was not cleaned up. Run cleanup first.")
     SCRATCH.mkdir(parents=True)
@@ -82,10 +102,7 @@ def launch():
 def doctor():
     evidence = run_dir()
     problems = []
-    # DuckDB creates a missing database file on connect, so prove the profile
-    # routes through DBT_SHOP_DB before dbt opens a connection.
-    if "env_var('DBT_SHOP_DB'" not in (ROOT / "profiles.yml").read_text():
-        fail("profiles.yml no longer reads DBT_SHOP_DB, so dbt would open a database outside the scratch file")
+    check_routing()
     if not DATABASE.exists():
         problems.append(f"{DATABASE} does not exist")
     code, output = dbt("debug", "--connection")
