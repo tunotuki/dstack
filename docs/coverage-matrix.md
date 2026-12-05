@@ -27,7 +27,7 @@ This page answers one question: if a junior engineer follows dstack, which conce
 | BQ-SEC | [Row-level security](https://cloud.google.com/bigquery/docs/row-level-security-intro), [column-level access control](https://cloud.google.com/bigquery/docs/column-level-security-intro), [data masking](https://cloud.google.com/bigquery/docs/column-data-masking-intro), [audit logs](https://cloud.google.com/bigquery/docs/introduction-audit-workloads) | Row and column controls, masking by policy tag, who did what |
 | IAM | [Google Cloud: use IAM securely](https://cloud.google.com/iam/docs/using-iam-securely), [Secret Manager](https://cloud.google.com/secret-manager/docs/overview) | Least privilege at the smallest scope; secrets out of code |
 | BQ-REL | [BigQuery: understand reliability](https://cloud.google.com/bigquery/docs/reliability-intro), [time travel and fail-safe](https://cloud.google.com/bigquery/docs/time-travel) | Availability, durability, recovery of deleted or corrupted data |
-| BQ-ING | [BigQuery CDC ingestion](https://cloud.google.com/bigquery/docs/change-data-capture), [streaming best-effort de-duplication](https://cloud.google.com/bigquery/docs/streaming-data-into-bigquery), [managing table schemas](https://cloud.google.com/bigquery/docs/managing-table-schemas) | `_CHANGE_TYPE`, `_CHANGE_SEQUENCE_NUMBER`; `insertId` de-duplication is best effort for about one minute; add and relax columns |
+| BQ-ING | [BigQuery CDC ingestion](https://cloud.google.com/bigquery/docs/change-data-capture), [streaming best-effort de-duplication](https://cloud.google.com/bigquery/docs/streaming-data-into-bigquery), [managing table schemas](https://cloud.google.com/bigquery/docs/managing-table-schemas) | `_CHANGE_TYPE`, `_CHANGE_SEQUENCE_NUMBER`; `insertId` de-duplication is best effort, for up to one minute; add and relax columns |
 | LATE | [Dataflow streaming pipelines](https://cloud.google.com/dataflow/docs/concepts/streaming-pipelines), [Beam watermarks and late data](https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data) | Watermarks, late data |
 | LIN | [Dataplex: about data lineage](https://cloud.google.com/dataplex/docs/about-data-lineage) | Platform lineage |
 | AF | [Airflow best practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html), [tasks](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/tasks.html) | No INSERT on re-run (use UPSERT), read and write one partition, DAG tests, staging environment, `retries` |
@@ -169,7 +169,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
-| `maintain-verification-skill` | DE-core | Keeps a generated verify-<pipeline> honest (quality-watch/SKILL.md:73-75). |
+| `maintain-verification-skill` | DE-core | Keeps a generated `verify-<pipeline>` honest (quality-watch/SKILL.md:73-75). |
 | `principle-backfill-on-purpose` | DE-core | Data principle. |
 | `principle-contract-the-schema` | DE-core | Data principle. |
 | `principle-declare-the-grain` | DE-core | Data principle. |
@@ -184,7 +184,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `principle-rerun-safely` | DE-core | Data principle. |
 | `principle-state-the-freshness` | DE-core | Data principle. |
 | `principle-test-behavior-not-implementation` | DE-core | Expected rows come from the requirement (test-first-data/SKILL.md:19). |
-| `quality-watch` | DE-core | Generates verify-<pipeline> with grain, null-rate, reconcile, freshness checks. |
+| `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks. |
 | `requirements-grill` | DE-core | Turns a request into a spec (grain, freshness, history, sensitive data, cost). |
 | `schema-diff` | DE-core | Built-schema diff with breaking-change classes. |
 | `sql-unslop` | DE-core | SQL readability rewrite proven to return the same rows. |
