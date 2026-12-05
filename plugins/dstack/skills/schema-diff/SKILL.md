@@ -19,7 +19,7 @@ Find every column-level difference a change makes to a table, mechanically, and 
      --warn-error-options '{"error": ["UnversionedBreakingChange"]}'
    ```
 
-   For an unversioned model, dbt reports a removed column, a changed type, or a removed constraint as a warning and still builds it with exit code 0. Without the option the check never fails CI. dstack's test project shows both outcomes on dbt Core 1.12.7. A versioned model raises `ContractBreakingChangeError` instead (read in dbt-core 1.12.7's `contracts/graph/nodes.py`, not run).
+   For an unversioned model, dbt reports a removed column, a changed type, or a removed constraint as a warning and still builds it with exit code 0. Without the option the check never fails CI. dstack's test project shows both outcomes on dbt Core 1.12.7, with dbt-duckdb and with dbt-bigquery 1.12.4. A versioned model raises `ContractBreakingChangeError` instead (read in dbt-core 1.12.7's `contracts/graph/nodes.py`, not run).
 5. **Hand every reader-breaking row to lineage-impact.** It finds the readers of that column, including the ones grep misses. Report the diff table and, for each breaking row, the readers it reaches.
 
 ## What each difference breaks
@@ -38,7 +38,7 @@ A breaking row is a reason to change the plan, not to stop. Ship it in the order
 
 ## Limits
 
-- The snapshot compares top-level columns. On BigQuery, a change inside a `STRUCT` shows as a `type_changed` on the whole column. Read `INFORMATION_SCHEMA.COLUMN_FIELD_PATHS` for the nested field (unverified).
-- Table options are outside the snapshot: partition expiration, `require_partition_filter`, and labels. Turning on `require_partition_filter` breaks every reader without a partition filter. Read them from `INFORMATION_SCHEMA.TABLE_OPTIONS` (unverified).
+- The snapshot compares top-level columns. On BigQuery, a change inside a `STRUCT` shows as a `type_changed` on the whole column. Read `INFORMATION_SCHEMA.COLUMN_FIELD_PATHS` for the nested field: it has one row per `field_path`, such as `address.zip`, with its own `data_type`.
+- Table options are outside the snapshot: partition expiration, `require_partition_filter`, and labels. Turning on `require_partition_filter` breaks every reader without a partition filter. Read them from `INFORMATION_SCHEMA.TABLE_OPTIONS`; turning on `require_partition_filter` left the snapshot diff empty on BigQuery.
 - Column names are compared exactly. On a platform where names are case-insensitive, a case-only rename shows as removed and added.
-- Both snapshots must be readable from one query. On BigQuery, the two datasets must share a location, or run each snapshot separately and compare the results elsewhere.
+- Both snapshots must be readable from one query. On BigQuery, the two datasets must share a location, or run each snapshot separately and compare the results elsewhere. The query against two locations fails with `Access Denied: Table <project>:<dataset>.INFORMATION_SCHEMA.COLUMNS ... or perhaps it does not exist`, which names neither location.

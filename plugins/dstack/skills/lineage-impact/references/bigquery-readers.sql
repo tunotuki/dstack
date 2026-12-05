@@ -6,26 +6,29 @@
 -- with {{run_project}} set to that project, or replace the FROM view with
 -- `region-{{region}}`.INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION for every project
 -- in the organization (needs bigquery.jobs.listAll on the organization; that
--- view has no query column, so drop sample_query). Both are unverified.
+-- view has no query column, so drop sample_query).
 -- Fill in the region (such as us), the days to look back (at most 180, the
 -- view's retention), and the project, dataset, and table of the table you change.
 -- Cache hits do not record their referenced tables, so a reader served from
 -- cache in the window is missing. A reader that goes through a view shows the
 -- view in referenced_logical_views and its base tables in referenced_tables.
--- Not run by dstack's tests. The columns follow the INFORMATION_SCHEMA.JOBS
--- reference (https://docs.cloud.google.com/bigquery/docs/information-schema-jobs),
--- and the query is unverified against BigQuery. Querying the view across the
--- project needs bigquery.jobs.listAll.
+-- The columns follow the INFORMATION_SCHEMA.JOBS reference
+-- (https://docs.cloud.google.com/bigquery/docs/information-schema-jobs). Not run
+-- by dstack's tests; ran on BigQuery on 2026-12-05 in a sandbox project with
+-- {{run_project}} set to that project. The JOBS_BY_ORGANIZATION form was not run:
+-- the sandbox had no organization permission. Querying the view across the
+-- project needs bigquery.jobs.listAll. Pass the file to bq on standard input:
+-- bq reads an argument that starts with - as a flag.
 select
-  project_id as run_project,
+  jobs.project_id as run_project,
   user_email,
   job_type,
   statement_type,
   count(*) as jobs,
   max(creation_time) as last_read,
   any_value(query) as sample_query
-from `{{run_project}}`.`region-{{region}}`.INFORMATION_SCHEMA.JOBS,
-  unnest(referenced_tables) as referenced
+from `{{run_project}}`.`region-{{region}}`.INFORMATION_SCHEMA.JOBS as jobs,
+  unnest(jobs.referenced_tables) as referenced
 where creation_time >= timestamp_sub(current_timestamp(), interval {{days}} day)
   and referenced.project_id = '{{project}}'
   and referenced.dataset_id = '{{dataset}}'
