@@ -27,7 +27,7 @@ This page answers one question: if a junior engineer follows dstack, which conce
 | BQ-SEC | [Row-level security](https://cloud.google.com/bigquery/docs/row-level-security-intro), [column-level access control](https://cloud.google.com/bigquery/docs/column-level-security-intro), [data masking](https://cloud.google.com/bigquery/docs/column-data-masking-intro), [audit logs](https://cloud.google.com/bigquery/docs/introduction-audit-workloads) | Row and column controls, masking by policy tag, who did what |
 | IAM | [Google Cloud: use IAM securely](https://cloud.google.com/iam/docs/using-iam-securely), [Secret Manager](https://cloud.google.com/secret-manager/docs/overview) | Least privilege at the smallest scope; secrets out of code |
 | BQ-REL | [BigQuery: understand reliability](https://cloud.google.com/bigquery/docs/reliability-intro), [time travel and fail-safe](https://cloud.google.com/bigquery/docs/time-travel) | Availability, durability, recovery of deleted or corrupted data |
-| BQ-ING | [BigQuery CDC ingestion](https://cloud.google.com/bigquery/docs/change-data-capture), [streaming best-effort de-duplication](https://cloud.google.com/bigquery/docs/streaming-data-into-bigquery), [managing table schemas](https://cloud.google.com/bigquery/docs/managing-table-schemas) | `_CHANGE_TYPE`, `_CHANGE_SEQUENCE_NUMBER`; `insertId` de-duplication is best effort, for up to one minute; add and relax columns |
+| BQ-ING | [BigQuery CDC ingestion](https://cloud.google.com/bigquery/docs/change-data-capture), [streaming best-effort de-duplication](https://cloud.google.com/bigquery/docs/write-api-rest), [managing table schemas](https://cloud.google.com/bigquery/docs/managing-table-schemas) | `_CHANGE_TYPE`, `_CHANGE_SEQUENCE_NUMBER`; `insertId` de-duplication is best effort, for up to one minute; add and relax columns |
 | LATE | [Dataflow streaming pipelines](https://cloud.google.com/dataflow/docs/concepts/streaming-pipelines), [Beam watermarks and late data](https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data) | Watermarks, late data |
 | LIN | [Dataplex: about data lineage](https://cloud.google.com/dataplex/docs/about-data-lineage) | Platform lineage |
 | AF | [Airflow best practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html), [tasks](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/tasks.html) | No INSERT on re-run (use UPSERT), read and write one partition, DAG tests, staging environment, `retries` |
@@ -254,23 +254,23 @@ The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134
 
 ## Gaps ranked
 
-Score = incident size (1 to 3) x frequency (1 to 3), author's judgment.
+Score = incident size (1 to 3) x frequency (1 to 3), author's judgment. Every Partial or None row in the matrix (36 rows) appears in exactly one gap below and in exactly one stage A card. Full rows need no stage A card; B1 gates them as they stand.
 
-| rank | gap | rows | size | freq | score | why it ranks here |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Production monitoring, alerting, runbooks | O3, O4, O5, G8 | 3 | 3 | 9 | Every pipeline eventually stops or goes partial. Today a reader finds it first. |
-| 2 | Ingestion mechanics: incremental strategy, de-duplication, late data, CDC | I1, I2, I3, I4 | 3 | 3 | 9 | Every new pipeline starts here, and duplicates or lost deletes corrupt every layer above. |
-| 3 | Environments, CI/CD, IaC, secrets | D1, D2, D3, D4, D5 | 3 | 2 | 6 | A junior with one shared target writes to production. The skills' safety assumes a development target exists. |
-| 4 | Access control: PII, least privilege, row and column security, audit | G1, G2, G3, G4, R3 | 3 | 2 | 6 | A leak is the largest single incident and is legal, not only technical. |
-| 5 | Orchestration and retry policy | O1, O2 | 2 | 3 | 6 | Every scheduled pipeline needs it. Idempotence already limits the damage of a bad retry. |
-| 6 | Quality dimensions and test severity | Q5, Q6 | 2 | 2 | 4 | A half-loaded day passes every current template. |
-| 7 | History and slowly changing dimensions | M3 | 2 | 2 | 4 | Restated history is expensive to fix later. |
-| 8 | Layering, partitioning choice, conformed dimensions | M2, M4, M5 | 2 | 2 | 4 | Wrong early choices cost a migration, not an outage. |
-| 9 | Cost controls beyond a query | O8 | 2 | 2 | 4 | Budget surprises are common and bounded. |
-| 10 | Recovery from bad writes | O7 | 3 | 1 | 3 | Rare, but without it a bad overwrite is permanent once time travel expires. |
-| 11 | Retention, erasure, and retirement | G5, C4 | 3 | 1 | 3 | Rare, legally sensitive. |
-| 12 | Documentation of models and columns | G7 | 1 | 3 | 3 | Frequent but slow-burning. No incident follows directly. |
-| 13 | Backfill procedure, schema drift rule, model versions | T2, I5, C2 | 2 | 1 | 2 | The principles exist. The missing parts are commands and templates. |
+| rank | gap | rows | size | freq | score | card | why it ranks here |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Production monitoring, freshness promise, alerting, runbooks | O3, O4, O5, G8, R2, I6 | 3 | 3 | 9 | A2 | Every pipeline eventually stops or goes partial. Today a reader finds it first: no freshness target has an owner to tell (R2), and no check reads the real source (I6). |
+| 2 | Ingestion mechanics: incremental strategy, de-duplication, late data, CDC | I1, I2, I3, I4 | 3 | 3 | 9 | A1 | Every new pipeline starts here, and duplicates or lost deletes corrupt every layer above. |
+| 3 | Environments, CI/CD, IaC, secrets | D1, D2, D3, D4, D5 | 3 | 2 | 6 | A4 | A junior with one shared target writes to production. The skills' safety assumes a development target exists. |
+| 4 | Access control: PII, least privilege, row and column security, audit | G1, G2, G3, G4, R3 | 3 | 2 | 6 | A3 | A leak is the largest single incident and is legal, not only technical. |
+| 5 | Orchestration and retry policy | O1, O2 | 2 | 3 | 6 | A2 | Every scheduled pipeline needs it. Idempotence already limits the damage of a bad retry. |
+| 6 | Quality dimensions and test severity | Q5, Q6 | 2 | 2 | 4 | A2 | A half-loaded day passes every current template. |
+| 7 | History and slowly changing dimensions | M3 | 2 | 2 | 4 | A5 | Restated history is expensive to fix later. |
+| 8 | Layering, partitioning choice, conformed dimensions | M2, M4, M5 | 2 | 2 | 4 | A5 | Wrong early choices cost a migration, not an outage. |
+| 9 | Cost controls beyond a query | O8 | 2 | 2 | 4 | A2 | Budget surprises are common and bounded. |
+| 10 | Recovery from bad writes | O7 | 3 | 1 | 3 | A4 | Rare, but without it a bad overwrite is permanent once time travel expires. |
+| 11 | Retention, erasure, and retirement | G5, C4 | 3 | 1 | 3 | A3 (G5), A4 (C4) | Rare, legally sensitive. |
+| 12 | Documentation of models and columns | G7 | 1 | 3 | 3 | A5 | Frequent but slow-burning. No incident follows directly. |
+| 13 | Backfill procedure, schema drift rule, model versions | T2, I5, C2 | 2 | 1 | 2 | A1 (T2, I5), A4 (C2) | The principles exist. The missing parts are commands and templates. |
 
 ## Proposed next cards
 
@@ -278,13 +278,14 @@ Three stages. Each stage depends on the one before.
 
 | stage | card | scope | done when |
 | --- | --- | --- | --- |
-| A. Fill the gaps | A1 ingest patterns | One skill for incremental strategy choice, `is_incremental()` filter with lookback, de-duplication to the latest row per key, CDC with deletes and ordering. Rows I1-I5. | Each pattern runs on the DuckDB test project and, where the claim is BigQuery-specific, on BigQuery, the way #15 and #21 verified the current skills. |
-| A | A2 operate in production | Extend quality-watch so its checks run on production on a schedule with an owner and a severity, plus a runbook template per pipeline, plus a retry and timeout policy. Rows O1-O5, Q5, Q6, G8. | A synthetic pipeline that stops loading trips a check, and the runbook names the first step. |
+| A. Fill the gaps | A1 ingest patterns | One skill for incremental strategy choice, `is_incremental()` filter with lookback, de-duplication to the latest row per key, CDC with deletes and ordering, the `on_schema_change` rule, and a bounded backfill procedure with a done-partitions log. Rows I1-I5, T2. | Each pattern runs on the DuckDB test project and, where the claim is BigQuery-specific, on BigQuery, the way #15 and #21 verified the current skills. |
+| A | A2 operate in production | Extend quality-watch so its checks run on production on a schedule with an owner and a severity, plus a runbook template per pipeline, plus a retry and timeout policy. Adds a freshness SLO form (target, what counts as a miss, who is told), a freshness check on the real source, and cost guards that run on a schedule (custom quota, budget alert, storage and partition expiration). Rows O1-O5, O8, Q5, Q6, G8, R2, I6. | A synthetic pipeline that stops loading trips a check, and the runbook names the first step. |
 | A | A3 access and data protection | One skill for field classification, least-privilege service accounts, row and column policies, masking, audit, retention and erasure. Rows R3, G1-G5. | Each policy is applied and read back on a sandbox dataset. |
-| A | A4 environments and delivery | Dev, stg, prod targets; a CI workflow for a dbt project that runs `state:modified+` and the verify skill; deploy order for expand-then-contract; IaC and secrets pointers. Rows D1-D5, O7. | The CI workflow runs on the test project, and a contract break fails it. |
+| A | A4 environments and delivery | Dev, stg, prod targets; a CI workflow for a dbt project that runs `state:modified+` and the verify skill; deploy order for expand-then-contract run through dbt `versions` and `deprecation_date`; IaC and secrets pointers; recovery from a bad write; a retirement checklist. Rows D1-D5, O7, C2, C4. | The CI workflow runs on the test project, and a contract break fails it. |
+| A | A5 modeling conventions | One skill for layer conventions (what staging, intermediate, and marts may do and read), a type 2 dimension with a dbt snapshot and its one-current-row test, choosing the partition column, granularity, and `require_partition_filter`, conformed dimensions shared across marts, and a minimum standard for model and column descriptions. Rows M2-M5, G7. | Each convention runs on the DuckDB test project (BigQuery for partition options), and `dbt docs generate` on the test project shows every model and column described. |
 | B. One path for a junior | B1 junior path | One playbook from requirements to retirement with a gate per stage. Each gate is the matrix rows for that stage, as checks with evidence. Hide the Noise skills from the junior route. | Each gate cites the rows it enforces, and the generator checks that every row maps to a gate. |
 | C. Measure | C1 junior evaluation | Synthetic cases with planted defects (duplicate source rows, a late day, a PII column, an append that a retry doubles, a breaking rename, a source that stops). A junior-role agent on a weaker model runs each case through dstack. A grader scores against the matrix rows. | Scores before A, after A, and after B, with the transcripts kept as evidence. |
 
-Ownership to avoid collisions: A1 to A4 each add their own skill directory and do not edit `de-mode/SKILL.md`. B1 alone wires routing into `de-mode/SKILL.md` and owns the junior playbook.
+Ownership to avoid collisions: A1 to A5 each add their own skill directory and do not edit `de-mode/SKILL.md`. A2 alone edits `quality-watch`. B1 alone wires routing into `de-mode/SKILL.md` and owns the junior playbook.
 
 Decisions for the owner before stage B: whether hiding a Noise skill means a separate junior install, a `dstack-models.md` switch, or only leaving it out of the junior playbook. The recommendation is the playbook-only option, because it changes no install and no skill.
