@@ -1,0 +1,12 @@
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      # Orders, loaded every hour. _loaded_at is when the loader wrote the
+      # row, in UTC; ordered_at is when the order was placed.
+      - name: orders
+        config:
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 2, period: hour}
+            error_after: {count: 3, period: hour}

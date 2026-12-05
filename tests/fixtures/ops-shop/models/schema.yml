@@ -1,0 +1,24 @@
+models:
+  - name: stg_orders
+    columns:
+      - name: order_id
+        data_tests:
+          # A repeated order double-counts revenue in every reader: block.
+          - unique:
+              config:
+                severity: error
+      - name: customer_id
+        data_tests:
+          # A missing customer drops the order from customer reports only:
+          # warn, and keep the rows for the ticket.
+          - not_null:
+              config:
+                severity: warn
+                store_failures: true
+  - name: fct_daily_orders
+    columns:
+      - name: order_date
+        data_tests:
+          - unique:
+              config:
+                severity: error
