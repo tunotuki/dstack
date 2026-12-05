@@ -1,6 +1,6 @@
 # BigQuery commands for cost-check
 
-Read in the BigQuery and dbt documentation and in dbt-bigquery's source. Ran on BigQuery on 2026-12-05, on synthetic data in a personal sandbox project, with BigQuery CLI 2.1.42 (Google Cloud SDK 594.0.1), dbt-core 1.12.7, and dbt-bigquery 1.12.4. dstack's own tests do not run against BigQuery. The one statement still marked unverified could not be shown in that sandbox, and says why.
+Read in the BigQuery and dbt documentation and in dbt-bigquery's source. Ran on BigQuery on 2026-12-05, on synthetic data in a personal sandbox project, with BigQuery CLI 2.1.42 (Google Cloud SDK 594.0.1), dbt-core 1.12.7, and dbt-bigquery 1.12.4. dstack's own tests do not run against BigQuery. Each finding below that came from that run says what it measured.
 
 ## Dry run
 
@@ -15,7 +15,7 @@ A dry run validates the query and returns the bytes it will process. It uses no 
 Where the estimate is not the bill:
 
 - For a clustered table the estimate is an upper bound. Block pruning on cluster filters happens at run time, so the actual can be far lower (https://docs.cloud.google.com/bigquery/docs/best-practices-costs). In the sandbox, a filter on the cluster column of a 2-million-row table was estimated at 32 MB and read 1 MB.
-- A dry run of a query on `INFORMATION_SCHEMA.JOBS` counts only the `creation_time` partition filter, not the clustering filters, so it reads high (the JOBS view page). Unverified: in a sandbox project with a few hundred jobs, the dry run and the run of `bigquery-actuals.sql` both reported 0 bytes, so the gap could not show.
+- A dry run of a query on `INFORMATION_SCHEMA.JOBS` counts only the `creation_time` partition filter, not the clustering filters, so it reads high (the JOBS view page). In the sandbox, `bigquery-actuals.sql` dry-ran at 1.8 MB and read 85 KB (billed 20 MB). An earlier run in the same project reported 0 bytes for both, so do not expect the gap on a project with few jobs.
 - On-demand billing rounds up to the MB, with a minimum of 10 MB per table referenced and per query (https://cloud.google.com/bigquery/pricing). A query that read 800 bytes of one table billed 10 MB, and one that read two small tables billed 20 MB.
 - A dry run of a query on a table with a row-level access policy returns no byte count, and neither does the run (the job's statistics and `INFORMATION_SCHEMA.JOBS` both leave `total_bytes_processed` and `total_bytes_billed` empty).
 
