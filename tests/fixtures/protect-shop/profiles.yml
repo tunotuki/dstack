@@ -1,0 +1,10 @@
+# One DuckDB file stands in for the warehouse. tests/dbt/protect_scenarios.py
+# loads raw customers and orders, builds the models, and runs data-protection's
+# classification check, erasure procedure, and keyed-hash claims against it.
+protect_shop:
+  target: prod
+  outputs:
+    prod:
+      type: duckdb
+      path: "{{ env_var('PROTECT_DB', 'protect.duckdb') }}"
+      schema: prod

@@ -1,0 +1,14 @@
+name: protect_shop
+version: "1.0.0"
+config-version: 2
+profile: protect_shop
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+
+models:
+  protect_shop:
+    staging:
+      +materialized: table
+    marts:
+      +materialized: table

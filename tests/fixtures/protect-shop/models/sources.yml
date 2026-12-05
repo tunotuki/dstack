@@ -1,0 +1,51 @@
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: customers
+        columns:
+          - name: customer_id
+            config:
+              meta: {classification: personal}
+          - name: email
+            config:
+              meta: {classification: personal}
+          - name: full_name
+            config:
+              meta: {classification: personal}
+          - name: country
+            config:
+              meta: {classification: internal}
+          - name: birth_date
+            config:
+              meta: {classification: personal}
+          - name: _loaded_at
+            config:
+              meta: {classification: internal}
+      - name: orders
+        columns:
+          - name: order_id
+            config:
+              meta: {classification: internal}
+          - name: customer_id
+            config:
+              meta: {classification: personal}
+          - name: amount
+            config:
+              meta: {classification: internal}
+          - name: ordered_at
+            config:
+              meta: {classification: internal}
+          - name: _loaded_at
+            config:
+              meta: {classification: internal}
+  # The keyed-hash secret. Only the pipeline's service account reads this
+  # schema; the value never appears in model SQL or query text.
+  - name: secrets
+    schema: secrets
+    tables:
+      - name: pii_key
+        columns:
+          - name: hash_key
+            config:
+              meta: {classification: sensitive}
