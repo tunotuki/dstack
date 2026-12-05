@@ -1,0 +1,6 @@
+name: ingest_events
+version: "1.0.0"
+config-version: 2
+profile: ingest_events
+
+model-paths: ["models"]

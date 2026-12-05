@@ -34,7 +34,7 @@ jobs:
   dbt-scenarios:
     name: dbt scenarios (DuckDB)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +47,8 @@ jobs:
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/scenarios.py
       - name: Run each DuckDB claim in the data skills
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/duckdb_claims.py
+      - name: Run each ingest pattern from failure to success
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/ingest_scenarios.py
 
   windows-hooks:
     name: Windows session hooks

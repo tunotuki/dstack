@@ -1,0 +1,14 @@
+# One DuckDB file. tests/dbt/ingest_scenarios.py writes the raw schema
+# directly, as a loader would, and builds the models into dev. The rebuild target
+# rebuilds the same models from scratch, to compare with the incremental build.
+ingest_events:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('INGEST_DB', 'ingest.duckdb') }}"
+      schema: dev
+    rebuild:
+      type: duckdb
+      path: "{{ env_var('INGEST_DB', 'ingest.duckdb') }}"
+      schema: rebuild

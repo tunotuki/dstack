@@ -36,6 +36,7 @@ Work in your data repository as usual. The SessionStart hook tells Claude to cal
 | A table's columns, types, or partitioning change | `/dstack:schema-diff`, then `/dstack:lineage-impact` for every reader, including the ones outside dbt |
 | A query or a build scans a large or scheduled amount of data | `/dstack:cost-check` |
 | A pipeline needs a repeatable proof beyond a green build | `/dstack:quality-watch` once. It writes `.claude/skills/verify-<pipeline>/`, which you then call as `/verify-<pipeline>` after each change. |
+| An incremental model or a load from a source system is new or changed, a table holds duplicates or deleted rows, rows arrive late, or history needs a backfill | `/dstack:ingest-patterns` |
 | A number is wrong, a table is late, or a run failed, and the cause is unknown | `/dstack:incident-triage` |
 | SQL you wrote needs cleaning without changing its result | `/dstack:sql-unslop` |
 | A SQL diff needs review | Ask for the `dstack:sql-reviewer` agent on the diff, or let `de-mode` spawn it. It reports only findings it proved with a query. |
@@ -57,9 +58,10 @@ The data skills' dbt scenarios run on dbt Core with DuckDB in a second container
 docker build -t dstack-dbt tests/dbt
 docker run --rm -v "$PWD:/w" -w /w dstack-dbt python tests/dbt/scenarios.py
 docker run --rm -v "$PWD:/w" -w /w dstack-dbt python tests/dbt/duckdb_claims.py
+docker run --rm -v "$PWD:/w" -w /w dstack-dbt python tests/dbt/ingest_scenarios.py
 ```
 
-`duckdb_claims.py` runs, one claim at a time, each statement in the data skills that says what DuckDB or dbt-duckdb does, and checks that the skill's text says what DuckDB did.
+`duckdb_claims.py` runs, one claim at a time, each statement in the data skills that says what DuckDB or dbt-duckdb does, and checks that the skill's text says what DuckDB did. `ingest_scenarios.py` loads synthetic feeds into the `ingest-events` fixture delivery by delivery and runs each `ingest-patterns` model from the failing variant to the passing one.
 
 Nothing in the tests runs against BigQuery. The BigQuery commands and queries in the skills come from Google's and dbt's documentation and dbt-bigquery's source. They were run once on 2026-12-05, on synthetic data in a personal sandbox project, with BigQuery CLI 2.1.42, dbt-core 1.12.7, and dbt-bigquery 1.12.4. Each skill says which ran and marks the ones that could not.
 
@@ -67,13 +69,14 @@ The scenarios also copy `quality-watch`'s example `verify-dbt-shop` skill into t
 
 ## Not verified
 
-These are open as of 0.6.0. Each skill marks the statements it was not able to run.
+These are open as of 0.7.0. Each skill marks the statements it was not able to run.
 
 - **BigQuery.** Nothing in the tests runs against BigQuery. The BigQuery statements ran once by hand in a personal sandbox project on synthetic data, the largest table 2 million rows (2026-12-05). Not run there: `lineage-impact`'s `JOBS_BY_ORGANIZATION` path (no organization permission), and the absence of another project's readers from a table owner's `INFORMATION_SCHEMA.JOBS` (one project only). Production-sized data, reservations (capacity pricing), and Dataform on BigQuery were not tried.
+- **ingest-patterns on BigQuery.** `ingest-patterns` (0.7.0) ran only on dbt-duckdb. Its BigQuery page (`insert_overwrite`, partition pruning of the incremental filter, the `MERGE` error on duplicate source rows, CDC ingestion, `on_schema_change` on nested columns) is written from the documentation, and the sandbox run above predates it.
 - **Dataform.** `test-first-data`'s Dataform unit tests and assertions, and a `verify-<pipeline>` skill for a Dataform repository, are written from the Dataform documentation only.
 - **dbt.** Everything ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1. dbt v2, the default for new installations, was not tried.
 - **SQL on other engines.** The shipped SQL ran on SQLite (bun:sqlite) and DuckDB 2.0.1. `same-result.sql`, `layer-bisect.sql`, `check-keys.sql`, `compare-definitions.sql`, and the `quality-watch` check templates also ran on BigQuery in the sandbox run above.
-- **Agents in a live session.** `definition-grill` (0.4.0) ran once in Claude Code against a synthetic project, and `quality-watch` (0.6.0) twice, on a copy of the dbt-shop fixture and on a second synthetic dbt project with a composite key and an intentional filter. Neither ran on a real company project or a warehouse. `test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`, `sql-unslop`, `incident-triage`, and the `sql-reviewer` agent were checked by running their SQL and their worked examples, not by a live agent session.
+- **Agents in a live session.** `definition-grill` (0.4.0) ran once in Claude Code against a synthetic project, and `quality-watch` (0.6.0) twice, on a copy of the dbt-shop fixture and on a second synthetic dbt project with a composite key and an intentional filter. Neither ran on a real company project or a warehouse. `test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`, `sql-unslop`, `incident-triage`, `ingest-patterns`, and the `sql-reviewer` agent were checked by running their SQL and their worked examples, not by a live agent session.
 - **Claude Code versions.** The README asks for 2.1.292 or later. The live runs used 2.1.268 on Windows with `--plugin-dir`, not an installed marketplace plugin.
 - **Windows.** The SessionStart hook ran on Windows with and without Git Bash (0.2.0). `quality-watch`'s generated helpers ran on Windows with dbt in a Python virtual environment, in the two live runs. Nothing else in the data skills ran on Windows. The Windows CI jobs cover only the hooks and the worktree audit.
 - **Upkeep of a generated verify skill.** `maintain-verification-skill` finds `verify-*` skills, but it was not run on one. A data-specific `maintain-quality-watch` is not written.
