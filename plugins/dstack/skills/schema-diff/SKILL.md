@@ -19,7 +19,7 @@ Find every column-level difference a change makes to a table, mechanically, and 
      --warn-error-options '{"error": ["UnversionedBreakingChange"]}'
    ```
 
-   For an unversioned model, dbt reports a removed column, a changed type, or a removed constraint as a warning and still builds it with exit code 0. Without the option the check never fails CI. dstack's test project shows both outcomes on dbt Core 1.12.7, with dbt-duckdb and with dbt-bigquery 1.12.4. A versioned model raises `ContractBreakingChangeError` instead (read in dbt-core 1.12.7's `contracts/graph/nodes.py`, not run).
+   For an unversioned model, dbt reports a removed column, a changed type, or a removed constraint as a warning and still builds it with exit code 0. Without the option the check never fails CI. dstack's test project shows both outcomes on dbt Core 1.12.7, with dbt-duckdb and with dbt-bigquery 1.12.4. A versioned model fails the build instead (exit code 2, `Breaking change to contract Error in model <name>`) even without the option. That ran on dbt-duckdb; dbt-core 1.12.7 raises it as `ContractBreakingChangeError` (`contracts/graph/nodes.py`).
 5. **Hand every reader-breaking row to lineage-impact.** It finds the readers of that column, including the ones grep misses. Report the diff table and, for each breaking row, the readers it reaches.
 
 ## What each difference breaks
