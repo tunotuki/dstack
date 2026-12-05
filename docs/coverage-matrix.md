@@ -2,6 +2,7 @@
 
 This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
 
+- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). The gap ranking and the proposed cards below are kept as written at the snapshot.
 - **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
 - **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
 - **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
@@ -65,11 +66,11 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
-| I1 | Incremental load strategy (merge, partition replace, microbatch) and its filter | Rel | DBT-INC, AF | `principle-rerun-safely/SKILL.md:11`; `plugins/dstack/agents/sql-reviewer.md:15`; `cost-check/SKILL.md:12`; `test-first-data/references/dbt.md:32` (marked unverified) | Partial | Says what must hold, not how to build it: no choice between `merge`, `insert_overwrite`, and `microbatch`, no `is_incremental()` filter pattern, no test for the first run versus later runs. |
-| I2 | Late-arriving data | Qual | LATE, DBT-INC | `principle-state-the-freshness/SKILL.md:9,13`; `data-modeling-docs/METRICS-FORMAT.md:37`; `principle-backfill-on-purpose/SKILL.md:13` | Partial | The policy is written down. The mechanism is missing: a lookback window on the incremental filter and a check that late rows landed. |
-| I3 | De-duplication of source rows (at-least-once delivery, re-sent files) | Qual | BQ-ING, DAMA | Adjacent only: `sql-unslop/SKILL.md:15` (fan-out, not source duplicates); `principle-reconcile-the-count/SKILL.md:11` (dedupe as an explained difference); `plugins/dstack/agents/sql-reviewer.md:15` (`row_number()` tiebreaker) | None | `DISTINCT` is banned for fan-out, and no rule says how to keep the latest row per business key, or where in the layers to do it. |
-| I4 | Change data capture (inserts, updates, deletes, ordering) | Rel | BQ-ING | none | None | Deletes and out-of-order updates are not mentioned anywhere. A junior merges on key and loses deletes. |
-| I5 | Source contract and upstream schema drift | Chg | ODCS, DBT-CON, DBT-INC | `principle-contract-the-schema/SKILL.md:9-15`; `test-first-data/SKILL.md:16` | Partial | Says fail loud at the edge. No contract artifact with the producer, and no rule for `on_schema_change` on incremental models, which decides whether drift fails or passes silently. |
+| I1 | Incremental load strategy (merge, partition replace, microbatch) and its filter | Rel | DBT-INC, AF | `ingest-patterns/SKILL.md` "Pick the strategy", "Write the filter" (incremental build compared with a rebuild by `sql-unslop/references/same-result.sql`); `ingest-patterns/references/models.md`; `principle-rerun-safely/SKILL.md:11`; `plugins/dstack/agents/sql-reviewer.md:15` | Full | Verified on dbt-duckdb only. `insert_overwrite` and the partition pruning of the filter on BigQuery are written from documentation (`ingest-patterns/references/bigquery.md`). |
+| I2 | Late-arriving data | Qual | LATE, DBT-INC | `ingest-patterns/SKILL.md` "Write the filter" (load-time filter, lookback), "Find the rows a load missed" (`ingest-patterns/references/compare-periods.sql`); `principle-state-the-freshness/SKILL.md:9,13` | Full | Running compare-periods on a schedule in production belongs to A2. |
+| I3 | De-duplication of source rows (at-least-once delivery, re-sent files) | Qual | BQ-ING, DAMA | `ingest-patterns/SKILL.md` "Keep the latest row per key"; `sql-unslop/SKILL.md:26` (tiebreaker) | Full | None found. |
+| I4 | Change data capture (inserts, updates, deletes, ordering) | Rel | BQ-ING | `ingest-patterns/SKILL.md` "Apply a change feed" (sequence order, stale changes, tombstones); `ingest-patterns/references/bigquery.md` (BigQuery CDC ingestion, not run) | Full | Purging old tombstones is stated as a rule, not given as a job. |
+| I5 | Source contract and upstream schema drift | Chg | ODCS, DBT-CON, DBT-INC | `ingest-patterns/SKILL.md` "Set on_schema_change"; `principle-contract-the-schema/SKILL.md:9-15`; `test-first-data/SKILL.md:16` | Partial | The `on_schema_change` rule is written and measured. There is still no contract artifact agreed with the producer. |
 | I6 | Source freshness check | Rel | DBT-FRESH | `principle-state-the-freshness/SKILL.md:11`; `quality-watch/SKILL.md:45-47` | Partial | Checks run in a scratch build. `dbt source freshness` and a check on the real source are not mentioned. |
 
 ### Transformation
@@ -77,7 +78,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Idempotent writes | Rel | AF | `principle-rerun-safely/SKILL.md:9-15`; `principle-make-operations-idempotent/SKILL.md:9-15`; `plugins/dstack/agents/sql-reviewer.md:15` | Full | None found. |
-| T2 | Backfill as its own operation | Rel | DBT-INC, AF | `principle-backfill-on-purpose/SKILL.md:9-15`; real run pauses at `de-mode/SKILL.md:102` | Partial | The principle is complete, but there is no procedure: no commands for bounded batches (dbt `--event-time-start`/`--event-time-end`, Airflow backfill), no template for the done-partitions log. |
+| T2 | Backfill as its own operation | Rel | DBT-INC, AF | `ingest-patterns/SKILL.md` "Backfill" (window, price, done-partitions log, one period first, bounded commands); `principle-backfill-on-purpose/SKILL.md:9-15`; real run pauses at `de-mode/SKILL.md:102` | Full | The tested procedure is for microbatch models and rebuilds. Airflow backfill is not covered. |
 | T3 | Join fan-out and SQL correctness | Qual | DBT-TEST | `principle-declare-the-grain/SKILL.md:11`; `sql-unslop/SKILL.md:15,23`; `plugins/dstack/agents/sql-reviewer.md:14` | Full | None found. |
 | T4 | Readable SQL | Chg | DBT-STR | `sql-unslop/SKILL.md` rules 1-13 | Full | None found. |
 
@@ -143,16 +144,16 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | --- | --- | --- | --- |
 | Requirements (R1-R6) | 4 | 2 | 0 |
 | Modeling (M1-M6) | 2 | 2 | 2 |
-| Ingestion (I1-I6) | 0 | 4 | 2 |
-| Transformation (T1-T4) | 3 | 1 | 0 |
+| Ingestion (I1-I6) | 4 | 2 | 0 |
+| Transformation (T1-T4) | 4 | 0 | 0 |
 | Testing (Q1-Q6) | 4 | 1 | 1 |
 | Deployment (D1-D5) | 0 | 2 | 3 |
 | Operations (O1-O8) | 1 | 3 | 4 |
 | Security and governance (G1-G8) | 1 | 7 | 0 |
 | Change and retirement (C1-C4) | 2 | 2 | 0 |
-| **Total (53)** | **17** | **24** | **12** |
+| **Total (53)** | **22** | **21** | **10** |
 
-dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, and scan cost. It is weak where the work leaves the repository: ingestion mechanics, environments and deployment, scheduled operation in production, and access control.
+dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. It is weak where the work leaves the repository: environments and deployment, scheduled operation in production, and access control.
 
 ## Skill classification
 
@@ -168,6 +169,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `definition-grill` | DE-core | Settles a metric or term with rows, writes METRICS.md. |
 | `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
+| `ingest-patterns` | DE-core | Incremental strategy and filter, de-duplication, late rows, CDC, schema drift, bounded backfill (added in 0.7.0). |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
 | `maintain-verification-skill` | DE-core | Keeps a generated `verify-<pipeline>` honest (quality-watch/SKILL.md:73-75). |
 | `principle-backfill-on-purpose` | DE-core | Data principle. |
@@ -248,7 +250,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 29, General 43, Noise 15, all 87 (the directory count on `1f0f9a6`).
+Totals: DE-core 30, General 43, Noise 15, all 88 (the directory count on `1f0f9a6`, plus `ingest-patterns`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step.
 
