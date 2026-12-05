@@ -8,7 +8,7 @@ user-invocable: false
 
 Before writing a table's logic, write one sentence that says what one row is, such as one order line per day. The primary key follows from that sentence. Put the key in a uniqueness test.
 
-Check each join against both grains. A join from a finer grain to a coarser one multiplies rows, and every sum downstream is wrong. Do not fix a fan-out with `DISTINCT`. Fix the grain or the join key.
+Check each join against both grains. A join that matches one row to many multiplies rows. Joining a coarser table (one row per order) to a finer one (one row per order line) repeats each coarse row once per match, so every sum of the coarse table's columns downstream is wrong. Do not fix a fan-out with `DISTINCT`. Fix the grain or the join key.
 
 When the grain changes, it is a new table or a versioned change, not a quiet edit.
 

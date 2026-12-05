@@ -31,6 +31,7 @@ const requiredPortableFiles = [
   "de-mode/references/licenses/LICENSE",
   "de-mode/references/licenses/LICENSE-cursor-team-kit",
   "de-mode/references/licenses/LICENSE-thermos",
+  "de-mode/references/licenses/LICENSE-mattpocock-skills",
   "de-mode/references/licenses/NOTICE.md",
 ];
 

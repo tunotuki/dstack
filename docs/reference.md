@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 87 skill directories: 55 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`, Pi uses `/skill:<name>`, and Muse lists each user-invocable skill as `/<name>`. In Codex, mention a skill with `$<name>`, such as `$de-mode`, or pick one from `/skills`.
+The package includes 87 skill directories: 55 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
