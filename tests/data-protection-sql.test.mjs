@@ -1,4 +1,4 @@
-// data-protection ships erasure-proof.sql in references/. These tests run it,
+// data-protection ships erasure-proof.sql and group-size.sql in references/. These tests run them,
 // unedited apart from its placeholder, on SQLite with synthetic tables. The
 // same SQL runs on DuckDB against real dbt builds in
 // tests/dbt/protect_scenarios.py and on BigQuery in the sandbox run.
