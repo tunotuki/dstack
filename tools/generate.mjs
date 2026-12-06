@@ -20,7 +20,9 @@
 //   No other model name (a claude-* ID or a backticked family name) may appear
 //   in skill prose; the scan below fails on strays.
 //
-// Also validated: the Claude Code plugin's packaging and hooks file, and
+// Also validated: the Claude Code plugin's packaging and hooks file, the
+// junior path playbook's gates against docs/coverage-matrix.md (every concern
+// row in exactly one gate, no Noise skill named), and
 // docs/reference.md's "Slash commands" table, which must hold one row per
 // public skill (every Agent Skill not marked user-invocable: false); a skill
 // without a row or a row without a skill fails by name.
@@ -263,6 +265,84 @@ export function slashCommands(markdown, skillNames) {
   }
   if (rows.length !== rowNames.size) throw new Error(`${COMMANDS_DOC} slash-command table repeats a command`);
   return rows;
+}
+
+export const COVERAGE_MATRIX = "docs/coverage-matrix.md";
+export const JUNIOR_PATH = `${SKILLS}/de-mode/playbooks/junior-path.md`;
+
+// The matrix's concern rows ("| R1 | ..." under "## Concern matrix") and the
+// skills its classification table marks Noise.
+export function coverageMatrix(markdown) {
+  const lines = outsideFences(markdown.split("\n"));
+  const at = (heading) => lines.indexOf(heading);
+  const concerns = at("## Concern matrix");
+  const summary = at("## Coverage summary");
+  if (concerns === -1 || summary < concerns) {
+    throw new Error(`${COVERAGE_MATRIX}: "## Concern matrix" followed by "## Coverage summary" not found`);
+  }
+  const rows = lines.slice(concerns, summary).flatMap((line) => line.match(/^\| ([A-Z]\d+) \| /)?.[1] ?? []);
+  if (!rows.length) throw new Error(`${COVERAGE_MATRIX}: the concern matrix has no rows`);
+  const repeated = rows.filter((id, i) => rows.indexOf(id) !== i);
+  if (repeated.length) throw new Error(`${COVERAGE_MATRIX}: concern row repeated: ${[...new Set(repeated)].join(", ")}`);
+  const noise = lines.flatMap((line) => line.match(/^\| `([a-z0-9-]+)` \| Noise \| /)?.[1] ?? []);
+  return { rows, noise };
+}
+
+// The junior path's gates: a numbered "N. **<Stage> gate.** Rows A1, A2."
+// line, then one indented "- **A1.** <check> Evidence: <...>" line per row.
+// Every matrix row sits in exactly one gate, each gate's Rows line names
+// exactly its checks, and each check names an existing skill and its
+// evidence. No Noise skill is named anywhere in the playbook, which is how
+// the path hides them. Returns [{ gate, rows }] in order; throws listing
+// every fault. Line numbers count every line of the playbook, which has no
+// fenced code.
+export function juniorPathGates(playbook, matrix, skillNames) {
+  const { rows, noise } = coverageMatrix(matrix);
+  const skills = new Set(skillNames);
+  const faults = [];
+  const gates = [];
+  const seen = new Map();
+  playbook.split("\n").forEach((line, i) => {
+    const where = `${JUNIOR_PATH}:${i + 1}`;
+    const gate = line.match(/^\d+\. \*\*(.+ gate)\.\*\* Rows ([A-Z]\d+(?:, [A-Z]\d+)*)\.(?: |$)/);
+    if (gate) {
+      gates.push({ gate: gate[1], declared: gate[2].split(", "), rows: [], where });
+      return;
+    }
+    if (/^\d+\. \*\*.+ gate\.\*\*/.test(line)) {
+      faults.push(`${where}: gate line is not "N. **<Stage> gate.** Rows A1, A2."`);
+      return;
+    }
+    const check = line.match(/^ +- \*\*([A-Z]\d+)\.\*\* (.*)$/);
+    if (!check) return;
+    const [, id, text] = check;
+    if (!gates.length) {
+      faults.push(`${where}: check ${id} comes before the first gate`);
+      return;
+    }
+    gates.at(-1).rows.push(id);
+    if (seen.has(id)) faults.push(`${where}: row ${id} is already gated at ${seen.get(id)}`);
+    else seen.set(id, where);
+    if (!rows.includes(id)) faults.push(`${where}: row ${id} is not in ${COVERAGE_MATRIX}`);
+    if (!/ Evidence: \S/.test(text)) faults.push(`${where}: check ${id} has no "Evidence:"`);
+    const named = [...text.matchAll(/\*\*([a-z][a-z0-9-]*)\*\*/g)].map((m) => m[1]);
+    if (!named.some((name) => skills.has(name))) faults.push(`${where}: check ${id} names no skill in bold`);
+    for (const name of named.filter((n) => !skills.has(n))) faults.push(`${where}: check ${id} names **${name}**, which is not a skill`);
+  });
+  if (!gates.length) faults.push(`${JUNIOR_PATH}: no gates found`);
+  for (const { gate, declared, rows: checked, where } of gates) {
+    if (declared.join(", ") !== checked.join(", ")) {
+      faults.push(`${where}: ${gate} declares rows ${declared.join(", ")} but checks ${checked.join(", ") || "none"}`);
+    }
+  }
+  const ungated = rows.filter((id) => !seen.has(id));
+  if (ungated.length) faults.push(`${JUNIOR_PATH}: matrix rows in no gate: ${ungated.join(", ")}`);
+  // A skill is named as **name**, `name`, or `/name`; plain English words such
+  // as "reflect" or "sharpen" are not references.
+  const hidden = noise.filter((name) => [`**${name}**`, `\`${name}\``, `\`/${name}\``].some((form) => playbook.includes(form)));
+  if (hidden.length) faults.push(`${JUNIOR_PATH}: names a Noise skill the path hides: ${hidden.join(", ")}`);
+  if (faults.length) throw new Error(`junior path gates do not match the coverage matrix:\n  ${faults.join("\n  ")}`);
+  return gates.map(({ gate, rows: checked }) => ({ gate, rows: checked }));
 }
 
 // Locators find a generator-owned span of a file and return its [start, end)
@@ -880,6 +960,7 @@ export function problems(root, models) {
   });
   attempt(() => validateSkillsTree(skillsDir));
   attempt(() => validateProsePaths(skillsDir));
+  attempt(() => juniorPathGates(read(JUNIOR_PATH), read(COVERAGE_MATRIX), agentSkills(skillsDir).map(({ name }) => name)));
   // Windows stat modes cannot represent the POSIX execute bits; Unix checks
   // still verify them, and every host checks that the hook paths exist.
   const checkExecutable = process.platform !== "win32";

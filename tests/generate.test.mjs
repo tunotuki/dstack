@@ -20,8 +20,10 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  agentSkills,
   apply,
   applyRegions,
+  coverageMatrix,
   assertChangesHeading,
   changes,
   loadLeadLines,
@@ -32,6 +34,7 @@ import {
   problems,
   stampLeadLine,
   fenceUnder,
+  juniorPathGates,
   loadModels,
   parseFrontmatter,
   publicSkills,
@@ -297,6 +300,108 @@ describe("slashCommands", () => {
     const rows = slashCommands(text, publicSkills(join(repoRoot, "plugins/dstack/skills")));
     expect(rows[0].name).toBe("de-mode");
   });
+});
+
+describe("juniorPathGates", () => {
+  const matrix = (rows, noise = ["sharpen"]) =>
+    [
+      "# M",
+      "",
+      "## Concern matrix",
+      "",
+      "| id | concern |",
+      "| --- | --- |",
+      ...rows.map((id) => `| ${id} | concern ${id} |`),
+      "",
+      "## Coverage summary",
+      "",
+      "| skill | class | why |",
+      "| --- | --- | --- |",
+      "| `cost-check` | DE-core | x |",
+      ...noise.map((name) => `| \`${name}\` | Noise | x |`),
+      "",
+    ].join("\n");
+  const check = (id, text = "Run the **cost-check** skill. Evidence: its output.") => `   - **${id}.** ${text}`;
+  const playbook = (...blocks) => ["### Junior path", "", ...blocks.flat(), ""].join("\n");
+  const skills = ["cost-check", "sharpen"];
+  const live = () => [
+    readFileSync(join(repoRoot, "plugins/dstack/skills/de-mode/playbooks/junior-path.md"), "utf8"),
+    readFileSync(join(repoRoot, "docs/coverage-matrix.md"), "utf8"),
+  ];
+
+  test("reads gates and their rows in order", () => {
+    const text = playbook(["1. **Req gate.** Rows R1, R2.", check("R1"), check("R2")], ["2. **Ops gate.** Rows O1. Pass it later.", check("O1")]);
+    expect(juniorPathGates(text, matrix(["R1", "R2", "O1"]), skills)).toEqual([
+      { gate: "Req gate", rows: ["R1", "R2"] },
+      { gate: "Ops gate", rows: ["O1"] },
+    ]);
+  });
+
+  test("names a row in no gate, a repeated row, and a row the matrix lacks", () => {
+    const text = playbook(["1. **Req gate.** Rows R1, R1, X9.", check("R1"), check("R1"), check("X9")]);
+    const run = () => juniorPathGates(text, matrix(["R1", "R2"]), skills);
+    expect(run).toThrow("row R1 is already gated at plugins/dstack/skills/de-mode/playbooks/junior-path.md:4");
+    expect(run).toThrow("row X9 is not in docs/coverage-matrix.md");
+    expect(run).toThrow("matrix rows in no gate: R2");
+  });
+
+  test("names a gate whose Rows line disagrees with its checks", () => {
+    const text = playbook(["1. **Req gate.** Rows R1, R2.", check("R1")], ["2. **Ops gate.** Rows O1.", check("R2"), check("O1")]);
+    const run = () => juniorPathGates(text, matrix(["R1", "R2", "O1"]), skills);
+    expect(run).toThrow("Req gate declares rows R1, R2 but checks R1");
+    expect(run).toThrow("Ops gate declares rows O1 but checks R2, O1");
+  });
+
+  test("names a check without evidence, without a skill, or naming a missing skill", () => {
+    const text = playbook([
+      "1. **Req gate.** Rows R1, R2, R3.",
+      check("R1", "Run the **cost-check** skill."),
+      check("R2", "Do it. Evidence: output."),
+      check("R3", "Run **cost-check** and **gone-skill**. Evidence: output."),
+    ]);
+    const run = () => juniorPathGates(text, matrix(["R1", "R2", "R3"]), skills);
+    expect(run).toThrow('check R1 has no "Evidence:"');
+    expect(run).toThrow("check R2 names no skill in bold");
+    expect(run).toThrow("check R3 names **gone-skill**, which is not a skill");
+  });
+
+  test("names a Noise skill in bold, backticks, or slash form, but not the plain word", () => {
+    const gate = ["1. **Req gate.** Rows R1.", check("R1")];
+    const clean = playbook(gate, "Sharpen the spec, and reflect on it.");
+    expect(juniorPathGates(clean, matrix(["R1"], ["sharpen", "reflect"]), skills)).toHaveLength(1);
+    for (const form of ["**sharpen**", "`sharpen`", "`/sharpen`"]) {
+      expect(() => juniorPathGates(playbook(gate, `Use ${form}.`), matrix(["R1"]), skills)).toThrow(
+        "names a Noise skill the path hides: sharpen",
+      );
+    }
+  });
+
+  test("rejects a malformed gate line, a check before any gate, and a matrix without its sections", () => {
+    expect(() => juniorPathGates(playbook([check("R1"), "1. **Req gate.** rows R1", check("R1")]), matrix(["R1"]), skills)).toThrow(
+      /check R1 comes before the first gate[\s\S]*gate line is not/,
+    );
+    expect(() => juniorPathGates(playbook(), "# M\n\nno matrix\n", skills)).toThrow('"## Concern matrix" followed by "## Coverage summary" not found');
+  });
+
+  test("the live playbook gates every matrix row once and names no Noise skill", () => {
+    const [text, matrixText] = live();
+    const gates = juniorPathGates(text, matrixText, agentSkills(join(repoRoot, "plugins/dstack/skills")).map(({ name }) => name));
+    const { rows, noise } = coverageMatrix(matrixText);
+    expect(gates.flatMap((g) => g.rows).sort()).toEqual([...rows].sort());
+    expect(gates.map((g) => g.gate)).toEqual([
+      "Requirements gate",
+      "Modeling gate",
+      "Ingestion gate",
+      "Transformation gate",
+      "Testing gate",
+      "Deployment gate",
+      "Operations gate",
+      "Retention and retirement gate",
+    ]);
+    expect(rows).toHaveLength(53);
+    expect(noise).toHaveLength(15);
+  });
+
 });
 
 describe("parseFrontmatter", () => {
@@ -671,6 +776,14 @@ describe("plan, changes, apply", () => {
     expect(check.stderr).toContain(`FAIL: ${PLANNED} is a symlink; the generator never writes through one\n`);
     expect(check.stderr).toContain("FAIL: model names outside generator-owned regions");
     expect(readFileSync(outside, "utf8")).toBe("original");
+  });
+
+  test("problems reports a matrix row the playbook drops", () => {
+    const root = repoCopy();
+    const file = "plugins/dstack/skills/de-mode/playbooks/junior-path.md";
+    const text = readFileSync(join(root, file), "utf8");
+    writeFileSync(join(root, file), text.replace(/^ {3}- \*\*C4\.\*\* .*\n/m, "").replace("Rows G5, C4.", "Rows G5."));
+    expect(problems(root)).toEqual([expect.stringContaining("matrix rows in no gate: C4")]);
   });
 
   test("problems reports an agent whose frontmatter strict YAML cannot read", () => {
