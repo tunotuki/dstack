@@ -1,0 +1,91 @@
+models:
+  - name: stg_customers
+    config:
+      meta: {audience: restricted}
+    columns:
+      - name: customer_id
+        config:
+          meta: {classification: personal}
+      - name: email
+        config:
+          meta: {classification: personal}
+      - name: full_name
+        config:
+          meta: {classification: personal}
+      - name: country
+        config:
+          meta: {classification: internal}
+      - name: birth_date
+        config:
+          meta: {classification: personal}
+      - name: _loaded_at
+        config:
+          meta: {classification: internal}
+  - name: stg_orders
+    config:
+      meta: {audience: restricted}
+    columns:
+      - name: order_id
+        config:
+          meta: {classification: internal}
+      - name: customer_id
+        config:
+          meta: {classification: personal}
+      - name: amount
+        config:
+          meta: {classification: internal}
+      - name: order_date
+        config:
+          meta: {classification: internal}
+      - name: _loaded_at
+        config:
+          meta: {classification: internal}
+  - name: fct_orders
+    config:
+      meta: {audience: analysts}
+    columns:
+      - name: order_id
+        config:
+          meta: {classification: internal}
+      - name: customer_id
+        config:
+          meta: {classification: personal}
+      - name: amount
+        config:
+          meta: {classification: internal}
+      - name: order_date
+        config:
+          meta: {classification: internal}
+      - name: _loaded_at
+        config:
+          meta: {classification: internal}
+  - name: dim_customers
+    config:
+      meta: {audience: analysts}
+    columns:
+      - name: customer_id
+        config:
+          meta: {classification: personal}
+      - name: email_token
+        config:
+          # A keyed hash is pseudonymous, not anonymous: still personal.
+          meta: {classification: personal}
+      - name: country
+        config:
+          meta: {classification: internal}
+  - name: country_daily_sales
+    config:
+      meta: {audience: broad}
+    columns:
+      - name: country
+        config:
+          meta: {classification: internal}
+      - name: order_date
+        config:
+          meta: {classification: internal}
+      - name: orders
+        config:
+          meta: {classification: internal}
+      - name: revenue
+        config:
+          meta: {classification: internal}

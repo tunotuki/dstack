@@ -2,7 +2,7 @@
 
 This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
 
-- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). The gap ranking and the proposed cards below are kept as written at the snapshot.
+- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). Rows R3 and G1 to G5, the summary, and the classification were updated for `data-protection` (0.9.0, [#29](https://github.com/tunotuki/dstack/issues/29)). The gap ranking and the proposed cards below are kept as written at the snapshot.
 - **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
 - **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
 - **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
@@ -46,7 +46,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Decision, consumer, and delivery stated before design | Chg | DAMA | `requirements-grill/SKILL.md:18-19`, spec block `:32-47`; routed by `de-mode/SKILL.md:28` | Full | None found. The 11 branches and the spec block give one form to fill. |
 | R2 | Freshness target and how late data lands | Rel | SRE, DBT-FRESH | `pipeline-ops/SKILL.md` "Write the freshness promise" (SLO form: measured on the load column, threshold, miss, objective, who is told); `requirements-grill/SKILL.md:23`; `principle-state-the-freshness/SKILL.md:9-15` | Full | The form is filled once per promise in the runbook (`pipeline-ops/references/example/ops-shop/RUNBOOK.md`). Whether the objective is met over 30 days is not computed by any check. |
-| R3 | Sensitive data identified at intake | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` | Partial | The branch asks the question. Nothing says how to classify a field, or what handling each class requires. |
+| R3 | Sensitive data identified at intake | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` (the question); `data-protection/SKILL.md` "Classify every field" (four classes, the handling of each, `meta.classification` and `meta.audience` in the dbt YAML, `data-protection/references/check_classification.py`) | Full | The check compares the YAML with the built columns and fails closed (measured: a column added in SQL only is `UNCLASSIFIED`, a declared model that was not built is `NOT_IN_CATALOG`, a missing or misspelled audience is reported). Whether an aggregate's groups are small enough to single out a person is not checked. |
 | R4 | Metric definition, one place | Qual | DBT-SL, DAMA | `principle-define-once/SKILL.md:9-15`; `definition-grill/SKILL.md:21-36`; `data-modeling-docs/METRICS-FORMAT.md:29-40`; `de-mode/SKILL.md:27` | Full | Where the one implementation lives (a mart model or a semantic layer) is not discussed. |
 | R5 | Business glossary | Qual | DAMA | `data-modeling-docs/SKILL.md:12-18`, `GLOSSARY-FORMAT.md` | Full | None found. |
 | R6 | Cost budget agreed before build | Cost | BQ-COST | `requirements-grill/SKILL.md:28`; `cost-check/SKILL.md:15` | Full | None found. |
@@ -120,11 +120,11 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 | PII classification and handling | Sec | DAMA, BQ-SEC | `requirements-grill/SKILL.md:26` | Partial | Same as R3. Nothing says mask, tokenize, aggregate, or drop. |
-| G2 | Least-privilege access to datasets | Sec | IAM, DBT-DOC | `de-mode/SKILL.md:102` (IAM changes pause); `incident-triage/SKILL.md:59` (do not grant access yourself) | Partial | Says what not to do. No design: which role a pipeline service account gets, at which scope, and how dbt `grants` express it. |
-| G3 | Row-level and column-level security, masking | Sec | BQ-SEC | Side effects only: `cost-check/references/bigquery.md:20`; `quality-watch/references/bigquery.md:38`; `incident-triage/SKILL.md:20` | Partial | How the policies change bytes and visible rows is covered. How to design them is not. |
-| G4 | Audit logging (who read or changed what) | Sec | BQ-SEC | `lineage-impact/SKILL.md:36` uses `INFORMATION_SCHEMA.JOBS` to find readers | Partial | Used for lineage, never as an audit requirement or retention decision. |
-| G5 | Retention and deletion (expiration, erasure requests) | Sec | BQ-COST, BQ-REL, DAMA | `data-modeling-docs/DECISION-FORMAT.md:38` (retention as a decision); `quality-watch/references/bigquery.md:10-13` (scratch expiration only) | Partial | No step enforces retention, and nothing covers deleting one person's rows across layers and snapshots. |
+| G1 | PII classification and handling | Sec | DAMA, BQ-SEC | `data-protection/SKILL.md` "Classify every field" (drop, aggregate, keyed hash, restrict per class), "Restrict and mask columns" (keyed hash measured against a candidate list) | Full | Tokenization through a vault service is not covered; the keyed hash is the one form given. |
+| G2 | Least-privilege access to datasets | Sec | IAM, DBT-DOC | `data-protection/SKILL.md` "Least privilege" (role and scope per principal, dbt `grants`); `data-protection/references/bigquery.md` (grants, revokes, and the session-user gap ran on BigQuery); `de-mode/SKILL.md:102` (IAM changes pause) | Full | Writing the roles as infrastructure code is left to A4. A reader with access to an authorized view's dataset only was not tried (one principal could query). Applying `grants` needs `bigquery.tables.setIamPolicy`, which Data Editor lacks; written from the IAM role reference, not run (the sandbox account owned its datasets). |
+| G3 | Row-level and column-level security, masking | Sec | BQ-SEC | `data-protection/SKILL.md` "Restrict rows", "Restrict and mask columns"; `data-protection/references/bigquery.md` (row access policies, the `TRUE` filter for DML, what replaces a table's policies, dbt post-hooks, the authorized view, all ran on BigQuery) | Full | Policy tags and dynamic data masking are written from the documentation; the sandbox account cannot create taxonomies or data policies. The policy-less window between a `table` model's replace and its post-hook, and the policies `--full-refresh` drops, are read from dbt-bigquery's source, not run. |
+| G4 | Audit logging (who read or changed what) | Sec | BQ-SEC | `data-protection/SKILL.md` "Audit" (questions, owner, log retention in the runbook); `data-protection/references/table-access-log.sql` (ran on BigQuery); `lineage-impact/SKILL.md:36` | Full | `table-access-log.sql` covers jobs run in one project and region; readers in other projects, Storage Read API and `tabledata.list` reads are missing, and the skill says so. `JOBS_BY_ORGANIZATION`, Cloud Audit Logs and log sinks are written from the documentation; the sandbox has no organization and its account cannot read logs. |
+| G5 | Retention and deletion (expiration, erasure requests) | Sec | BQ-COST, BQ-REL, DAMA | `data-protection/SKILL.md` "Retention", "Erase one person" (inventory, source owner, delete by key in incremental models and snapshots, `references/erasure-proof.sql`, time travel and snapshots); `data-modeling-docs/DECISION-FORMAT.md:38`; `pipeline-ops/references/bigquery.md` (expiration) | Full | Measured on dbt-duckdb (incremental models and snapshots keep the rows, delete by key removes them, a re-sending source brings them back) and on BigQuery (time travel and a table snapshot keep a deleted row). Fail-safe is from the documentation. |
 | G6 | Lineage | Chg | LIN, DBT-DOC | `lineage-impact/SKILL.md:26-56`; `lineage-impact/references/dbt.md:32-49` (exposures) | Full | Full for change impact. A platform lineage catalog is out of scope. |
 | G7 | Documentation of models and columns | Chg | DBT-DOC, DAMA | `data-modeling-docs/SKILL.md:12-16` (glossary, metrics, decisions); `technical-writing` for prose | Partial | No standard for model and column descriptions, so `dbt docs` stays empty. |
 | G8 | Ownership and stewardship | Sec | DAMA | `pipeline-ops/SKILL.md` "Name the owner" (dbt `meta.owner` or `group`, `watch.yml`, runbook); `data-modeling-docs/METRICS-FORMAT.md:39` (metric owner); `requirements-grill/SKILL.md:25` (source owner) | Full | Stewardship beyond an owner address (data domains, a steward role) is not covered. |
@@ -142,18 +142,18 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | stage | Full | Partial | None |
 | --- | --- | --- | --- |
-| Requirements (R1-R6) | 5 | 1 | 0 |
+| Requirements (R1-R6) | 6 | 0 | 0 |
 | Modeling (M1-M6) | 2 | 2 | 2 |
 | Ingestion (I1-I6) | 5 | 1 | 0 |
 | Transformation (T1-T4) | 4 | 0 | 0 |
 | Testing (Q1-Q6) | 6 | 0 | 0 |
 | Deployment (D1-D5) | 0 | 2 | 3 |
 | Operations (O1-O8) | 6 | 1 | 1 |
-| Security and governance (G1-G8) | 2 | 6 | 0 |
+| Security and governance (G1-G8) | 7 | 1 | 0 |
 | Change and retirement (C1-C4) | 2 | 2 | 0 |
-| **Total (53)** | **32** | **15** | **6** |
+| **Total (53)** | **38** | **9** | **6** |
 
-dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards. It is weak where the work leaves the repository in other ways: environments and deployment, and access control.
+dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards, and since 0.9.0 access and data protection: classification, least privilege, row and column restrictions, audit, retention, and erasure. It is weak where the work leaves the repository in other ways: environments and deployment.
 
 ## Skill classification
 
@@ -169,6 +169,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `definition-grill` | DE-core | Settles a metric or term with rows, writes METRICS.md. |
 | `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
+| `data-protection` | DE-core | Field classification and its check, least privilege with dbt grants, row access policies, column restriction and keyed hashing, access log, retention, erasure (added in 0.9.0). |
 | `ingest-patterns` | DE-core | Incremental strategy and filter, de-duplication, late rows, CDC, schema drift, bounded backfill (added in 0.7.0). |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
 | `pipeline-ops` | DE-core | Owner, freshness SLO, production watch with severities, runbook, retries and timeouts, scheduled cost guards (added in 0.8.0). |
@@ -251,7 +252,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 31, General 43, Noise 15, all 89 (the directory count on `1f0f9a6`, plus `ingest-patterns` and `pipeline-ops`).
+Totals: DE-core 32, General 43, Noise 15, all 90 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, and `data-protection`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step.
 

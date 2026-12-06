@@ -1,0 +1,28 @@
+snapshots:
+  - name: snap_customers
+    relation: ref('stg_customers')
+    config:
+      schema: snapshots
+      unique_key: customer_id
+      strategy: check
+      check_cols: [email, country]
+      meta: {audience: restricted}
+    columns:
+      - name: customer_id
+        config:
+          meta: {classification: personal}
+      - name: email
+        config:
+          meta: {classification: personal}
+      - name: full_name
+        config:
+          meta: {classification: personal}
+      - name: country
+        config:
+          meta: {classification: internal}
+      - name: birth_date
+        config:
+          meta: {classification: personal}
+      - name: _loaded_at
+        config:
+          meta: {classification: internal}
