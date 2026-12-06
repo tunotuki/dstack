@@ -1,0 +1,37 @@
+# profiles.yml for a dbt project on BigQuery with the three targets of data-delivery. Commit it at the repository
+# root; it holds no secret. Every target authenticates with `method: oauth`, which uses Application Default
+# Credentials: a developer's `gcloud auth application-default login`, and in CI and deploy the short-lived
+# credential the google-github-actions/auth step writes from Workload Identity Federation. What each target may
+# write is decided by that principal's roles, not by this file.
+#
+# Replace my_project and the project ids. Not run as written: dstack's BigQuery runs used one sandbox project.
+my_project:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: my-company-data-dev
+      dataset: "dbt_{{ env_var('DBT_DEV_USER') }}"   # one dataset per developer
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 600
+      maximum_bytes_billed: 10000000000              # 10 GB per query; see cost-check
+    ci:
+      type: bigquery
+      method: oauth
+      project: my-company-data-ci                     # or CI datasets in the dev project
+      dataset: "{{ env_var('DBT_CI_SCHEMA') }}"       # ci_pr_<number>, set by dbt-ci.yml
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 600
+      maximum_bytes_billed: 50000000000
+    prod:
+      type: bigquery
+      method: oauth
+      project: my-company-data-prod
+      dataset: analytics
+      location: US
+      threads: 8
+      job_execution_timeout_seconds: 3600
+      job_retries: 1

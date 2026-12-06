@@ -1,0 +1,67 @@
+# dbt deploy after merge, from dstack's data-delivery skill. Copy to .github/workflows/dbt-deploy.yml.
+#
+# On every push to main it builds, in production, the models the merge changed and everything downstream of them,
+# compared with the manifest of the last successful deploy, and publishes the new manifest only when the build
+# succeeded, so a failed deploy is selected again by the next one. Without a published manifest (the first deploy,
+# or a manifest that cannot be read) it builds the whole project.
+#
+# Before use: set the repository variables DBT_STATE_BUCKET, GCP_WIF_PROVIDER, and DBT_DEPLOY_SERVICE_ACCOUNT;
+# protect the `production` environment with required reviewers if a person must approve each deploy. The
+# scheduled production run (pipeline-ops) keeps running the whole project; this workflow only applies a merge.
+name: dbt deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: dbt-deploy
+  cancel-in-progress: false # never cancel a production build halfway
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: production
+    env:
+      DBT_PROFILES_DIR: .
+      DBT_STATE_URI: gs://${{ vars.DBT_STATE_BUCKET }}/prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - id: install
+        name: Install dbt
+        run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.DBT_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Fetch the last deployed manifest
+        run: |
+          mkdir -p prod-state
+          if ! gcloud storage cp "$DBT_STATE_URI/manifest.json" prod-state/manifest.json; then
+            rm -f prod-state/manifest.json
+            echo "::warning::no deployed manifest; this deploy builds the whole project"
+          fi
+
+      - name: Build in production
+        run: |
+          if [ -f prod-state/manifest.json ]; then
+            dbt build --target prod --select state:modified+ --state prod-state
+          else
+            dbt build --target prod
+          fi
+
+      - name: Publish the deployed manifest
+        run: gcloud storage cp target/manifest.json "$DBT_STATE_URI/manifest.json"
