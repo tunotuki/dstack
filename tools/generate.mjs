@@ -337,9 +337,13 @@ export function juniorPathGates(playbook, matrix, skillNames) {
   }
   const ungated = rows.filter((id) => !seen.has(id));
   if (ungated.length) faults.push(`${JUNIOR_PATH}: matrix rows in no gate: ${ungated.join(", ")}`);
-  // A skill is named as **name**, `name`, or `/name`; plain English words such
-  // as "reflect" or "sharpen" are not references.
-  const hidden = noise.filter((name) => [`**${name}**`, `\`${name}\``, `\`/${name}\``].some((form) => playbook.includes(form)));
+  // A skill is named as **name**, `name`, `/name`, dstack:name (also as
+  // /dstack:name), [name], or a link path through its directory (/name/);
+  // plain English words such as "reflect" or "sharpen" are not references.
+  const names = (name) =>
+    [`**${name}**`, `\`${name}\``, `\`/${name}\``, `[${name}]`, `/${name}/`].some((form) => playbook.includes(form)) ||
+    new RegExp(`dstack:${name}(?![a-z0-9-])`).test(playbook);
+  const hidden = noise.filter(names);
   if (hidden.length) faults.push(`${JUNIOR_PATH}: names a Noise skill the path hides: ${hidden.join(", ")}`);
   if (faults.length) throw new Error(`junior path gates do not match the coverage matrix:\n  ${faults.join("\n  ")}`);
   return gates.map(({ gate, rows: checked }) => ({ gate, rows: checked }));

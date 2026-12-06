@@ -365,11 +365,11 @@ describe("juniorPathGates", () => {
     expect(run).toThrow("check R3 names **gone-skill**, which is not a skill");
   });
 
-  test("names a Noise skill in bold, backticks, or slash form, but not the plain word", () => {
+  test("names a Noise skill in bold, backticks, slash, plugin, or link form, but not the plain word", () => {
     const gate = ["1. **Req gate.** Rows R1.", check("R1")];
-    const clean = playbook(gate, "Sharpen the spec, and reflect on it.");
+    const clean = playbook(gate, "Sharpen the spec, and reflect on it with dstack:sharpener and [sharpening](../sharpening/SKILL.md).");
     expect(juniorPathGates(clean, matrix(["R1"], ["sharpen", "reflect"]), skills)).toHaveLength(1);
-    for (const form of ["**sharpen**", "`sharpen`", "`/sharpen`"]) {
+    for (const form of ["**sharpen**", "`sharpen`", "`/sharpen`", "dstack:sharpen", "/dstack:sharpen", "[sharpen](x)", "[it](../../sharpen/SKILL.md)"]) {
       expect(() => juniorPathGates(playbook(gate, `Use ${form}.`), matrix(["R1"]), skills)).toThrow(
         "names a Noise skill the path hides: sharpen",
       );
@@ -396,8 +396,12 @@ describe("juniorPathGates", () => {
       "Testing gate",
       "Deployment gate",
       "Operations gate",
-      "Retention and retirement gate",
+      "Retirement gate",
     ]);
+    // Retention (G5) is decided before the deploy, which closes its gate.
+    const deployment = gates.find((g) => g.gate === "Deployment gate").rows;
+    expect(deployment.at(-1)).toBe("D3");
+    expect(deployment).toContain("G5");
     expect(rows).toHaveLength(53);
     expect(noise).toHaveLength(15);
   });
@@ -782,8 +786,8 @@ describe("plan, changes, apply", () => {
     const root = repoCopy();
     const file = "plugins/dstack/skills/de-mode/playbooks/junior-path.md";
     const text = readFileSync(join(root, file), "utf8");
-    writeFileSync(join(root, file), text.replace(/^ {3}- \*\*C4\.\*\* .*\n/m, "").replace("Rows G5, C4.", "Rows G5."));
-    expect(problems(root)).toEqual([expect.stringContaining("matrix rows in no gate: C4")]);
+    writeFileSync(join(root, file), text.replace(/^ {3}- \*\*G6\.\*\* .*\n/m, "").replace(", G6, D3.", ", D3."));
+    expect(problems(root)).toEqual([expect.stringContaining("matrix rows in no gate: G6")]);
   });
 
   test("problems reports an agent whose frontmatter strict YAML cannot read", () => {

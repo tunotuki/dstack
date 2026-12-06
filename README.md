@@ -77,7 +77,7 @@ The scenarios also copy `quality-watch`'s example `verify-dbt-shop` skill into t
 
 ## Not verified
 
-These are open as of 0.11.0. Each skill marks the statements it was not able to run.
+These are open as of 0.12.0. Each skill marks the statements it was not able to run.
 
 - **BigQuery.** Nothing in the tests runs against BigQuery. The BigQuery statements ran once by hand in a personal sandbox project on synthetic data, the largest table 2 million rows (2026-12-05). Not run there: `lineage-impact`'s `JOBS_BY_ORGANIZATION` path (no organization permission), and the absence of another project's readers from a table owner's `INFORMATION_SCHEMA.JOBS` (one project only). Production-sized data, reservations (capacity pricing), and Dataform on BigQuery were not tried.
 - **ingest-patterns on BigQuery.** `ingest-patterns` (0.7.0) ran only on dbt-duckdb. Its BigQuery page (`insert_overwrite`, partition pruning of the incremental filter, the `MERGE` error on duplicate source rows, CDC ingestion, `on_schema_change` on nested columns) is written from the documentation, and the sandbox run above predates it.
@@ -85,6 +85,7 @@ These are open as of 0.11.0. Each skill marks the statements it was not able to 
 - **data-protection on BigQuery.** Row access policies, grants, an authorized view, the access log, the time-travel window, and an erasure against time travel and a table snapshot ran in a third sandbox run (2026-12-05). Policy tags, dynamic data masking, and reading Cloud Audit Logs did not, for lack of the permissions, and only one principal could run queries, so a reader limited to an authorized view's dataset was not tried.
 - **data-delivery outside the test project.** The CI and deploy workflow templates ran step by step in the dbt test image, not on GitHub Actions: checkout, Python setup, Workload Identity Federation, and Cloud Storage were skipped or stood in for. On BigQuery, recovery from a bad write and the CI build with `--defer` and its schema drop ran in a fourth sandbox run; a CI service account that can only read production was not tried (one principal), and `iac.tf` passed `terraform validate` but was never applied.
 - **modeling-conventions on BigQuery.** `require_partition_filter`, pruning by filter shape, partition counts, `persist_docs`, and a snapshot with `scd2-checks.sql` ran in a fifth sandbox run (2026-12-06) on a 20,000-row table. Clustering's block pruning (the table is too small to show it), `hard_deletes` and the check strategy on BigQuery, and `persist_docs` on views were not tried.
+- **Junior path.** The Junior path playbook (0.12.0) was checked by `tools/generate.mjs` against the coverage matrix and by reading each check against the skill it cites. No junior-role agent has followed it yet; that is card C1 in `docs/coverage-matrix.md`.
 - **Dataform.** `test-first-data`'s Dataform unit tests and assertions, and a `verify-<pipeline>` skill for a Dataform repository, are written from the Dataform documentation only.
 - **dbt.** Everything ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1. dbt v2, the default for new installations, was not tried.
 - **SQL on other engines.** The shipped SQL ran on SQLite (bun:sqlite) and DuckDB 2.0.1. `same-result.sql`, `layer-bisect.sql`, `check-keys.sql`, `compare-definitions.sql`, and the `quality-watch` check templates also ran on BigQuery in the sandbox run above.
