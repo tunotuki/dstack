@@ -1,6 +1,6 @@
 ---
 name: data-protection
-description: "Protect the data a pipeline holds: classify every field (public, internal, personal, sensitive) and give each class its handling, give each service account and reader the smallest role at the smallest scope with dbt grants, restrict rows with row access policies and columns with an authorized view, a keyed hash, policy tags, or masking, answer who read or changed a table, set retention, and erase one person from every layer, snapshot, and time-travel window. Use when a source has personal or sensitive fields, before granting a reader or a service account access, when a table needs row- or column-level restrictions, when someone asks who read a table, for an erasure or deletion request, or for /data-protection."
+description: "Protect the data a pipeline holds: classify every field (public, internal, personal, sensitive) and give each class its handling, give each service account and reader the smallest role at the smallest scope with dbt grants, restrict rows with row access policies and columns with an authorized view, a keyed hash, policy tags, or masking, answer who read or changed a table, set retention, erase one person from every layer, snapshot, and time-travel window, design a table so one person can be erased with one delete (split table, crypto-shredding, or overwrite), and choose between anonymizing and pseudonymizing a field by use and key handling. Use when a source has personal or sensitive fields, before granting a reader or a service account access, when a table needs row- or column-level restrictions, when someone asks who read a table, for an erasure or deletion request, when a table that holds people is being designed, when data leaves for analysts, another team, or a test environment, or for /data-protection."
 ---
 
 # Data protection
@@ -8,6 +8,8 @@ description: "Protect the data a pipeline holds: classify every field (public, i
 A leak is the largest incident a pipeline can cause, and it is a legal one as well as a technical one. This skill decides what each field is, who may read it, in which form, for how long, and how to remove one person when asked. **requirements-grill** asks at intake whether a source holds sensitive data; this skill answers what to do about it.
 
 Behavior marked *measured* ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1 in `tests/dbt/protect_scenarios.py`, on the synthetic project in `tests/fixtures/protect-shop/`, and the quoted output is what that run printed. BigQuery behavior is in [references/bigquery.md](references/bigquery.md), each statement marked with whether it ran on BigQuery.
+
+This skill gives technical steps. What must be erased, by when, and whether a technique counts as anonymous in law are decisions for whoever owns that question for the user; nothing here establishes compliance with a statute.
 
 Granting a role, creating or dropping a policy on a production table, changing a dataset's options, and deleting rows in production are production changes. Write them down for the user to apply. de-mode's Autonomy section pauses production writes and IAM changes; an erasure is both.
 
@@ -127,14 +129,89 @@ Deleted rows outlive the delete. BigQuery keeps them readable through time trave
 
 ## 7. Erase one person
 
-1. **Inventory every table that holds the person's key**: the sources, every model downstream (`dbt ls --select source:<source>+`, and **lineage-impact** for readers outside dbt), every snapshot, and copies outside dbt: exports, extracts, scratch datasets, table snapshots and clones.
+1. **Resolve the person to every key the systems use** (customer id, email, device id, a surrogate key), with each source's owner, and **inventory every table that holds any of them**: the sources, every model downstream (`dbt ls --select source:<source>+`, and **lineage-impact** for readers outside dbt), every snapshot, and copies outside dbt: exports, extracts, scratch datasets, table snapshots and clones.
 2. **Tell the source's owner.** *Measured*: after the person was erased, the next delivery brought one of the person's orders back into `raw.orders` and the incremental model. Until the source stops sending the key, every load undoes the erasure.
 3. **Delete from the sources, then by key from every persisted model.** Table models and views drop the rows on the next build, but incremental models and snapshots keep them. *Measured*: after the source rows were deleted and the project rebuilt, the incremental `fct_orders` still held 2 of the person's orders and the snapshot both versions of the customer; deleting by key removed those 2 orders from `fct_orders` and both versions from the snapshot. On a copy of the same warehouse, `--full-refresh` cleared the incremental model and left both snapshot rows. Delete from snapshots by key; `--full-refresh` never rebuilds them. Prefer the delete by key on incremental models too: on BigQuery a full refresh also drops the model's row access policies (section 3).
 4. **Prove it** with [`references/erasure-proof.sql`](references/erasure-proof.sql): one row per table, `ok` 1 when nothing remains. Run it again after the next scheduled run. On a table with row access policies, run it as a principal that sees every row, or the proof is false: a principal outside the policies reads 0 rows with no error (section 3), so `ok` is 1 while the person's rows are still there. Before the proof, list each table's policies (`bq ls --row_access_policies <dataset>.<table>` shows filters and grantees; `<dataset>.INFORMATION_SCHEMA.ROW_ACCESS_POLICIES` shows filters only) and check that one with `filter_predicate` `TRUE` names the principal running the proof, or a group it belongs to; a table with no policy needs nothing. On BigQuery the proof ran after a `DELETE` and showed the table clear; it was not run on a table with row access policies. *Measured*: after deleting by key from `fct_orders` and the snapshot, every table returned `ok` 1, and stayed so after the next load and build.
 5. **Count time travel and copies.** The deleted rows stay readable through time travel and in any table snapshot taken before the delete (measured on BigQuery). The erasure is complete when the window and fail-safe have passed: the delete time plus `max_time_travel_hours` plus 7 days. Delete the table snapshots and clones that hold the person, or record when they expire.
-6. **Log the request** with its id, the date, the tables, and the proof's result. Keep the person's data out of the log.
+6. **Decide what you cannot edit: backups, exports, downstream.** A backup or an export file cannot be changed in place, so write down, for each, one of three outcomes: delete it, keep it until it expires and record that date (it must not outlive the retention decision of section 6), or keep the person's data in it only as ciphertext whose key you can delete (section 8, option B). For a backup you keep, record the request in an erasure log (step 7) and make the restore procedure replay that log before anything reads the restored data; a restore without the replay brings the person back. For readers outside the warehouse (a BI extract, a feature store, a cache, another team's copy), name each owner from **lineage-impact** and send the key to erase, then record their confirmation or their expiry date.
+7. **Log the request** with its id, the date, the tables, the proof's result, and what step 6 decided for each copy. Keep the person's data out of the log, and keep the key to erase in a place the restore procedure can read (it needs the key to replay the erasure, so the key stays personal data until the last backup holding the person has expired).
 
-## 8. Hand over
+## 8. Design a table so one person is one delete
+
+Erasing a person from many persisted layers (section 7) is slow and easy to get wrong. When a table that holds people is being designed, or a source is being added, choose where the personal value lives so that an erasure touches one place. Pick one of three options per personal column, in this order:
+
+**A. Split the personal columns into their own table (vertical split).** The personal table holds a surrogate `person_key` (a random or sequential number with no meaning, not derived from the email), the natural keys, and the personal columns. Every fact, event, and mart table holds only `person_key`, never the email, name, or any free text a person typed. Put the personal table in a dataset only the pipeline and the named readers can read (sections 1 and 3). Erasing the person is a `delete` from the personal table, and the other tables keep their rows. *Measured on BigQuery*: after that delete the person's row was gone, and a join from the fact table to the personal table read `NULL` for the email while the fact rows, with their `person_key`, stayed.
+
+Limits:
+- The kept rows still carry a `person_key`. The person is gone only if no other column combination singles one out (a rare product, an exact timestamp, a small town). Check the facts the way section 9 checks a release, and drop or coarsen those columns when the combination is unique.
+- A model must not copy the personal columns back (`select *` from a join into a mart, a snapshot of the joined table). `check_classification.py` reports it as `EXPOSED` when the mart's audience cannot hold a personal column; write the personal table's audience as `restricted`.
+- Use it by default for new sources. Its cost is a join for the readers who need the value.
+
+**B. Encrypt each person's value under that person's own key, and delete the key (crypto-shredding).** Use it when the value must be copied to places you cannot edit one row of (exports, long-lived backups, another team's table). Keep one keyset per person in a keys table, encrypt the column with it, and bind the ciphertext to the person with the additional data. BigQuery's AEAD functions are made for this ([AEAD encryption concepts](https://cloud.google.com/bigquery/docs/aead-encryption-concepts)):
+
+```sql
+-- one keyset per person
+create table keys.person_keys as
+select person_key, keys.new_keyset('AEAD_AES_GCM_256') as keyset from <the people>;
+
+-- encrypt
+select p.person_key, aead.encrypt(k.keyset, p.email, cast(p.person_key as string)) as email_enc
+from <the people> as p join keys.person_keys as k using (person_key);
+
+-- read: decrypt with the person's keyset
+select e.person_key,
+       aead.decrypt_string((select k.keyset from keys.person_keys as k where k.person_key = e.person_key),
+                           e.email_enc, cast(e.person_key as string)) as email
+from <the encrypted table> as e;
+
+-- erase
+delete from keys.person_keys where person_key = 2;
+```
+
+*Measured on BigQuery* with four people: every value decrypted before the delete; after deleting person 2's keyset row the ciphertext stayed in its table, person 2's value read `NULL`, and the other three still decrypted. Also measured, and the reason this option is not instant: reading the keyset table `FOR SYSTEM_TIME AS OF` a time before the delete returned the deleted keyset, and the ciphertext decrypted again. So the erasure holds only after the keys table's time-travel window, its fail-safe, and every snapshot or backup of it have passed (section 7, step 5). Put the keys table in its own dataset with `max_time_travel_hours = 48` set at creation, take no table snapshots of it, and give its reader role to the pipeline's service account only: anyone who can read both tables can decrypt every person. Keys are the part to protect (section 9, key handling). Wrapping the keysets with a Cloud KMS key (`KEYS.NEW_WRAPPED_KEYSET` and `KEYS.KEYSET_CHAIN`) keeps raw keys out of the table and lets the KMS key's permissions gate decryption; that is from the documentation, not run, because the sandbox account has no Cloud KMS permissions. Encrypting a whole table with a customer-managed key (CMEK) does not help here: it is one key for the table, not one per person.
+
+**C. Overwrite in place (`update ... set email = null`).** Use it only when A and B are not available: an existing wide table you cannot split now, or an event row where you must keep the other columns. All of these must hold:
+- the inventory (section 7, step 1) lists every table that holds the value, and the overwrite runs on each of them, because there is no second copy that the first change would reach;
+- no other column of the row singles the person out once the value is nulled, and no reader needs the value for a join (a null does not join);
+- the principal that overwrites sees every row of the table. With row access policies it needs a `TRUE` filter or the statement fails (section 3);
+- the table is not replaced by the pipeline later from a source that still holds the value, or the next build brings it back (section 7, step 2);
+- you accept the time-travel window and fail-safe (section 7, step 5). *Measured on BigQuery*: after `update ... set email = null` the table held no value for the person, and `FOR SYSTEM_TIME AS OF` a time before the update still returned the old email. An overwrite hides the value for new readers; it does not remove it until the window has passed.
+
+Delete the whole row instead of overwriting when no other column of it is worth keeping.
+
+## 9. Anonymous or pseudonymous
+
+Decide per field and per use. The test is what someone who holds the output, and nothing else the pipeline keeps, can do with it.
+
+| form | what it is | who can reverse or link it | joins across tables | still personal data | the use it fits |
+| --- | --- | --- | --- | --- | --- |
+| dropped or generalized | the column is removed, or replaced by a coarser value (age band, region, month) | no one, once the original rows are gone; the groups may still be small | no | no, if no group is small and no other column identifies the person | data for a broad audience, and anything shared outside |
+| keyed hash, `sha256(key \|\| value)` (section 4) | a fixed-length token that only the key holder can recompute | anyone who has the key and a candidate list; nobody without the key | yes, under one key | yes | analysts who count or join on a person without seeing who |
+| deterministic encryption (`DETERMINISTIC_ENCRYPT`) | the same input gives the same ciphertext under the same keyset and additional data | the keyset holder decrypts it; equal values and their frequency are visible to every reader | yes | yes | a join key that must be shown again to an authorized system |
+| random encryption (`AEAD.ENCRYPT`) | each call gives a different ciphertext | the keyset holder decrypts it | no | yes | storing a value you may need back, and crypto-shredding (section 8, option B) |
+| surrogate key with a lookup table | a meaningless number replaces the value; the table maps it back | whoever reads the lookup table; deleting its row cuts the link | yes | yes while the lookup row exists | vertical split (section 8, option A) |
+
+*Measured on BigQuery* (the rows above): `DETERMINISTIC_ENCRYPT` of the same input, keyset, and additional data gave the same ciphertext in two separate queries, 4 distinct inputs gave 4 distinct tokens, and `DETERMINISTIC_DECRYPT_STRING` returned the input; `AEAD.ENCRYPT` of one input gave a different ciphertext in each of two queries; a keyed `sha256` token was equal under the same key and different under another key. The unkeyed-hash measurement is in section 4.
+
+**Rules that decide**
+- **Reversible, or linkable by anyone with another table or key, means pseudonymous.** Treat it as personal data: section 1's handling, retention, and erasure apply to it. Call a field anonymous only when you can answer no to all three: can the pipeline's own keys or lookup tables reverse it, can the remaining columns together single a person out, can it be joined with a dataset the recipient already has. The honest answer to the third question depends on what the recipient holds, so for a release outside the team write down who the recipient is and what you assumed.
+- **Check group sizes before you call an aggregate or a generalized release anonymous.** [`references/group-size.sql`](references/group-size.sql) returns the smallest group and the number of rows in groups under a size you choose, for the columns a reader can see together. Which size is enough is a decision for the user and the recipient; the query only measures it. Ran on SQLite in the tests; not run on BigQuery.
+- **By use:**
+  - *Analysis inside the team:* keep the personal table restricted (section 8, option A), and give analysts a keyed hash or a surrogate key. Use a deterministic token only when a downstream system must decrypt it.
+  - *Shared with another team or outside the company:* release anonymized rows (dropped or generalized) or aggregates. If a join key is unavoidable, make a token with a key made for that recipient alone, so two recipients cannot join their copies with each other, and treat what they hold as personal data.
+  - *Test and development data:* do not copy production personal data into development. Generate synthetic rows first. If a copy is unavoidable, replace values with random tokens from a lookup table that stays in production, and never use the production hash key or keyset in a lower environment.
+- **Do not use encryption where you mean anonymization.** An encrypted column is reversible by design; the key holder can read it.
+- **Masking at read time** (section 4, policy tags and dynamic data masking) changes what a reader sees, not what is stored. It is an access control and does not make the stored column anonymous.
+
+**Key handling**
+- Keep keys apart from the data they protect, in a dataset or a secret store that different principals read, and never in SQL text (the job history keeps it, section 4). For keysets in a table, restrict it as section 8 option B says.
+- Make one key per purpose and per recipient. One key reused for analysts and for an external release lets anyone holding both tokens join them.
+- Plan rotation before you need it. *Measured*: tokens made under two keys do not join, so rotating a keyed-hash key cuts the link to every older token: re-token every copy in one change, or keep the old key read-only until the last reader has moved. For an AEAD keyset, `KEYS.ROTATE_KEYSET` adds a primary key and the old one still decrypts older ciphertext ([key rotation](https://cloud.google.com/bigquery/docs/aead-encryption-concepts#key_rotation)); re-encrypt the data if the old key must go.
+- Losing a key makes every value under it unreadable, and keeping its backups keeps those values readable. Write who may destroy a key, when, and where its backups expire; a key held in a backup counts in section 7, step 5.
+- Sensitive Data Protection can de-identify BigQuery data with redaction, masking, bucketing, date shifting, and crypto-based tokens, some reversible ([transformation reference](https://cloud.google.com/sensitive-data-protection/docs/transformations-reference)). Not run: it needs the DLP API, which the sandbox account lacks.
+
+## 10. Hand over
 
 The pipeline's data is protected when:
 
@@ -143,6 +220,8 @@ The pipeline's data is protected when:
 - [ ] each row or column restriction is applied and read back, and table models re-create their policies in a post-hook;
 - [ ] the audit questions, who answers them, and the log retention are written in the runbook;
 - [ ] each table has a retention decision and the expiration that enforces it;
-- [ ] the erasure inventory for each personal key is written, with the proof query filled in.
+- [ ] the erasure inventory for each personal key is written, with the proof query filled in, and each backup, export, and downstream copy has a decided outcome and an erasure log the restore replays;
+- [ ] each personal column is split out, encrypted per person, or listed as an overwrite with the reason the first two do not fit (section 8);
+- [ ] each field that leaves the pipeline is marked anonymous or pseudonymous by section 9's three questions, its smallest group size is measured, and its key has an owner, a purpose, and a rotation plan.
 
 A policy that was never read back is a draft.

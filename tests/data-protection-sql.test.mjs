@@ -50,3 +50,47 @@ describe("data-protection erasure-proof.sql", () => {
     ]);
   });
 });
+
+const groupSize = readFileSync(join(skills, "data-protection/references/group-size.sql"), "utf8");
+
+function sizes(rows, columns, minSize) {
+  const db = new Database(":memory:");
+  db.run("create table released (region text, age_band text, amount integer)");
+  for (const r of rows) db.run("insert into released values (?, ?, ?)", r);
+  const sql = groupSize
+    .replace("{{table}}", "released")
+    .replace("{{columns}}", columns)
+    .replaceAll("{{min_size}}", String(minSize));
+  expect(sql).not.toMatch(/\{\{\w+\}\}/);
+  return db.query(sql).get();
+}
+
+describe("data-protection group-size.sql", () => {
+  const rows = [
+    ["east", "20s", 1], ["east", "20s", 2], ["east", "20s", 3],
+    ["west", "30s", 4], ["west", "30s", 5],
+    ["west", "40s", 6],
+  ];
+
+  test("reports the smallest group and the rows in groups under the chosen size", () => {
+    expect(sizes(rows, "region, age_band", 3)).toEqual({
+      groups: 3, smallest_group: 1, small_groups: 2, rows_in_small_groups: 3,
+    });
+  });
+
+  test("fewer columns make larger groups", () => {
+    expect(sizes(rows, "region", 3)).toEqual({
+      groups: 2, smallest_group: 3, small_groups: 0, rows_in_small_groups: 0,
+    });
+  });
+
+  test("a NULL is a value, and an empty table reports no group", () => {
+    const withNull = [["east", null, 1], ["east", null, 2], ["east", "20s", 3]];
+    expect(sizes(withNull, "region, age_band", 2)).toEqual({
+      groups: 2, smallest_group: 1, small_groups: 1, rows_in_small_groups: 1,
+    });
+    expect(sizes([], "region", 2)).toEqual({
+      groups: 0, smallest_group: null, small_groups: null, rows_in_small_groups: null,
+    });
+  });
+});
