@@ -15,9 +15,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 concurrency:
   group: dbt-deploy
@@ -26,6 +24,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout
+      id-token: write # keyless auth to Google Cloud through Workload Identity Federation
     timeout-minutes: 120
     environment: production
     env:

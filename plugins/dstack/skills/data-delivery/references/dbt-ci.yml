@@ -14,9 +14,7 @@ name: dbt CI
 on:
   pull_request:
 
-permissions:
-  contents: read
-  id-token: write # keyless auth to Google Cloud through Workload Identity Federation
+permissions: {}
 
 concurrency:
   group: dbt-ci-${{ github.event.pull_request.number }}
@@ -25,6 +23,9 @@ concurrency:
 jobs:
   dbt-ci:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout
+      id-token: write # keyless auth to Google Cloud through Workload Identity Federation
     timeout-minutes: 60
     env:
       DBT_PROFILES_DIR: .
