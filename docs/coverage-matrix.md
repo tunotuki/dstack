@@ -2,7 +2,7 @@
 
 This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
 
-- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). Rows R3 and G1 to G5, the summary, and the classification were updated for `data-protection` (0.9.0, [#29](https://github.com/tunotuki/dstack/issues/29)). The gap ranking and the proposed cards below are kept as written at the snapshot.
+- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). Rows R3 and G1 to G5, the summary, and the classification were updated for `data-protection` (0.9.0, [#29](https://github.com/tunotuki/dstack/issues/29)). Rows D1 to D5, O7, C2, and C4, the summary, and the classification were updated for `data-delivery` (0.10.0, [#33](https://github.com/tunotuki/dstack/issues/33)). The gap ranking and the proposed cards below are kept as written at the snapshot.
 - **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
 - **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
 - **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
@@ -97,11 +97,11 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Environment separation (dev, stg, prod) | Rel | DBT-ENV, AF | `de-mode/SKILL.md:102` (unknown target is production); `quality-watch/SKILL.md:15,21`; `schema-diff/SKILL.md:12`; `test-first-data/SKILL.md:8` | Partial | Every skill assumes a development target exists. None says how to set one up: per-developer datasets, a staging environment, separate service accounts. |
-| D2 | CI for data changes (build modified models and children in a CI schema) | Chg | DBT-ENV | `schema-diff/SKILL.md:18-20`; `lineage-impact/SKILL.md:29` | Partial | The `state:modified+` command appears, but there is no CI workflow for a data project, and the generated `verify-<pipeline>` is not wired into CI. |
-| D3 | Deploy to production (order, after-merge run, rollback) | Rel | DBT-ENV, GCP-WAF | `de-mode/SKILL.md:102` pauses deploys; the Shipping playbook lands PRs (`de-mode/playbooks/shipping.md`), not data releases | None | After merge, nothing says what runs in production, in which order the expand and contract steps deploy, or how to roll back a bad build. |
-| D4 | Infrastructure as code (datasets, IAM, schedules) | Chg | IAC | `de-mode/SKILL.md:102` pauses `terraform apply` only | None | Datasets, grants, and scheduled queries get created by hand in the console. |
-| D5 | Secrets and credentials | Sec | IAM, AF | Only `de-mode/playbooks/bug-fix.md:7` (do not print configuration) | None | No rule against keys in profiles or DAG code, and no pointer to a secret store. |
+| D1 | Environment separation (dev, stg, prod) | Rel | DBT-ENV, AF | `data-delivery/SKILL.md` "Separate the environments" (dev, ci, and prod targets separated by credentials, one schema per developer and per pull request, the `generate_schema_name` check per target); `data-delivery/references/profiles.yml`; `de-mode/SKILL.md:102` (unknown target is production) | Full | Measured on dbt-duckdb, where a read-only attach stands in for the CI credential. A CI service account limited to reading production was not tried on BigQuery (one principal). A long-lived staging environment beyond per-PR CI schemas is not described. |
+| D2 | CI for data changes (build modified models and children in a CI schema) | Chg | DBT-ENV | `data-delivery/SKILL.md` "Check every pull request in CI"; `data-delivery/references/dbt-ci.yml` (`state:modified+` with `--defer`, `UnversionedBreakingChange` as an error, the verify skill, `drop_ci_schemas.sql`); `schema-diff/SKILL.md:18-20` | Full | The workflow's steps ran in the dbt test image, not on GitHub Actions (checkout, authentication, and Cloud Storage were skipped or stood in for). The `--defer` build and the schema drop also ran on BigQuery. CI cost on a large project is left to cost-check. |
+| D3 | Deploy to production (order, after-merge run, rollback) | Rel | DBT-ENV, GCP-WAF | `data-delivery/SKILL.md` "Deploy after the merge, and roll back", "Break a contract with model versions"; `data-delivery/references/dbt-deploy.yml` (publishes the manifest only after a successful build) | Full | A revert restores table models (measured); incremental models and snapshots need the data restored first (section 7). Blue-green deploys (build aside, then swap) are not covered. |
+| D4 | Infrastructure as code (datasets, IAM, schedules) | Chg | IAC | `data-delivery/SKILL.md` "Infrastructure as code"; `data-delivery/references/iac.tf` (datasets, CI and deploy service accounts, Workload Identity Federation, the state bucket); `de-mode/SKILL.md:102` pauses `terraform apply` | Partial | `iac.tf` passed `terraform validate` and was never applied. Schedulers, scheduled queries, and alert routes are named but not templated. |
+| D5 | Secrets and credentials | Sec | IAM, AF | `data-delivery/SKILL.md` "Keep secrets out of the repository" (no keys, `method: oauth` with Workload Identity Federation, `DBT_ENV_SECRET_` only in credential fields, measured) | Full | Loaders and DAG code outside dbt get the rule, not a worked Secret Manager example. |
 
 ### Operations
 
@@ -113,7 +113,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | O4 | Alerting and who responds | Rel | SRE | `pipeline-ops/SKILL.md` "Severity and routing" (owner, route, and runbook section on every alert line; exit codes 0-3) | Full | Delivery to a pager or chat is the scheduler's; grouping repeated pages is named, not built. |
 | O5 | Runbook per pipeline and per alert | Rel | SRE | `pipeline-ops/SKILL.md` "Write the runbook"; `pipeline-ops/references/runbook-format.md`; `pipeline-ops/references/example/ops-shop/RUNBOOK.md` | Full | None found. The example's first step ran against the stopped pipeline and named the last hour that loaded. |
 | O6 | Incident diagnosis | Rel | DAMA | `incident-triage/SKILL.md:12-62`; `de-mode/SKILL.md:31` | Full | None found. |
-| O7 | Recovery of deleted or corrupted data | Rel | BQ-REL | none | None | Time travel exists only for seven days by default (BQ-REL). Nothing tells a junior to look there first, or to snapshot before a risky write. |
+| O7 | Recovery of deleted or corrupted data | Rel | BQ-REL | `data-delivery/SKILL.md` "Recover from a bad write" (snapshot before a risky write, stop the writers, time travel, `bq cp` of a dropped table, the limits); `data-delivery/references/bigquery.md` (all three restores ran on BigQuery) | Full | Fail-safe recovery and undeleting a dataset are from the documentation. DuckDB has no equivalent, so the dbt tests do not cover it. |
 | O8 | Cost controls beyond one query (quotas, budgets, storage) | Cost | BQ-COST | `pipeline-ops/SKILL.md` "Cost guards on a schedule"; `pipeline-ops/references/bytes-billed-today.sql`; `pipeline-ops/references/bigquery.md`; `cost-check/SKILL.md:15` | Full | Custom quotas and budgets are written from the documentation; the sandbox's service account cannot set them. |
 
 ### Security and governance (cross-cutting)
@@ -134,9 +134,9 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
 | --- | --- | --- | --- | --- | --- | --- |
 | C1 | Schema change of a shared table | Chg | DBT-CON, BQ-ING | `principle-expand-then-contract/SKILL.md:9-13`; `schema-diff/SKILL.md:8-37`; `lineage-impact/SKILL.md:26-56`; `de-mode/SKILL.md:25` | Full | None found. |
-| C2 | Model versions and deprecation dates | Chg | DBT-CON | `schema-diff/SKILL.md:22` (versioned models raise an error) | Partial | dbt `versions` and `deprecation_date` are not explained as the way to run expand-then-contract in dbt. |
+| C2 | Model versions and deprecation dates | Chg | DBT-CON | `data-delivery/SKILL.md` "Break a contract with model versions" (six merges from versioning to dropping v1's table, each measured through the CI and deploy workflows); `schema-diff/SKILL.md:22` | Full | `latest_version_pointer` (dbt 1.12) is not discussed. |
 | C3 | Metric definition change another team reads | Chg | DBT-SL | `definition-grill/SKILL.md:53`; `de-mode/SKILL.md:102` | Full | None found. |
-| C4 | Retiring a table or pipeline | Retire | DAMA, DBT-CON | `principle-expand-then-contract/SKILL.md:9` (the contract step deletes the old) | Partial | No checklist: stop the schedule, confirm zero reads, revoke grants, remove from IaC, archive or expire the data, delete the docs entry. |
+| C4 | Retiring a table or pipeline | Retire | DAMA, DBT-CON | `data-delivery/SKILL.md` "Retire a table or pipeline" (checklist); `data-delivery/references/orphans.sql` (relations no node builds); `principle-expand-then-contract/SKILL.md:9` | Full | Measured on dbt-duckdb: dbt leaves the table, and an exposure blocks deleting the model it reads. `orphans.sql` did not run on BigQuery. |
 
 ## Coverage summary
 
@@ -147,13 +147,13 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | Ingestion (I1-I6) | 5 | 1 | 0 |
 | Transformation (T1-T4) | 4 | 0 | 0 |
 | Testing (Q1-Q6) | 6 | 0 | 0 |
-| Deployment (D1-D5) | 0 | 2 | 3 |
-| Operations (O1-O8) | 6 | 1 | 1 |
+| Deployment (D1-D5) | 4 | 1 | 0 |
+| Operations (O1-O8) | 7 | 1 | 0 |
 | Security and governance (G1-G8) | 7 | 1 | 0 |
-| Change and retirement (C1-C4) | 2 | 2 | 0 |
-| **Total (53)** | **38** | **9** | **6** |
+| Change and retirement (C1-C4) | 4 | 0 | 0 |
+| **Total (53)** | **45** | **6** | **2** |
 
-dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards, and since 0.9.0 access and data protection: classification, least privilege, row and column restrictions, audit, retention, and erasure. It is weak where the work leaves the repository in other ways: environments and deployment.
+dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards, since 0.9.0 access and data protection: classification, least privilege, row and column restrictions, audit, retention, and erasure, and since 0.10.0 delivery: environments, CI, deploy and rollback, model versions, recovery, and retirement. What remains weak is modeling conventions (layers, conformed dimensions, history, partitioning) and infrastructure code beyond a starting template.
 
 ## Skill classification
 
@@ -169,6 +169,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `definition-grill` | DE-core | Settles a metric or term with rows, writes METRICS.md. |
 | `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
+| `data-delivery` | DE-core | Environments and credentials, secrets, CI and deploy workflows, model versions and deprecation, IaC, recovery from a bad write, retirement (added in 0.10.0). |
 | `data-protection` | DE-core | Field classification and its check, least privilege with dbt grants, row access policies, column restriction and keyed hashing, access log, retention, erasure (added in 0.9.0). |
 | `ingest-patterns` | DE-core | Incremental strategy and filter, de-duplication, late rows, CDC, schema drift, bounded backfill (added in 0.7.0). |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
@@ -252,7 +253,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 32, General 43, Noise 15, all 90 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, and `data-protection`).
+Totals: DE-core 33, General 43, Noise 15, all 91 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, `data-protection`, and `data-delivery`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step.
 
