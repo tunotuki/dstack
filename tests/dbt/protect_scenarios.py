@@ -8,16 +8,20 @@ the snapshot, and asserts what the skill says:
   classification   the shipped project passes the check; a column added in SQL
                    without YAML is UNCLASSIFIED (the manifest alone does not
                    list it, the catalog does); a personal column in a broad
-                   model is EXPOSED; missing artifacts exit 2
+                   model and a sensitive one in an analysts' model are
+                   EXPOSED; a missing or misspelled audience is reported; a
+                   declared model that was not built is NOT_IN_CATALOG;
+                   missing artifacts and an empty catalog exit 2
   keyed hash       an unkeyed sha256 of an email is reversed by hashing a list
                    of candidate emails; the keyed token matches none of them,
                    and the key is not in the compiled SQL
   erasure          after the person's source rows are deleted, a rebuild
                    clears table models but the incremental model and the
-                   snapshot keep the rows; --full-refresh clears the
-                   incremental model and not the snapshot; deleting by key in
-                   each persisted table clears everything, and the next run
-                   does not bring the rows back
+                   snapshot keep the rows; --full-refresh (on a copy of the
+                   warehouse) clears the incremental model and not the
+                   snapshot; deleting by key from the incremental model and
+                   the snapshot removes the rows the rebuild left, and the
+                   next run does not bring them back
 
 Run inside the image built from tests/dbt/Dockerfile, from the repository root:
   python tests/dbt/protect_scenarios.py
@@ -115,7 +119,11 @@ class Project:
 
     def execute(self, sql, params=None):
         with duckdb.connect(str(self.db)) as con:
-            con.execute(sql, params or [])
+            return con.execute(sql, params or []).fetchall()
+
+    def deleted(self, sql, params=None):
+        """Run a DELETE and return how many rows it removed."""
+        return self.execute(sql, params)[0][0]
 
     def query(self, sql):
         with duckdb.connect(str(self.db), read_only=True) as con:
@@ -217,9 +225,46 @@ def main():
     project.restore("models/marts/country_daily_sales.sql", original_sql)
     project.restore("models/schema.yml", original_yml)
     project.dbt("build", "--select", "country_daily_sales")
+
+    step("classification: a sensitive column in an analysts' model, a missing and a misspelled audience")
+    original_yml = project.edit("models/schema.yml",
+                                "      - name: email_token\n        config:\n          # A keyed hash is pseudonymous,"
+                                " not anonymous: still personal.\n          meta: {classification: personal}\n"
+                                "      - name: country\n        config:\n          meta: {classification: internal}\n",
+                                "      - name: email_token\n        config:\n          # A keyed hash is pseudonymous,"
+                                " not anonymous: still personal.\n          meta: {classification: personal}\n"
+                                "      - name: country\n        config:\n          meta: {classification: sensitive}\n")
+    project.edit("models/schema.yml", "  - name: fct_orders\n    config:\n      meta: {audience: analysts}\n",
+                 "  - name: fct_orders\n")
+    project.edit("models/schema.yml", "meta: {audience: broad}", "meta: {audience: Broad}")
+    project.dbt("docs", "generate")
+    code, output = project.classification()
+    check(code == 1 and "EXPOSED model.protect_shop.dim_customers.country classification=sensitive audience=analysts"
+          in output, "the check names EXPOSED ...dim_customers.country classification=sensitive audience=analysts")
+    check("NO_AUDIENCE model.protect_shop.fct_orders" in output, "the check names NO_AUDIENCE for fct_orders")
+    check("UNKNOWN_AUDIENCE model.protect_shop.country_daily_sales audience=Broad" in output,
+          "the check names UNKNOWN_AUDIENCE for country_daily_sales audience=Broad")
+    project.restore("models/schema.yml", original_yml)
+
+    step("classification: a declared model that was not built, and an empty catalog")
+    (project.root / "models/marts/unbuilt_mart.sql").write_text("select 1 as n\n")
+    code, _ = project.dbt("docs", "generate")
+    check(code == 0, f"dbt docs generate exits 0 with an unbuilt model (got {code})")
+    catalog = json.loads((project.root / "target/catalog.json").read_text())
+    check("model.protect_shop.unbuilt_mart" not in catalog["nodes"], "the catalog does not list the unbuilt model")
+    code, output = project.classification()
+    check(code == 1 and "NOT_IN_CATALOG model.protect_shop.unbuilt_mart" in output,
+          "the check exits 1 and names NOT_IN_CATALOG model.protect_shop.unbuilt_mart")
+    (project.root / "models/marts/unbuilt_mart.sql").unlink()
     project.dbt("docs", "generate")
     code, _ = project.classification()
-    check(code == 0, "after the revert the check passes again")
+    check(code == 0, "after the reverts the check passes again")
+    catalog_path = project.root / "target/catalog.json"
+    full_catalog = catalog_path.read_text()
+    catalog_path.write_text(json.dumps({**json.loads(full_catalog), "nodes": {}, "sources": {}}))
+    code, output = project.classification()
+    check(code == 2 and "EMPTY_CATALOG" in output, "with an empty catalog the check exits 2 (EMPTY_CATALOG)")
+    catalog_path.write_text(full_catalog)
     (project.root / "target/catalog.json").unlink()
     code, output = project.classification()
     check(code == 2 and "MISSING" in output, "without catalog.json the check exits 2")
@@ -267,17 +312,25 @@ def main():
     check(naive["snap_customers"][0] == 2 and naive["snap_customers"][1] == 0,
           "the snapshot still holds both versions (hard_deletes defaults to ignore)")
 
-    step("erasure: --full-refresh clears the incremental model, not the snapshot")
+    step("erasure: --full-refresh, on a copy of the warehouse, clears the incremental model, not the snapshot")
+    saved = WORK / "before-full-refresh.duckdb"
+    shutil.copyfile(project.db, saved)
     code, _ = project.dbt("build", "--full-refresh")
     check(code == 0, "dbt build --full-refresh exits 0")
     refreshed = proof(project)
     print(f"  remaining: {refreshed}")
     check(refreshed["fct_orders"][0] == 0, "fct_orders holds no row after --full-refresh")
     check(refreshed["snap_customers"][0] == 2, "the snapshot still holds both versions after --full-refresh")
+    shutil.copyfile(saved, project.db)
+    restored = proof(project)
+    check(restored == naive, f"the warehouse is back to the state before --full-refresh: {restored}")
 
-    step("erasure: delete by key in each persisted table, then the next run")
-    project.execute(f"delete from {table_of(project, 'fct_orders')} where customer_id = ?", [ERASED])
-    project.execute(f"delete from {snap} where customer_id = ?", [ERASED])
+    step("erasure: delete by key from the incremental model and the snapshot, then the next run")
+    from_fct = project.deleted(f"delete from {table_of(project, 'fct_orders')} where customer_id = ?", [ERASED])
+    check(from_fct == naive["fct_orders"][0] and from_fct > 0,
+          f"delete by key removed {from_fct} rows from the incremental fct_orders (it held {naive['fct_orders'][0]})")
+    from_snap = project.deleted(f"delete from {snap} where customer_id = ?", [ERASED])
+    check(from_snap == 2, f"delete by key removed {from_snap} rows from the snapshot (both versions)")
     done = proof(project)
     print(f"  remaining: {done}")
     check(all(ok == 1 for _, ok in done.values()), "erasure-proof.sql: ok 1 in every table")
@@ -301,6 +354,10 @@ def main():
     check(says("all 5 of 5 emails", "50 candidate"), "SKILL.md states the unkeyed hash result")
     check(says("`--full-refresh` cleared the incremental model and left both snapshot rows"),
           "SKILL.md states the full-refresh result")
+    check(says("deleting by key removed those 2 orders from `fct_orders` and both versions from the snapshot"),
+          "SKILL.md states the delete-by-key result")
+    check(says("EXPOSED model.protect_shop.dim_customers.country classification=sensitive audience=analysts",
+               "NOT_IN_CATALOG model.protect_shop.unbuilt_mart"), "SKILL.md quotes the new findings")
     check(says("the next delivery brought one of the person's orders back"), "SKILL.md states the re-sent key result")
 
 

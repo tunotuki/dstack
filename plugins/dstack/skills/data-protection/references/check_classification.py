@@ -1,5 +1,5 @@
-"""Check that every built column carries a classification, and that no model
-for a broad audience holds a personal or sensitive column.
+"""Check that every built column carries a classification, that every model
+names its audience, and that no model holds a column its audience may not see.
 
 Reads dbt's target/manifest.json (what the YAML declares) and
 target/catalog.json (what the warehouse actually built), so a column added in
@@ -10,13 +10,24 @@ both files.
     python check_classification.py [project_dir]
 
 Column classification lives in the column's meta (`config: meta:
-{classification: personal}`, or top-level `meta:` on older dbt). A node's
-audience lives in the node's meta (`audience: broad | analysts | restricted`).
-Columns dbt adds to snapshots (dbt_scd_id, dbt_valid_from, ...) count as
-internal.
+{classification: personal}`, or top-level `meta:` on older dbt). A model's,
+snapshot's, or seed's audience lives in its meta (`audience: broad | analysts
+| restricted`); values are compared exactly, so `Broad` is unknown. Sources
+need no audience: they are the restricted raw layer. Columns dbt adds to
+snapshots (dbt_scd_id, dbt_valid_from, ...) count as internal.
+
+What each audience may hold:
+  broad       public and internal
+  analysts    public, internal, and personal (a keyed hash, not raw values)
+  restricted  every class
+
+The check fails closed. A model, snapshot, seed, or source that is declared
+but missing from the catalog (not built, or built under another name) is
+reported, because its columns cannot be checked; ephemeral models are
+skipped, since they build nothing. A catalog with no node at all exits 2.
 
 Prints one line per finding and exits 0 when there is none, 1 when there are
-findings, and 2 when the artifacts are missing.
+findings, and 2 when an artifact is missing or the catalog is empty.
 """
 
 from __future__ import annotations
@@ -26,7 +37,12 @@ import sys
 from pathlib import Path
 
 CLASSES = ("public", "internal", "personal", "sensitive")
-NOT_FOR_BROAD = ("personal", "sensitive")
+ALLOWED = {
+    "broad": ("public", "internal"),
+    "analysts": ("public", "internal", "personal"),
+    "restricted": CLASSES,
+}
+CHECKED = ("model", "snapshot", "seed", "source")
 DBT_COLUMNS = ("dbt_scd_id", "dbt_updated_at", "dbt_valid_from", "dbt_valid_to", "dbt_is_deleted")
 
 
@@ -35,15 +51,36 @@ def meta(entry: dict) -> dict:
     return {**(entry.get("meta") or {}), **((entry.get("config") or {}).get("meta") or {})}
 
 
+def audience_of(unique_id: str, node: dict, out: list[str]) -> str:
+    """The node's audience; a source counts as restricted. A missing or
+    unknown value is reported, and "" returned so no exposure is judged on a
+    guess (the finding already fails the check)."""
+    if node.get("resource_type") == "source":
+        return "restricted"
+    value = meta(node).get("audience")
+    if value is None:
+        out.append(f"NO_AUDIENCE {unique_id}")
+        return ""
+    if value not in ALLOWED:
+        out.append(f"UNKNOWN_AUDIENCE {unique_id} audience={value}")
+        return ""
+    return value
+
+
 def findings(manifest: dict, catalog: dict) -> list[str]:
     declared = {**manifest.get("nodes", {}), **manifest.get("sources", {})}
     built = {**catalog.get("nodes", {}), **catalog.get("sources", {})}
     out = []
-    for unique_id in sorted(built):
-        node = declared.get(unique_id)
-        if node is None or node.get("resource_type") not in ("model", "snapshot", "source", "seed"):
+    for unique_id in sorted(declared):
+        node = declared[unique_id]
+        if node.get("resource_type") not in CHECKED:
             continue
-        audience = meta(node).get("audience")
+        if (node.get("config") or {}).get("materialized") == "ephemeral":
+            continue
+        audience = audience_of(unique_id, node, out)
+        if unique_id not in built:
+            out.append(f"NOT_IN_CATALOG {unique_id} is declared but not in the catalog: build it, then dbt docs generate")
+            continue
         classes = {name.lower(): meta(col).get("classification") for name, col in node.get("columns", {}).items()}
         built_columns = [name.lower() for name in built[unique_id].get("columns", {})]
         for column in built_columns:
@@ -53,8 +90,8 @@ def findings(manifest: dict, catalog: dict) -> list[str]:
                 out.append(f"UNCLASSIFIED {where}")
             elif klass not in CLASSES:
                 out.append(f"UNKNOWN_CLASS {where} classification={klass}")
-            elif audience == "broad" and klass in NOT_FOR_BROAD:
-                out.append(f"EXPOSED {where} classification={klass} audience=broad")
+            elif audience and klass not in ALLOWED[audience]:
+                out.append(f"EXPOSED {where} classification={klass} audience={audience}")
         for column in sorted(set(classes) - set(built_columns)):
             out.append(f"NOT_BUILT {unique_id}.{column} is declared but not in the built table")
     return out
@@ -67,6 +104,9 @@ def main() -> int:
         catalog = json.loads((project / "target/catalog.json").read_text(encoding="utf-8"))
     except FileNotFoundError as missing:
         print(f"MISSING {missing.filename}: run `dbt docs generate` first")
+        return 2
+    if not catalog.get("nodes") and not catalog.get("sources"):
+        print("EMPTY_CATALOG target/catalog.json lists no node: build the project, then run dbt docs generate")
         return 2
     found = findings(manifest, catalog)
     for line in found:

@@ -2,8 +2,10 @@
 -- Fill `region` (us, eu, asia-northeast1, ...), `project`, `dataset`, `table`,
 -- and `days` (at most 180, the view's retention).
 -- Needs bigquery.jobs.listAll and bigquery.jobs.create on the project
--- (BigQuery Resource Viewer and BigQuery User). Counts query jobs that
--- finished without error. A query on a view lists the view's base tables, so
+-- (BigQuery Resource Viewer and BigQuery Job User). Counts query jobs that
+-- finished without error: EXTRACT (export to Cloud Storage) and COPY jobs
+-- that read the table are not counted, and a write through a partition
+-- decorator (table$YYYYMMDD) does not match the table name. A query on a view lists the view's base tables, so
 -- a read through a view counts as a read of its base tables; a cached result
 -- has no referenced_tables, so a reader served from the cache is not listed.
 -- Returns one row per principal, access (read or write), and statement type.

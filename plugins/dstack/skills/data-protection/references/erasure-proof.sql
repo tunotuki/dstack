@@ -8,6 +8,12 @@
 -- (incremental models and snapshots keep rows a rebuild would drop), and the
 -- copies outside dbt. A view needs no line; its base tables do.
 -- Returns one row per table. ok is 1 when no row remains in that table.
+-- Row access policies (BigQuery): run this as a principal that sees every row
+-- of every listed table. A principal outside a table's policies reads 0 rows
+-- with no error, so ok would be 1 while the rows remain. Check first that a
+-- policy with filter_predicate TRUE names the running principal or one of its
+-- groups (bq ls --row_access_policies <dataset>.<table>), or that the table
+-- has no policy (<dataset>.INFORMATION_SCHEMA.ROW_ACCESS_POLICIES).
 with remaining as (
   {{remaining}}
 )
