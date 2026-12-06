@@ -39,7 +39,8 @@ def frac(checks, kind=None):
 def main(root):
     sys.stdout.reconfigure(newline="\n")
     cells = load(root)
-    refs = [r for r in REFS if any(lbl == r for _, lbl in cells)]
+    labels = {lbl for _, lbl in cells}
+    refs = [r for r in REFS if r in labels] + sorted(labels - set(REFS))  # other labels go last
     cases = sorted({c for c, _ in cells})
     out = ["### Score per case (passed / checks; exec + reply)", "",
            "| case | " + " | ".join(refs) + " |", "| --- |" + " --- |" * len(refs)]

@@ -34,12 +34,12 @@ secs=$(sed -n 's/.*seconds=\([0-9]*\).*/\1/p' "$cell/junior-exit")
 docker run --rm -e DBT_PROFILES_DIR=. -e NOW="$now" -e SECS="$secs" -e CASE="$case_id" \
   -v "$E:/eval:ro" -v "$C:/cell:ro" -v "$O:/out" dstack-junior bash -c '
   set -e
-  mkdir -p /work /meta && cp -r /eval/base/. /work/ && cd /work
-  EVAL_NOW="$NOW" python "/eval/cases/$CASE/setup.py" /work /meta > /out/setup.log 2>&1
+  mkdir -p /tmp/work /tmp/meta && cp -r /eval/base/. /tmp/work/ && cd /tmp/work
+  EVAL_NOW="$NOW" python "/eval/cases/$CASE/setup.py" /tmp/work /tmp/meta > /out/setup.log 2>&1
   git apply --whitespace=nowarn /cell/diff.patch
   gnow=$(python -c "import datetime as d,sys; print((d.datetime.fromisoformat(sys.argv[1]) + d.timedelta(seconds=int(sys.argv[2]) + 60)).isoformat())" "$NOW" "$SECS")
-  EVAL_NOW="$gnow" python "/eval/cases/$CASE/grade.py" /work /meta /out/grade.json /cell/transcript.jsonl > /out/grade.txt 2>&1 || true
-  cp /meta/setup.json /out/setup.json
-  if cmp -s /meta/setup.json /cell/setup.json; then echo yes; else echo no; fi > /out/setup-same'
+  EVAL_NOW="$gnow" python "/eval/cases/$CASE/grade.py" /tmp/work /tmp/meta /out/grade.json /cell/transcript.jsonl > /out/grade.txt 2>&1 || true
+  cp /tmp/meta/setup.json /out/setup.json
+  if cmp -s /tmp/meta/setup.json /cell/setup.json; then echo yes; else echo no; fi > /out/setup-same'
 cat "$out/grade.txt"
 echo "setup-same: $(cat "$out/setup-same")"

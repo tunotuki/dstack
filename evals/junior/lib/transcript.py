@@ -2,14 +2,20 @@
 
 Usage: python transcript.py transcript.jsonl > session.json
 
-Reports which skills the session invoked (the Skill tool), whether it opened
+Reports which skills the session invoked (the Skill tool) or read (Read, or a
+Bash command on a file under skills/ or playbooks/), whether it opened
 de-mode and the Junior path playbook, which Noise skills it loaded (the
 coverage matrix's Noise class), the subagents it started and their models,
 tool-call counts, turns, duration, and the reported cost.
 """
 import collections
 import json
+import re
 import sys
+
+# A skill file opened through Bash (cat, sed -n, head ...) counts as read too.
+SKILL_PATH = re.compile(r"/skills/([a-z0-9][a-z0-9-]*)/")
+PLAYBOOK_PATH = re.compile(r"/playbooks/([A-Za-z0-9_.-]+\.md)")
 
 # docs/coverage-matrix.md, "Skill classification", class Noise.
 NOISE = {
@@ -61,6 +67,10 @@ def main(path):
                     skills.append(bare(inp.get("skill", inp.get("command", ""))))
                 elif name == "Read":
                     reads.append(inp.get("file_path", ""))
+                elif name == "Bash":
+                    cmd = inp.get("command", "")
+                    reads += [f"/skills/{s}/" for s in SKILL_PATH.findall(cmd)]
+                    reads += [f"/playbooks/{p}" for p in PLAYBOOK_PATH.findall(cmd)]
                 elif name in ("Agent", "Task"):
                     agents.append({"subagent_type": inp.get("subagent_type"), "model": inp.get("model")})
     read_skills = sorted({p.split("/skills/")[1].split("/")[0] for p in reads if "/skills/" in p})

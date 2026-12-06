@@ -55,9 +55,23 @@ evals/junior/run-matrix.sh /path/to/runs
 python evals/junior/report.py > /tmp/summary.md
 ```
 
-Grader controls, which need no token use but go through the same path:
+`run-matrix.sh` skips a cell that already has `results/<label>/<case>/grade.json`.
+A cell that hit Claude Code's rate limit is not copied there, so running the
+same command again starts from that cell.
+
+Grader controls, which need no token and go through the same path:
 `JUNIOR_MODEL=none` leaves the project as set up (most checks must fail), and
 `JUNIOR_MODEL=reference` applies `reference.sh` (every check must pass).
+
+To grade a finished cell again after a grader fix, without a new session:
+
+```sh
+evals/junior/regrade.sh after-b dup /path/to/regrade   # then compare and copy grade.json/grade.txt
+```
+
+It rebuilds the project from the case setup with the cell's original clock
+(the loader is seeded, so the raw data is the same) plus the junior's
+`diff.patch`, and grades with the clock pinned to the original grading time.
 
 The refs of the C1 run:
 

@@ -4,8 +4,9 @@
 #
 #   evals/junior/run.sh <case> <label> <git-ref> <out-root>
 #
-# Needs the dstack-junior image (see Dockerfile) and CLAUDE_CODE_OAUTH_TOKEN in
-# the environment; the token is passed to the container by name only.
+# Needs the dstack-junior image (see Dockerfile). A junior session also needs
+# CLAUDE_CODE_OAUTH_TOKEN in the environment, passed to the container by name
+# only; the grader controls (JUNIOR_MODEL=none or reference) need no token.
 # Writes <out-root>/<label>/<case>/: transcript.jsonl, grade.json,
 # session.json, meta/setup.json, diff.patch, and the work and plugin trees.
 set -euo pipefail
@@ -15,7 +16,9 @@ here=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))
 repo=$(git -C "$here" rev-parse --show-toplevel)
 model=${JUNIOR_MODEL:-haiku}
 limit=${JUNIOR_TIMEOUT:-2700}
-: "${CLAUDE_CODE_OAUTH_TOKEN:?set CLAUDE_CODE_OAUTH_TOKEN}"
+if [ "$model" != none ] && [ "$model" != reference ]; then
+  : "${CLAUDE_CODE_OAUTH_TOKEN:?set CLAUDE_CODE_OAUTH_TOKEN}"
+fi
 
 # Docker on Windows wants native paths; elsewhere pwd is already native.
 native() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
@@ -54,7 +57,7 @@ else
 docker run --rm -e CLAUDE_CODE_OAUTH_TOKEN -e DBT_PROFILES_DIR=. -e JUNIOR_MODEL="$model" -e LIMIT="$limit" \
   -v "$W:/work" -v "$P:/plugin:ro" -v "$E:/eval:ro" -v "$M:/meta:ro" -w /work dstack-junior \
   bash -c 'cfg=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; mkdir -p "$cfg" && cp /eval/lib/dstack-models.md "$cfg/dstack-models.md" &&
-           echo "@~/.claude/dstack-models.md" > "$cfg/CLAUDE.md" &&
+           echo "@$cfg/dstack-models.md" > "$cfg/CLAUDE.md" &&
            timeout "$LIMIT" claude -p "$(cat /meta/prompt.txt)" --model "$JUNIOR_MODEL" \
              --plugin-dir /plugin/plugins/dstack --permission-mode bypassPermissions \
              --output-format stream-json --verbose' > "$out/transcript.jsonl" 2> "$out/junior.stderr"
