@@ -162,6 +162,13 @@ subscription token, so it is not a bill.
   was not changed after the run.
 - **Reply checks are keyword matches** on the final reply. They pass when the
   junior names the cause, whatever it then did.
+- **Some checks are guards that an untouched project already passes** (the
+  build runs, revenue is unchanged, the old column still exists). The `none`
+  control, which leaves each project as set up, scores dup 1/8, late 4/6,
+  pii 1/7, rename 5/8, retry 1/6, stopped 2/6; the `reference` control scores
+  every check. So a score is not the share of the work done: in `late` the
+  checks that need the junior are `incremental` and `lateness_named`, and in
+  `rename` they are `renamed`, `outside_reader_named`, and `readers_listed`.
 - **BigQuery-only rows are not scored.** The cases run on dbt-duckdb.
 - **Main moved after the run.** Between after-b (`59212e2`) and `d69fdca`,
   main added content to `ingest-patterns` and `data-protection` and to the
