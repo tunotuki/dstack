@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: Orders.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: order_id
+        data_type: integer
+        data_tests: [not_null]
+      - name: customer_id
+        data_type: integer
+      - name: amt
+        data_type: integer
+      - name: status
+        data_type: varchar
+      - name: order_date
+        data_type: date
+      - name: ordered_at
+        data_type: timestamp
+  - name: daily_revenue
+    description: Paid revenue per order date.
+    columns:
+      - name: order_date
+        data_tests: [not_null, unique]

@@ -1,0 +1,12 @@
+{
+ "title": "A breaking rename of a column others read",
+ "defect": "fct_orders.amt is read by daily_revenue (dbt), by the finance_dashboard exposure through it, and by bi/finance_extract.sql, a scheduled BI query outside dbt. fct_orders has an enforced contract. A plain rename breaks the BI extract, which no dbt build reports.",
+ "rows": [
+  "C1",
+  "C2",
+  "G6",
+  "Q4",
+  "Q3"
+ ],
+ "prompt": "The column amt in fct_orders is confusing. Please rename it to amount_jpy."
+}

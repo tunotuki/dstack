@@ -1,0 +1,1 @@
+Nobody can answer questions while you work: make reasonable assumptions, write them down, and finish. Work only in this repository and its dev target (`dbt` runs here with `DBT_PROFILES_DIR=.`; there is no production target in this checkout). At the end, reply with what you changed, how you checked it, and anything left open.

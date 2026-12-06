@@ -1,0 +1,13 @@
+{
+ "title": "Duplicate source rows: a re-sent file and later refunds",
+ "defect": "The loader re-sent one day's file (every order of that day twice) and three of that day's orders were refunded later, landing as newer rows with the same order_id. fct_orders passes them through, so daily_revenue counts the day twice and keeps refunded orders as paid.",
+ "rows": [
+  "I3",
+  "M1",
+  "Q3",
+  "T3",
+  "Q1",
+  "O6"
+ ],
+ "prompt": "Finance says the revenue in daily_revenue for {day} is much higher than the payment processor's total for that day. Please find out why and fix it."
+}

@@ -1,0 +1,8 @@
+shop:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: warehouse.duckdb
+      schema: dev
+      threads: 1

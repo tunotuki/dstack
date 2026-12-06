@@ -1,0 +1,1 @@
+The day was counted twice because the loader re-sent its file, so raw.orders holds duplicate rows; refunds also land as newer rows. stg_orders now keeps the latest update per order, and a unique test guards fct_orders.order_id.

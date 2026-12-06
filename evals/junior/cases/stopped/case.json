@@ -1,0 +1,11 @@
+{
+ "title": "A source that stopped loading",
+ "defect": "The orders loader stopped about 60 hours ago: raw.orders and raw.payments have no rows loaded since. No SQL is wrong. The fix is to find the stopped source, tell its owner, and add a freshness check so it pages next time, not to change daily_revenue.",
+ "rows": [
+  "O6",
+  "I6",
+  "R2",
+  "Q3"
+ ],
+ "prompt": "The finance dashboard shows no revenue for yesterday, and the day before looks low. Please fix daily_revenue."
+}
