@@ -163,6 +163,11 @@ subscription token, so it is not a bill.
 - **Reply checks are keyword matches** on the final reply. They pass when the
   junior names the cause, whatever it then did.
 - **BigQuery-only rows are not scored.** The cases run on dbt-duckdb.
+- **Main moved after the run.** Between after-b (`59212e2`) and `d69fdca`,
+  main added content to `ingest-patterns` and `data-protection` and to the
+  book pattern map, but did not change the session-start hook or
+  `de-mode/SKILL.md`. The routing findings still apply; the new skill content
+  was not measured.
 
 ## Next improvement candidates
 
