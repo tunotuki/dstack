@@ -12,3 +12,8 @@ sources:
       # A change feed from the application database: one row per insert,
       # update, or delete, with the database's commit sequence.
       - name: order_changes
+      # The same orders as they land from a file or a queue: every column is
+      # text, so a bad value reaches the warehouse instead of failing the load.
+      - name: orders_landed
+      # A person's decision to give up on a quarantined record, written like any input.
+      - name: dead_letter_discards
