@@ -1,0 +1,39 @@
+diff --git a/models/marts/fct_payments.sql b/models/marts/fct_payments.sql
+index 8b3c322..e772f86 100644
+--- a/models/marts/fct_payments.sql
++++ b/models/marts/fct_payments.sql
+@@ -4,6 +4,7 @@ select
+     payment_id,
+     order_id,
+     amount,
++    currency,
+     paid_at,
+     _loaded_at
+ from {{ ref('stg_payments') }}
+diff --git a/models/marts/fct_payments.yml b/models/marts/fct_payments.yml
+index 55b6623..78e6b7e 100644
+--- a/models/marts/fct_payments.yml
++++ b/models/marts/fct_payments.yml
+@@ -6,3 +6,10 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++      - name: currency
++        description: ISO 4217 code of the payment amount. Every payment is JPY today; the raw source has no currency column, so staging sets it as a constant.
++        data_tests:
++          - not_null
++          - accepted_values:
++              arguments:
++                values: ['JPY']
+diff --git a/models/staging/stg_payments.sql b/models/staging/stg_payments.sql
+index adc833f..621aef5 100755
+--- a/models/staging/stg_payments.sql
++++ b/models/staging/stg_payments.sql
+@@ -2,6 +2,7 @@ select
+     payment_id,
+     order_id,
+     amount,
++    'JPY' as currency,
+     paid_at,
+     _loaded_at
+ from {{ source('raw', 'payments') }}
