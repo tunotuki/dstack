@@ -74,23 +74,23 @@ describe("data-protection group-size.sql", () => {
 
   test("reports the smallest group and the rows in groups under the chosen size", () => {
     expect(sizes(rows, "region, age_band", 3)).toEqual({
-      group_count: 3, smallest_group: 1, small_group_count: 2, rows_in_small_group_count: 3,
+      group_count: 3, smallest_group: 1, small_groups: 2, rows_in_small_groups: 3,
     });
   });
 
   test("fewer columns make larger groups", () => {
     expect(sizes(rows, "region", 3)).toEqual({
-      group_count: 2, smallest_group: 3, small_group_count: 0, rows_in_small_group_count: 0,
+      group_count: 2, smallest_group: 3, small_groups: 0, rows_in_small_groups: 0,
     });
   });
 
   test("a NULL is a value, and an empty table reports no group", () => {
     const withNull = [["east", null, 1], ["east", null, 2], ["east", "20s", 3]];
     expect(sizes(withNull, "region, age_band", 2)).toEqual({
-      group_count: 2, smallest_group: 1, small_group_count: 1, rows_in_small_group_count: 1,
+      group_count: 2, smallest_group: 1, small_groups: 1, rows_in_small_groups: 1,
     });
     expect(sizes([], "region", 2)).toEqual({
-      group_count: 0, smallest_group: null, small_group_count: null, rows_in_small_group_count: null,
+      group_count: 0, smallest_group: null, small_groups: null, rows_in_small_groups: null,
     });
   });
 });
