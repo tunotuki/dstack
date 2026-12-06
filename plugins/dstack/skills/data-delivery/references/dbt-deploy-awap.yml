@@ -1,0 +1,135 @@
+# dbt deploy through an audit gate, from dstack's data-delivery skill (section 4a). Use it instead of dbt-deploy.yml,
+# not beside it: copy to .github/workflows/dbt-deploy.yml, and copy awap_gate.py to scripts/ and awap_publish.sql to
+# macros/.
+#
+# On every push to main: audit the inputs, build the models the merge changed into a staging schema of the run
+# (awap_<run>), audit the staged tables, and only when both audits passed replace the production tables with the
+# staged ones. The deployed manifest is published after that, from a parse of the prod target. The staging schema
+# and the audit record are handled even when a step failed: the record goes to the state bucket, and the schema
+# is dropped.
+#
+# Before use: everything dbt-deploy.yml asks for, plus
+#   - the awap target of references/profiles.yml, with the schema from DBT_AWAP_SCHEMA;
+#   - input checks in audit/input/*.sql (quality-watch's age, volume, and accepted-range templates on the
+#     sources) and the project's verify-<pipeline> checks, which this workflow runs against the staged tables;
+#   - the deploy service account may create and delete the staging datasets (awap_<run>) in the prod project. iac.tf
+#     does not grant that: it gives the account Data Editor on the analytics dataset only. See bigquery.md.
+# Only table models are published from staging; views are built there for the tables that read them, and again in
+# production after the gate. Incremental models and snapshots are outside the gate: they are built in production
+# after it. See SKILL.md section 4a.
+name: dbt deploy (audited)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dbt-deploy
+  cancel-in-progress: false # never cancel a production build halfway
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' # a manual run from another branch must not deploy it
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout
+      id-token: write # keyless auth to Google Cloud through Workload Identity Federation
+    timeout-minutes: 120
+    environment: production
+    env:
+      DBT_PROFILES_DIR: .
+      DBT_STATE_URI: gs://${{ vars.DBT_STATE_BUCKET }}/prod
+      DBT_AWAP_SCHEMA: awap_${{ github.run_id }}_${{ github.run_attempt }}
+      AWAP_RECORD: awap-record
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - id: install
+        name: Install dbt
+        run: pip install -r requirements.txt
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_DEPLOY_PROVIDER }}
+          service_account: ${{ vars.DBT_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Fetch the last deployed manifest
+        run: |
+          case "$DBT_STATE_URI" in gs:///*) echo "::error::DBT_STATE_BUCKET is not set"; exit 1 ;; esac
+          mkdir -p prod-state
+          if ! gcloud storage cp "$DBT_STATE_URI/manifest.json" prod-state/manifest.json 2> fetch.err; then
+            cat fetch.err >&2
+            rm -f prod-state/manifest.json
+            # Only a manifest that does not exist yet means "build everything"; a denied or failed read must not
+            # turn every deploy into a full production build.
+            grep -q "matched no objects" fetch.err || exit 1
+            echo "::warning::no deployed manifest; this deploy builds the whole project"
+          fi
+
+      - name: Audit the inputs
+        run: |
+          # Reads production's sources and writes nothing. Fails closed when audit/input has no check.
+          python scripts/awap_gate.py audit --stage input --target prod --record "$AWAP_RECORD" audit/input/*.sql
+
+      - name: Write to staging
+        run: |
+          # Table and view models and the seeds of the selection go to the staging schema (a table reads the
+          # view above it); only the tables are published from there. Snapshots and incremental models do not go: a snapshot would record a version no reader has, and an incremental model
+          # in an empty schema would rebuild its whole history.
+          if [ -f prod-state/manifest.json ]; then
+            dbt build --target awap --select state:modified+ --state prod-state --defer \
+              --exclude resource_type:snapshot config.materialized:incremental
+          else
+            dbt build --target awap --exclude resource_type:snapshot config.materialized:incremental
+          fi
+
+      - name: Audit the staged tables
+        run: |
+          if [ -f prod-state/manifest.json ]; then state="--state prod-state"; else state=""; fi
+          # The same checks the pull request ran (the verify skill's), against the staged tables.
+          # shellcheck disable=SC2086
+          python scripts/awap_gate.py audit --stage output --target awap --record "$AWAP_RECORD" $state \
+            .claude/skills/verify-<pipeline>/checks/*.sql
+
+      - name: Publish the staged tables
+        run: |
+          if [ -f prod-state/manifest.json ]; then
+            python scripts/awap_gate.py publish --record "$AWAP_RECORD" --select state:modified+ --state prod-state
+          else
+            python scripts/awap_gate.py publish --record "$AWAP_RECORD"
+          fi
+
+      - name: Build the rest in production
+        run: |
+          # What the gate does not cover: views, incremental models, snapshots, and the tests on them, in
+          # production. The published tables are not built again.
+          if [ -f prod-state/manifest.json ]; then
+            dbt build --target prod --select state:modified+ --state prod-state --exclude config.materialized:table
+          else
+            dbt build --target prod --exclude config.materialized:table
+          fi
+
+      - name: Publish the deployed manifest
+        run: |
+          # From a parse of the prod target: the awap build's manifest names the staging schema.
+          dbt parse --target prod
+          gcloud storage cp target/manifest.json "$DBT_STATE_URI/manifest.json"
+
+      - name: Keep the audit record
+        if: always()
+        run: |
+          [ -d "$AWAP_RECORD" ] || exit 0
+          for f in "$AWAP_RECORD"/*.json; do
+            gcloud storage cp "$f" "$DBT_STATE_URI/audit/$GITHUB_SHA/$DBT_AWAP_SCHEMA/$(basename "$f")"
+          done
+
+      - name: Drop the staging schemas
+        if: always()
+        run: dbt run-operation drop_awap_schemas --target awap

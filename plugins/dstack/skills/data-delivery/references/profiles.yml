@@ -37,6 +37,15 @@ my_project:
       location: US
       threads: 8
       job_execution_timeout_seconds: 3600
+    awap:                                             # only with dbt-deploy-awap.yml (data-delivery, section 4a)
+      type: bigquery                                  # staging datasets of an audited deploy, in the prod project
+      method: oauth
+      project: my-company-data-prod
+      dataset: "{{ env_var('DBT_AWAP_SCHEMA') }}"     # awap_<run>, set by dbt-deploy-awap.yml; dropped after the run
+      location: US                                    # the same location as prod: a clone cannot cross regions
+      maximum_bytes_billed: 50000000000               # 50 GB per query, as for a deploy build; see cost-check
+      threads: 8
+      job_execution_timeout_seconds: 3600
     prod:
       type: bigquery
       method: oauth
