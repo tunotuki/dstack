@@ -1,0 +1,75 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..c7445a3 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,8 +1,46 @@
++{{
++    config(
++        materialized='incremental',
++        unique_key='order_id',
++        incremental_strategy='merge',
++        on_schema_change='fail'
++    )
++}}
++
++-- One row per order. Raw orders are append-only (loader/load.py), and a row
++-- reaches the loader up to ~23 h after its order time (measured). Each run
++-- rereads the last 3 days of load time, so a late row is picked up, and merge
++-- on order_id keeps a reread row from being duplicated. _loaded_at is kept in
++-- the table because the next run's lookback reads it.
++
++with new_orders as (
++    select *
++    from {{ ref('stg_orders') }}
++    {% if is_incremental() %}
++    where _loaded_at >= (
++        select {{ dbt.dateadd('day', -3, 'max(_loaded_at)') }}
++        from {{ this }}
++    )
++    {% endif %}
++),
++
++latest_per_order as (
++    select
++        *,
++        row_number() over (
++            partition by order_id
++            order by updated_at desc, _loaded_at desc
++        ) as version_rank
++    from new_orders
++)
++
+ select
+     order_id,
+     customer_id,
+     amt,
+     status,
+     cast(ordered_at as date) as order_date,
+-    ordered_at
+-from {{ ref('stg_orders') }}
++    ordered_at,
++    _loaded_at
++from latest_per_order
++where version_rank = 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..d0c5aaa 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
+@@ -20,6 +20,8 @@ models:
+         data_type: date
+       - name: ordered_at
+         data_type: timestamp
++      - name: _loaded_at
++        data_type: timestamp
+   - name: daily_revenue
+     description: Paid revenue per order date.
+     columns:
