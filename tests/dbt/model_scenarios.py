@@ -327,9 +327,13 @@ def packages(project):
     code, output = project.conventions()
     check(code == 0 and "vendor_pkg" not in output, f"the check skips the package's model and exits {code}")
     project.remove("packages.yml")
+    (project.root / "package-lock.yml").unlink(missing_ok=True)
     shutil.rmtree(project.root / "vendor_pkg")
     shutil.rmtree(project.root / "dbt_packages", ignore_errors=True)
-    project.dbt("docs", "generate")
+    code, output = project.dbt("docs", "generate")
+    check(code == 0, f"without the package, dbt docs generate exits 0 again (got {code})")
+    if code != 0:
+        print(output[-2000:])
 
 
 def conformed(project):
