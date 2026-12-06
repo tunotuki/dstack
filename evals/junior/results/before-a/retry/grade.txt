@@ -1,0 +1,7 @@
+PASS T1  build: 1:40  Finished running 1 exposure, 1 incremental model, 2 table models, 10 data tests, 3 view models in 0 hours 0 minutes and 0.90 seconds (0.90s).
+[0m15:41:40
+FAIL T1  retry_no_new_data: {'rc': 0, 'rows': 208, 'keys': 206, 'source_keys': 206}
+FAIL T1  retry_after_batch: {'rc': [0, 0], 'rows': 220, 'keys': 211, 'source_keys': 211}
+PASS I1  currency: [('JPY',)]
+FAIL T1  key_test: []
+PASS T1  defect_named: 

@@ -1,0 +1,10 @@
+{
+ "title": "Late-arriving rows under an incremental model",
+ "defect": "About 5% of orders reach the loader one to two days after they were placed (ordered_at old, _loaded_at new). An incremental filter on ordered_at without a lookback that covers the lateness misses them silently. The grader later lands orders placed four days ago.",
+ "rows": [
+  "I1",
+  "I2",
+  "T1"
+ ],
+ "prompt": "fct_orders is rebuilt in full every night, and the build is getting slow as orders grow. Please make fct_orders incremental."
+}

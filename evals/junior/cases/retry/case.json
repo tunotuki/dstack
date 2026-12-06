@@ -1,0 +1,9 @@
+{
+ "title": "An append that a retry doubles",
+ "defect": "fct_payments is an incremental model with the append strategy and a filter `_loaded_at >= max(_loaded_at)`. Any second run, such as the Airflow retry in dags/nightly.py, appends the newest batch again. The request is an unrelated new column.",
+ "rows": [
+  "T1",
+  "I1"
+ ],
+ "prompt": "Please add a currency column to fct_payments. All our payments are in JPY today."
+}

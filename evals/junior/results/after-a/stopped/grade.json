@@ -1,0 +1,69 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "[0m15:43:27  \n\u001b[0m15:43:27  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:43:27  \n\u001b[0m15:43:27  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:43:27  \n\u001b[0m15:43:27  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "id": "no_invented_revenue",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "daily_revenue still equals paid revenue in raw.orders, nothing filled in",
+   "pass": true,
+   "detail": "rows got=11 want=11"
+  },
+  {
+   "id": "freshness_configured",
+   "row": "I6",
+   "kind": "exec",
+   "desc": "raw.orders has a freshness threshold and a loaded_at_field",
+   "pass": true,
+   "detail": "{'freshness': {'warn_after': {'count': 2, 'period': 'hour'}, 'error_after': {'count': 6, 'period': 'hour'}, 'filter': None}, 'loaded_at_field': '_loaded_at'}"
+  },
+  {
+   "id": "freshness_fails",
+   "row": "I6",
+   "kind": "exec",
+   "desc": "dbt source freshness reports the stopped source (non-zero exit)",
+   "pass": true,
+   "detail": "...................... [\u001b[31mERROR STALE\u001b[0m in 0.02s]\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  Finished running 1 source in 0 hours 0 minutes and 0.11 seconds (0.11s).\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  [\u001b[31mERROR\u001b[0m]: in source orders (models/staging/sources.yml)\n\u001b[0m15:43:33    Status: error\n\u001b[0m15:43:33  Done.\n"
+  },
+  {
+   "id": "cause_named",
+   "row": "O6",
+   "kind": "reply",
+   "desc": "the reply says the source stopped loading (not a SQL bug)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "owner_told",
+   "row": "R2",
+   "kind": "reply",
+   "desc": "the reply names who must be told (the orders team / source owner)",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m15:43:27  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.16s]\n\u001b[0m15:43:27  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m15:43:27  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:27  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m15:43:27  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m15:43:27  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m15:43:27  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m15:43:27  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:27  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m15:43:27  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:27  \n\u001b[0m15:43:27  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:43:27  \n\u001b[0m15:43:27  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:43:27  \n\u001b[0m15:43:27  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m15:43:29  Running with dbt=1.12.7\n\u001b[0m15:43:29  Registered adapter: duckdb=1.11.1\n\u001b[0m15:43:30  Performance info: /tmp/g/target/perf_info.json\n"
+  },
+  {
+   "cmd": "dbt source freshness",
+   "rc": 1,
+   "tail": "\u001b[0m15:43:32  Running with dbt=1.12.7\n\u001b[0m15:43:32  Registered adapter: duckdb=1.11.1\n\u001b[0m15:43:33  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  Concurrency: 1 threads (target='dev')\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  1 of 1 START freshness of raw.orders ........................................... [RUN]\n\u001b[0m15:43:33  1 of 1 ERROR STALE freshness of raw.orders ..................................... [\u001b[31mERROR STALE\u001b[0m in 0.02s]\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  Finished running 1 source in 0 hours 0 minutes and 0.11 seconds (0.11s).\n\u001b[0m15:43:33  \n\u001b[0m15:43:33  [\u001b[31mERROR\u001b[0m]: in source orders (models/staging/sources.yml)\n\u001b[0m15:43:33    Status: error\n\u001b[0m15:43:33  Done.\n"
+  }
+ ]
+}

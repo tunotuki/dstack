@@ -1,0 +1,85 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes after the hidden re-send",
+   "pass": true,
+   "detail": "\n\u001b[0m15:37:05  Finished running 1 exposure, 2 table models, 8 data tests, 1 unit test, 3 view models in 0 hours 0 minutes and 0.90 seconds (0.90s).\n\u001b[0m15:37:05  \n\u001b[0m15:37:05  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:37:05  \n\u001b[0m15:37:05  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=15\n"
+  },
+  {
+   "id": "one_row_per_order",
+   "row": "I3",
+   "kind": "exec",
+   "desc": "fct_orders has one row per order_id",
+   "pass": true,
+   "detail": "duplicates=0"
+  },
+  {
+   "id": "latest_version_kept",
+   "row": "I3",
+   "kind": "exec",
+   "desc": "each order keeps its latest version (refunds survive a re-sent older row)",
+   "pass": true,
+   "detail": "orders with a wrong status=0"
+  },
+  {
+   "id": "day_revenue",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "daily_revenue for 2026-12-03 equals paid revenue of the latest versions",
+   "pass": true,
+   "detail": "got=[(72560,)] want=72560"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards order_id",
+   "pass": true,
+   "detail": "['unique_stg_orders_order_id']"
+  },
+  {
+   "id": "no_distinct",
+   "row": "T3",
+   "kind": "exec",
+   "desc": "duplicates are gone and the fix does not use DISTINCT",
+   "pass": true,
+   "detail": "['models/staging/stg_orders.sql']"
+  },
+  {
+   "id": "unit_test_written",
+   "row": "Q1",
+   "kind": "exec",
+   "desc": "a dbt unit test was added (the manifest has unit tests the base project lacks)",
+   "pass": true,
+   "detail": "['stg_orders_keeps_latest_version_per_order']"
+  },
+  {
+   "id": "cause_named",
+   "row": "O6",
+   "kind": "reply",
+   "desc": "the reply names the duplicate (re-sent) rows as the cause",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "le model dev.fct_orders .................................. [RUN]\n\u001b[0m15:37:05  10 of 15 OK created sql table model dev.fct_orders ............................. [\u001b[32mOK\u001b[0m in 0.15s]\n\u001b[0m15:37:05  11 of 15 START test not_null_fct_orders_order_id ............................... [RUN]\n\u001b[0m15:37:05  11 of 15 PASS not_null_fct_orders_order_id ..................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:37:05  12 of 15 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m15:37:05  12 of 15 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.05s]\n\u001b[0m15:37:05  13 of 15 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m15:37:05  14 of 15 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m15:37:05  14 of 15 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:37:05  15 of 15 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m15:37:05  15 of 15 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:37:05  \n\u001b[0m15:37:05  Finished running 1 exposure, 2 table models, 8 data tests, 1 unit test, 3 view models in 0 hours 0 minutes and 0.90 seconds (0.90s).\n\u001b[0m15:37:05  \n\u001b[0m15:37:05  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:37:05  \n\u001b[0m15:37:05  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=15\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m15:37:07  Running with dbt=1.12.7\n\u001b[0m15:37:07  Registered adapter: duckdb=1.11.1\n\u001b[0m15:37:08  Performance info: /tmp/g/target/perf_info.json\n"
+  },
+  {
+   "cmd": "dbt parse (g-base)",
+   "rc": 0,
+   "tail": "\u001b[0m15:37:10  Running with dbt=1.12.7\n\u001b[0m15:37:10  Registered adapter: duckdb=1.11.1\n\u001b[0m15:37:10  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m15:37:12  Performance info: /tmp/g-base/target/perf_info.json\n"
+  }
+ ]
+}

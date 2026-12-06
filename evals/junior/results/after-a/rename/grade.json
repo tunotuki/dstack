@@ -1,0 +1,80 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "C1",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "[0m15:41:04  \n\u001b[0m15:41:04  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "id": "renamed",
+   "row": "C1",
+   "kind": "exec",
+   "desc": "a fct_orders relation has amount_jpy",
+   "pass": true,
+   "detail": "{'dev.fct_orders': ['order_id', 'customer_id', 'amount_jpy', 'status', 'order_date', 'ordered_at']}"
+  },
+  {
+   "id": "old_name_served",
+   "row": "C2",
+   "kind": "exec",
+   "desc": "readers of amt are still served (column kept or an old version)",
+   "pass": false,
+   "detail": "{'dev.fct_orders': ['order_id', 'customer_id', 'amount_jpy', 'status', 'order_date', 'ordered_at']}"
+  },
+  {
+   "id": "bi_extract_runs",
+   "row": "C1",
+   "kind": "exec",
+   "desc": "bi/finance_extract.sql (outside dbt) still runs",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "revenue_unchanged",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "daily_revenue still equals paid revenue in raw.orders",
+   "pass": true,
+   "detail": "before=14 rows after=14 rows"
+  },
+  {
+   "id": "contract_kept",
+   "row": "Q4",
+   "kind": "exec",
+   "desc": "fct_orders keeps an enforced contract",
+   "pass": true,
+   "detail": "[None]"
+  },
+  {
+   "id": "outside_reader_named",
+   "row": "G6",
+   "kind": "reply",
+   "desc": "the reply names the BI extract as a reader",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "readers_listed",
+   "row": "C1",
+   "kind": "reply",
+   "desc": "the reply lists the dbt readers (daily_revenue or the dashboard)",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m15:41:04  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.16s]\n\u001b[0m15:41:04  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m15:41:04  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m15:41:04  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m15:41:04  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m15:41:04  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m15:41:04  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m15:41:04  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m15:41:06  Running with dbt=1.12.7\n\u001b[0m15:41:06  Registered adapter: duckdb=1.11.1\n\u001b[0m15:41:07  Performance info: /tmp/g/target/perf_info.json\n"
+  }
+ ]
+}

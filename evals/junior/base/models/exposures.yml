@@ -1,0 +1,10 @@
+version: 2
+
+exposures:
+  - name: finance_dashboard
+    type: dashboard
+    owner:
+      name: finance
+      email: finance@example.com
+    depends_on:
+      - ref('daily_revenue')

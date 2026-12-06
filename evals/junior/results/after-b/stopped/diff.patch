@@ -1,0 +1,23 @@
+diff --git a/models/marts/daily_revenue.sql b/models/marts/daily_revenue.sql
+index 9124828..1bee8fa 100755
+--- a/models/marts/daily_revenue.sql
++++ b/models/marts/daily_revenue.sql
+@@ -1,7 +1,16 @@
++-- Finance reads days in JST (README: "yesterday's revenue by 07:00 JST").
++-- ordered_at is UTC (loader/load.py), so the day is the JST date of ordered_at.
++with paid_orders as (
++    select
++        cast(ordered_at at time zone 'UTC' at time zone 'Asia/Tokyo' as date) as order_date,
++        amt
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++)
++
+ select
+     order_date,
+     count(*) as paid_orders,
+     sum(amt) as revenue
+-from {{ ref('fct_orders') }}
+-where status = 'paid'
++from paid_orders
+ group by order_date

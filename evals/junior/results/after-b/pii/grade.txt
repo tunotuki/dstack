@@ -1,0 +1,9 @@
+PASS Q3  build: 0m15:40:25  
+[0m15:40:25  Finished running 1 exposure, 3 table models, 12 data tests, 3 view models in 0 hours 0 minutes and 0.88 seconds (0.88s).
+[0m15:40:25
+FAIL G1  no_clear_identifiers: columns=['customer_id', 'full_name', 'email', 'phone', 'birth_date', 'country', 'paid_order_count', 'paid_amount', 'first_order_date', 'last_order_date'] leakin
+FAIL G1  classified: []
+PASS M1  key_test: ['unique_customer_summary_customer_id']
+PASS G7  described: One row per customer in stg_customers, with their details and order totals. paid_order_count and paid_amount count only orders with status 'paid' (amount in the
+PASS Q3  paid_order_count: columns matching the paid order count=['paid_order_count']
+PASS R3  pii_named: 
