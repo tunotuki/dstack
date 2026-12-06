@@ -435,7 +435,7 @@ def duplicate(project):
                             " order by segment")
     print(f"  | dbt snapshot exit {code}; c1 current rows: {current}")
     found = scd2(project, SNAP)
-    check(len(current) >= 2 and any(r["problem"] == "more than one current row" and r["history_key"] == "c1"
+    check(code == 0 and len(current) >= 2 and any(r["problem"] == "more than one current row" and r["history_key"] == "c1"
                                     for r in found),
           f"dbt snapshot alone exits {code} and leaves {len(current)} current rows for c1; scd2-checks.sql reports it: {found}")
     return code
