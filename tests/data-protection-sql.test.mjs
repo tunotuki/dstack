@@ -58,8 +58,8 @@ function sizes(rows, columns, minSize) {
   db.run("create table released (region text, age_band text, amount integer)");
   for (const r of rows) db.run("insert into released values (?, ?, ?)", r);
   const sql = groupSize
-    .replace("{{table}}", "released")
-    .replace("{{columns}}", columns)
+    .replaceAll("{{table}}", "released")
+    .replaceAll("{{columns}}", columns)
     .replaceAll("{{min_size}}", String(minSize));
   expect(sql).not.toMatch(/\{\{\w+\}\}/);
   return db.query(sql).get();
