@@ -206,7 +206,7 @@ with batch as (
   from {{ ref('stg_orders_checked') }}
   where reject_reason is null
   {% if is_incremental() %}
-    and _loaded_at >= (select max(_loaded_at) from {{ this }})
+    and _loaded_at >= (select coalesce(max(_loaded_at), timestamp '1900-01-01') from {{ this }})
   {% endif %}
 ),
 

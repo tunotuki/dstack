@@ -136,7 +136,7 @@ The dead-letter table keeps, per entry: `dead_letter_id` (the record and the loa
 
 *Measured*: the 3 bad rows were quarantined with their original values and reasons (`o4` `amount is not an integer`, `o5` `status is not allowed`, and the row with no key `order_id is missing`), every entry carried `failed_at`, a rerun added no entry and left every `failed_at` as it was, and the clean table and the dead-letter table each equaled a full refresh.
 
-One defect *measured* when broken. The dead-letter table is empty after the first delivery, so `select max(_loaded_at) from {{ this }}` is null, and `_loaded_at >= null` keeps no row: with that filter the 3 bad rows of the second delivery were in no table, and the run exited 0. The model uses `coalesce(max(_loaded_at), timestamp '1900-01-01')`.
+One defect *measured* when broken. The dead-letter table is empty after the first delivery, so `select max(_loaded_at) from {{ this }}` is null, and `_loaded_at >= null` keeps no row: with that filter the 3 bad rows of the second delivery were in no table, and the run exited 0. The model uses `coalesce(max(_loaded_at), timestamp '1900-01-01')`. The clean model has the same filter and the same defect, also *measured*: when the first delivery was all bad rows, `orders` was empty, and with `max()` alone a later good delivery exited 0 and still left `orders` empty. It uses the same `coalesce`.
 
 ### Reprocess
 
@@ -148,6 +148,12 @@ An entry is **open** until something resolves it. The open view lists one row pe
 4. **Nothing can fix it** (the row with no key): write its `record_id` and the reason into the discards table. It leaves the open view and stays in the dead-letter table. *Measured*: the open view then held 0 entries and the table still held the row.
 
 Replay only after the cause is fixed. *Measured*: replaying `amount is not an integer` with nothing fixed added an attempt, not an entry to the open list (`o4` at 2 attempts, still 2 open entries, not 3), and failed the budget below, because the whole replay delivery was rejected. A replay that trips the budget says the fix did not work.
+
+Limits (read from the models; not run):
+
+- An entry closes on any later row of the same key that passes the rules, so a resend of an old version (new `_loaded_at`, old `updated_at`) closes it too. The open view does not check that `orders` took the row.
+- The dead-letter table is append-only and its filter starts from `coalesce`, so emptying it or deleting its newest `_loaded_at` makes the bad rows still in landing come back with a new `failed_at`. Purge only after the same rows have expired from landing.
+- `--full-refresh` rebuilds the table and sets every `failed_at` again, so the original failure times are lost.
 
 ### Watch the count, and set a limit
 

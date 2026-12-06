@@ -649,6 +649,28 @@ check(
 )
 check(says("`coalesce(max(_loaded_at), timestamp '1900-01-01')`"), "ingest-patterns names the guard")
 
+step("dead letter: a first delivery of only bad rows leaves the clean table empty, and the next good delivery must load")
+ALL_BAD = [("b1", "placed", "x1", "2026-03-01 10:00", T1), ("b2", "placed", "x2", "2026-03-01 11:00", T1)]
+GOOD_NEXT = [("c1", "placed", "100", "2026-03-02 10:00", T2), ("c2", "placed", "200", "2026-03-02 11:00", T2)]
+firstbad = Project(*DL_MODELS)
+firstbad.load("orders_landed", ALL_BAD)
+code, output = firstbad.dbt("build")
+check(code == 1 and firstbad.query("select count(*) as n from dev.orders")[0]["n"] == 0, "an all-bad first delivery fails the budget and leaves orders empty")
+firstbad.load("orders_landed", GOOD_NEXT)
+code, output = firstbad.dbt("build", "--vars", "{dead_letter_max_open: 50, dead_letter_max_share: 1.0}")
+check(code == 0 and {r["order_id"] for r in firstbad.query("select order_id from dev.orders")} == {"c1", "c2"}, "the next good delivery loads into the empty clean table")
+nomax = Project(*DL_MODELS)
+text = (nomax.root / "models/orders.sql").read_text()
+guard = "select coalesce(max(_loaded_at), timestamp '1900-01-01') from"
+assert guard in text
+(nomax.root / "models/orders.sql").write_text(text.replace(guard, "select max(_loaded_at) from"))
+nomax.load("orders_landed", ALL_BAD)
+nomax.dbt("build")
+nomax.load("orders_landed", GOOD_NEXT)
+code, output = nomax.dbt("build", "--vars", "{dead_letter_max_open: 50, dead_letter_max_share: 1.0}")
+check(code == 0 and nomax.query("select count(*) as n from dev.orders")[0]["n"] == 0, "with max() alone in the clean model, the good delivery exits 0 and orders stays empty")
+check(says("the same `coalesce`"), "ingest-patterns names the guard for the clean model")
+
 step("dead letter: a rule fix alone changes nothing; a replay sends the rows through the normal path")
 dl.load("orders_landed", [("o2", "shipped", "200", "2026-03-03 09:00", "2026-03-04 01:00")])
 code, output = dl.dbt("build")
