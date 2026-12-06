@@ -53,6 +53,25 @@ jobs:
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/ops_scenarios.py
       - name: Classify, hash, and erase on the protect-shop project
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/protect_scenarios.py
+      - name: Run the CI and deploy workflow templates on the deliver-shop project
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/deliver_scenarios.py
+
+  terraform-template:
+    name: Terraform template
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # init downloads the google provider and validate checks the template; no credentials, nothing applied.
+      # The 1.17.3 tag is mutable, so the digest is what pins it.
+      - name: Validate data-delivery's iac.tf
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE/plugins/dstack/skills/data-delivery/references:/src:ro" \
+            --entrypoint sh \
+            hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f \
+            -c 'mkdir /t && cp /src/iac.tf /t/ && cd /t && terraform init -backend=false -input=false && terraform validate && terraform fmt -check iac.tf'
 
   windows-hooks:
     name: Windows session hooks
