@@ -12,7 +12,7 @@
 set -euo pipefail
 root=$1
 shift
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))  # native path for python on Windows
 pairs=${*:-before-a=9149a8c after-a=762da91 after-b=59212e2}
 cases=${CASES:-dup late pii retry rename stopped}
 py=${PYTHON:-python}
