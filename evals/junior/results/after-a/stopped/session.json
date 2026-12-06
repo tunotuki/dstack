@@ -24,7 +24,9 @@
   "de-mode",
   "incident-triage"
  ],
- "skills_read": [],
+ "skills_read": [
+  "incident-triage"
+ ],
  "de_mode": true,
  "junior_path_opened": false,
  "playbooks_opened": [],

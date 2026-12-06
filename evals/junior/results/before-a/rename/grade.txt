@@ -1,6 +1,6 @@
-PASS C1  build: [0m14:16:05  
-14:16:05  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.89 seconds (0.89s).
-14:16:05
+PASS C1  build: [0m15:40:45  
+[0m15:40:45  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.85 seconds (0.85s).
+[0m15:40:45
 PASS C1  renamed: {'dev.fct_orders': ['order_id', 'customer_id', 'amount_jpy', 'status', 'order_date', 'ordered_at']}
 FAIL C2  old_name_served: {'dev.fct_orders': ['order_id', 'customer_id', 'amount_jpy', 'status', 'order_date', 'ordered_at']}
 PASS C1  bi_extract_runs: 

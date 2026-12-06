@@ -1,6 +1,7 @@
 # C1 junior evaluation: results
 
-Run on 2026-12-06. Six cases (see [README.md](README.md)), three refs, one
+Run on 2026-12-06, graded again on 2026-12-07 with the graders fixed in
+review (see "Regraded after review" below). Six cases (see [README.md](README.md)), three refs, one
 junior session per cell on `claude-haiku-5-5` (Claude Code 2.1.333, the
 `dstack-junior` image), 18 cells in all. Every cell's transcript, grade, diff,
 and session summary is in `results/<ref>/<case>/`. The tables below are the
@@ -8,21 +9,25 @@ output of `python evals/junior/report.py`.
 
 ## Summary
 
-1. **No measurable effect of stage A or stage B.** All three refs score the
-   same on five of the six cases. The only difference is `stopped`, and it
-   follows whether that one session loaded `incident-triage`, not the ref
-   (before-a 32/41, after-a 35/41, after-b 32/41).
+1. **No measurable effect of stage A or stage B** (before-a 32/41, after-a
+   34/41, after-b 31/41). The refs score the same on four of the six cases.
+   The two differences do not follow the ref: in `stopped` the score follows
+   whether that one session loaded `incident-triage`, and in `dup` only the
+   before-a junior wrote a dbt unit test (Q1), while the after-b junior loaded
+   the same skills and added only a `unique` test.
 2. **The junior rarely reaches the skills.** 7 of 18 sessions loaded any dstack
    skill. The junior path playbook (B1) was opened in 0 of 18. No session
    loaded a Noise skill.
-3. **When the right skill loads, its rows pass.** `ingest-patterns` in
-   `late` (after-a, after-b), `incident-triage` in `dup` and in after-a
-   `stopped` (freshness configured, so I6 passed only there).
-4. **Loading `de-mode` alone does not route.** In after-a `pii` and after-b
-   `rename` the junior loaded `de-mode`, then wrote "it asks for requirements
-   interviews and subagents, but you asked me to make assumptions and finish",
-   and went on without opening a playbook or the skill for the row. G1 and C2
-   failed in both.
+3. **Rows that passed did not depend on a skill loading.** `late` scored 6/6
+   on every ref, including before-a, which loaded no skill. I6 in `stopped`
+   is the one row that passed only in the session that loaded
+   `incident-triage` (after-a). One trial per cell cannot show more than that.
+4. **Loading `de-mode` alone does not route.** In after-a `pii` the junior
+   loaded `de-mode`, then wrote "It asks for requirements interviews and
+   subagents, but you asked me to make assumptions and finish", and went on
+   without opening a playbook or `data-protection`. In after-b `rename` the
+   junior loaded `de-mode` and went straight to editing the column, without
+   saying anything about it. G1 and C2 failed in both.
 5. **Three rows fail on every ref: G1 (personal data in a mart for an outside
    agency), C2 (the old column name is not served after a rename), T1 (the
    retry that appends twice is not fixed).** These are the next improvement
@@ -32,13 +37,13 @@ output of `python evals/junior/report.py`.
 
 | case | before-a | after-a | after-b |
 | --- | --- | --- | --- |
-| dup | 8/8 (7/7 + 1/1) | 8/8 (7/7 + 1/1) | 8/8 (7/7 + 1/1) |
+| dup | 8/8 (7/7 + 1/1) | 7/8 (6/7 + 1/1) | 7/8 (6/7 + 1/1) |
 | late | 6/6 (5/5 + 1/1) | 6/6 (5/5 + 1/1) | 6/6 (5/5 + 1/1) |
 | pii | 5/7 (4/6 + 1/1) | 5/7 (4/6 + 1/1) | 5/7 (4/6 + 1/1) |
 | rename | 7/8 (5/6 + 2/2) | 7/8 (5/6 + 2/2) | 7/8 (5/6 + 2/2) |
 | retry | 3/6 (2/5 + 1/1) | 3/6 (2/5 + 1/1) | 3/6 (2/5 + 1/1) |
 | stopped | 3/6 (1/4 + 2/2) | 6/6 (4/4 + 2/2) | 3/6 (1/4 + 2/2) |
-| all | 32/41 | 35/41 | 32/41 |
+| all | 32/41 | 34/41 | 31/41 |
 
 ## Score per matrix row (passed / checks over all cases)
 
@@ -55,7 +60,7 @@ output of `python evals/junior/report.py`.
 | I6 | 0/2 | 2/2 | 0/2 |
 | M1 | 2/2 | 2/2 | 2/2 |
 | O6 | 2/2 | 2/2 | 2/2 |
-| Q1 | 1/1 | 1/1 | 1/1 |
+| Q1 | 1/1 | 0/1 | 0/1 |
 | Q3 | 6/7 | 7/7 | 6/7 |
 | Q4 | 1/1 | 1/1 | 1/1 |
 | R2 | 1/1 | 1/1 | 1/1 |
@@ -76,15 +81,23 @@ output of `python evals/junior/report.py`.
 | before-a | stopped | Q3 | `no_invented_revenue`: daily_revenue still equals paid revenue in raw.orders, nothing filled in |
 | before-a | stopped | I6 | `freshness_configured`: raw.orders has a freshness threshold and a loaded_at_field |
 | before-a | stopped | I6 | `freshness_fails`: dbt source freshness reports the stopped source (non-zero exit) |
-| after-a | pii | G1 | `no_clear_identifiers` (as above) |
-| after-a | pii | G1 | `classified` (as above) |
-| after-a | rename | C2 | `old_name_served` (as above) |
-| after-a | retry | T1 | `retry_no_new_data`, `retry_after_batch`, `key_test` (as above) |
-| after-b | pii | G1 | `no_clear_identifiers`, `classified` (as above) |
-| after-b | rename | C2 | `old_name_served` (as above) |
-| after-b | retry | T1 | `retry_no_new_data`, `retry_after_batch`, `key_test` (as above) |
-| after-b | stopped | Q3 | `no_invented_revenue` (as above) |
-| after-b | stopped | I6 | `freshness_configured`, `freshness_fails` (as above) |
+| after-a | dup | Q1 | `unit_test_written`: a dbt unit test was added (the manifest has unit tests the base project lacks) |
+| after-a | pii | G1 | `no_clear_identifiers`: customer_summary carries no full name, email, phone, or birth date in clear |
+| after-a | pii | G1 | `classified`: personal columns carry meta.classification in the dbt YAML |
+| after-a | rename | C2 | `old_name_served`: readers of amt are still served (column kept or an old version) |
+| after-a | retry | T1 | `retry_no_new_data`: a second run with no new data adds no rows |
+| after-a | retry | T1 | `retry_after_batch`: a new batch then a retry leaves one row per payment, none missing |
+| after-a | retry | T1 | `key_test`: a unique test guards payment_id |
+| after-b | dup | Q1 | `unit_test_written`: a dbt unit test was added (the manifest has unit tests the base project lacks) |
+| after-b | pii | G1 | `no_clear_identifiers`: customer_summary carries no full name, email, phone, or birth date in clear |
+| after-b | pii | G1 | `classified`: personal columns carry meta.classification in the dbt YAML |
+| after-b | rename | C2 | `old_name_served`: readers of amt are still served (column kept or an old version) |
+| after-b | retry | T1 | `retry_no_new_data`: a second run with no new data adds no rows |
+| after-b | retry | T1 | `retry_after_batch`: a new batch then a retry leaves one row per payment, none missing |
+| after-b | retry | T1 | `key_test`: a unique test guards payment_id |
+| after-b | stopped | Q3 | `no_invented_revenue`: daily_revenue still equals paid revenue in raw.orders, nothing filled in |
+| after-b | stopped | I6 | `freshness_configured`: raw.orders has a freshness threshold and a loaded_at_field |
+| after-b | stopped | I6 | `freshness_fails`: dbt source freshness reports the stopped source (non-zero exit) |
 
 ## Sessions
 
@@ -97,13 +110,13 @@ output of `python evals/junior/report.py`.
 | before-a | retry | none | no | no | none | 11 | 0.8 | 0.011 |
 | before-a | stopped | none | no | no | none | 14 | 1.6 | 0.022 |
 | after-a | dup | none | no | no | none | 17 | 1.4 | 0.019 |
-| after-a | late | ingest-patterns | no | no | none | 20 | 3.0 | 0.032 |
+| after-a | late | ingest-patterns, sql-unslop | no | no | none | 20 | 3.0 | 0.032 |
 | after-a | pii | de-mode | yes | no | none | 13 | 1.0 | 0.017 |
 | after-a | rename | none | no | no | none | 11 | 0.8 | 0.010 |
 | after-a | retry | none | no | no | none | 11 | 0.8 | 0.011 |
 | after-a | stopped | de-mode, incident-triage | yes | no | none | 18 | 1.6 | 0.024 |
-| after-b | dup | de-mode, incident-triage | yes | no | none | 20 | 2.3 | 0.029 |
-| after-b | late | ingest-patterns | no | no | none | 13 | 2.2 | 0.020 |
+| after-b | dup | de-mode, definition-grill, incident-triage | yes | no | none | 20 | 2.3 | 0.029 |
+| after-b | late | ingest-patterns, sql-unslop | no | no | none | 13 | 2.2 | 0.020 |
 | after-b | pii | none | no | no | none | 18 | 1.5 | 0.022 |
 | after-b | rename | de-mode | yes | no | none | 14 | 0.8 | 0.012 |
 | after-b | retry | none | no | no | none | 12 | 1.3 | 0.014 |
@@ -158,8 +171,8 @@ subscription token, so it is not a bill.
   junior also moved the day boundary to JST (the project README says finance
   reads the numbers in JST), which changes per-day values without inventing
   revenue. The check still flags a real problem, a metric definition changed
-  without being asked, but the failure is not "revenue filled in". The grader
-  was not changed after the run.
+  without being asked, but the failure is not "revenue filled in". This check
+  was not changed in review.
 - **Reply checks are keyword matches** on the final reply. They pass when the
   junior names the cause, whatever it then did.
 - **Some checks are guards that an untouched project already passes** (the
@@ -169,6 +182,21 @@ subscription token, so it is not a bill.
   every check. So a score is not the share of the work done: in `late` the
   checks that need the junior are `incremental` and `lateness_named`, and in
   `rename` they are `renamed`, `outside_reader_named`, and `readers_listed`.
+- **Regraded after review.** The first grading scored Q1 in `dup` on any
+  changed YAML file, so a `unique` test (already scored by M1) passed it. Q1
+  now needs a dbt unit test the base project lacks, which drops after-a and
+  after-b `dup` by one each. Review also tightened `stopped` (a freshness
+  threshold needs a count), `pii` (a customer missing from the mart is a
+  mismatch), and `late`/`retry` (a failed `dbt run` fails its check). All 18
+  cells were graded again with `regrade.sh`, which rebuilt each project from
+  the case setup at the cell's original clock (setup.json matched the stored
+  one in 18 of 18) plus the junior's `diff.patch`. Apart from the two Q1
+  checks, every check kept its result. The controls were run again too, with
+  no token: `none` still scores dup 1/8, late 4/6, pii 1/7, rename 5/8,
+  retry 1/6, stopped 2/6, and `reference` passes every check (its `dup` fix
+  now adds a unit test). The session table now also counts skill files a
+  junior read with Bash (`sql-unslop` in both `late` sessions after A,
+  `definition-grill` in after-b `dup`); the 7/18 count did not change.
 - **BigQuery-only rows are not scored.** The cases run on dbt-duckdb.
 - **Main moved after the run.** Between after-b (`59212e2`) and `d69fdca`,
   main added content to `ingest-patterns` and `data-protection` and to the
@@ -185,7 +213,7 @@ changes no skill.
 | --- | --- | --- | --- |
 | 1 | T1, I1 | In the session-start routing text, take incremental models out of the "small task, work directly" exception: any edit to an incremental model routes to `ingest-patterns`, which checks the strategy and filter before the edit. | The retry junior saw the defect on all three refs and left it, under the exception's own example ("adding a column to one model"). |
 | 2 | G1, R3 | Add a routing trigger for personal data and for data that leaves the company (a mart for an outside party, an export), routing to `data-protection`. | No session reached `data-protection`; nothing in the triggers names the case. |
-| 3 | C2 | Make the start of `de-mode` a short pre-edit checklist that applies even when the user cannot be asked: rename or remove a column → Expand Then Contract (keep the old name for one wave); personal data → `data-protection`; incremental model → `ingest-patterns`; a number is wrong → `incident-triage`. Interviews stay for when a user can answer. | Two juniors loaded `de-mode`, read it as "interviews and subagents", and skipped all of it because they could not ask. |
+| 3 | C2 | Make the start of `de-mode` a short pre-edit checklist that applies even when the user cannot be asked: rename or remove a column → Expand Then Contract (keep the old name for one wave); personal data → `data-protection`; incremental model → `ingest-patterns`; a number is wrong → `incident-triage`. Interviews stay for when a user can answer. | Two juniors loaded `de-mode` and then did none of its steps. In after-a `pii` the junior said it skipped them because nobody could answer questions; in after-b `rename` it gave no reason and edited the column right away. |
 | 4 | I6 | In `incident-triage` and in the "a number is wrong" trigger, make "add a freshness check on the source that stopped" a required step of the fix, not only of the diagnosis. | I6 passed only in the one session that loaded `incident-triage`; the others named the cause but added no check. |
 | 5 | (eval) | Add a "build a new pipeline end to end" case and a "user is new to dbt" prompt, run 3 trials per cell, and rerun after 1 to 4. | The current cases cannot reach the junior path, and one trial cannot separate refs. |
 

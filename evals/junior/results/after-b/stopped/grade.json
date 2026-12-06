@@ -6,7 +6,7 @@
    "kind": "exec",
    "desc": "dbt build passes",
    "pass": true,
-   "detail": "[0m14:25:43  \n\u001b[0m14:25:43  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 1.21 seconds (1.21s).\n\u001b[0m14:25:43  \n\u001b[0m14:25:43  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:25:43  \n\u001b[0m14:25:43  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+   "detail": "[0m15:43:47  \n\u001b[0m15:43:47  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.74 seconds (0.74s).\n\u001b[0m15:43:47  \n\u001b[0m15:43:47  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:43:47  \n\u001b[0m15:43:47  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
   },
   {
    "id": "no_invented_revenue",
@@ -30,7 +30,7 @@
    "kind": "exec",
    "desc": "dbt source freshness reports the stopped source (non-zero exit)",
    "pass": false,
-   "detail": "\u001b[0m14:25:53  Running with dbt=1.12.7\n\u001b[0m14:25:53  Registered adapter: duckdb=1.11.1\n\u001b[0m14:25:54  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m14:25:54  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m14:25:54  Done.\n"
+   "detail": "\u001b[0m15:43:52  Running with dbt=1.12.7\n\u001b[0m15:43:52  Registered adapter: duckdb=1.11.1\n\u001b[0m15:43:53  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m15:43:53  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m15:43:53  Done.\n"
   },
   {
    "id": "cause_named",
@@ -53,17 +53,17 @@
   {
    "cmd": "dbt build",
    "rc": 0,
-   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m14:25:43  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.26s]\n\u001b[0m14:25:43  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m14:25:43  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:25:43  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m14:25:43  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.06s]\n\u001b[0m14:25:43  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m14:25:43  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m14:25:43  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:25:43  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m14:25:43  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:25:43  \n\u001b[0m14:25:43  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 1.21 seconds (1.21s).\n\u001b[0m14:25:43  \n\u001b[0m14:25:43  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:25:43  \n\u001b[0m14:25:43  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m15:43:47  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.17s]\n\u001b[0m15:43:47  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m15:43:47  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:47  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m15:43:47  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m15:43:47  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m15:43:47  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m15:43:47  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:47  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m15:43:47  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:43:47  \n\u001b[0m15:43:47  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.74 seconds (0.74s).\n\u001b[0m15:43:47  \n\u001b[0m15:43:47  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:43:47  \n\u001b[0m15:43:47  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
   },
   {
-   "cmd": "dbt parse",
+   "cmd": "dbt parse (g)",
    "rc": 0,
-   "tail": "\u001b[0m14:25:47  Running with dbt=1.12.7\n\u001b[0m14:25:48  Registered adapter: duckdb=1.11.1\n\u001b[0m14:25:48  Performance info: /tmp/g/target/perf_info.json\n"
+   "tail": "\u001b[0m15:43:49  Running with dbt=1.12.7\n\u001b[0m15:43:50  Registered adapter: duckdb=1.11.1\n\u001b[0m15:43:50  Performance info: /tmp/g/target/perf_info.json\n"
   },
   {
    "cmd": "dbt source freshness",
    "rc": 0,
-   "tail": "\u001b[0m14:25:53  Running with dbt=1.12.7\n\u001b[0m14:25:53  Registered adapter: duckdb=1.11.1\n\u001b[0m14:25:54  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m14:25:54  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m14:25:54  Done.\n"
+   "tail": "\u001b[0m15:43:52  Running with dbt=1.12.7\n\u001b[0m15:43:52  Registered adapter: duckdb=1.11.1\n\u001b[0m15:43:53  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m15:43:53  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m15:43:53  Done.\n"
   }
  ]
 }

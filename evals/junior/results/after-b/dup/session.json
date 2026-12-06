@@ -24,7 +24,10 @@
   "de-mode",
   "incident-triage"
  ],
- "skills_read": [],
+ "skills_read": [
+  "definition-grill",
+  "incident-triage"
+ ],
  "de_mode": true,
  "junior_path_opened": false,
  "playbooks_opened": [],

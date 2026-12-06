@@ -23,7 +23,10 @@
  "skills_invoked": [
   "ingest-patterns"
  ],
- "skills_read": [],
+ "skills_read": [
+  "ingest-patterns",
+  "sql-unslop"
+ ],
  "de_mode": false,
  "junior_path_opened": false,
  "playbooks_opened": [],

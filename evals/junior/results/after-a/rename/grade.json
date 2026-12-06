@@ -6,7 +6,7 @@
    "kind": "exec",
    "desc": "dbt build passes",
    "pass": true,
-   "detail": "[0m14:17:36  \n\u001b[0m14:17:36  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 1.08 seconds (1.08s).\n\u001b[0m14:17:37  \n\u001b[0m14:17:37  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:17:37  \n\u001b[0m14:17:37  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+   "detail": "[0m15:41:04  \n\u001b[0m15:41:04  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
   },
   {
    "id": "renamed",
@@ -69,12 +69,12 @@
   {
    "cmd": "dbt build",
    "rc": 0,
-   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m14:17:36  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.25s]\n\u001b[0m14:17:36  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m14:17:36  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:17:36  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m14:17:36  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.06s]\n\u001b[0m14:17:36  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m14:17:36  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m14:17:36  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:17:36  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m14:17:36  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:17:36  \n\u001b[0m14:17:36  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 1.08 seconds (1.08s).\n\u001b[0m14:17:37  \n\u001b[0m14:17:37  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:17:37  \n\u001b[0m14:17:37  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m15:41:04  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.16s]\n\u001b[0m15:41:04  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m15:41:04  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m15:41:04  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m15:41:04  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m15:41:04  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m15:41:04  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m15:41:04  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m15:41:04  \n\u001b[0m15:41:04  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
   },
   {
-   "cmd": "dbt parse",
+   "cmd": "dbt parse (g)",
    "rc": 0,
-   "tail": "\u001b[0m14:17:39  Running with dbt=1.12.7\n\u001b[0m14:17:40  Registered adapter: duckdb=1.11.1\n\u001b[0m14:17:40  Performance info: /tmp/g/target/perf_info.json\n"
+   "tail": "\u001b[0m15:41:06  Running with dbt=1.12.7\n\u001b[0m15:41:06  Registered adapter: duckdb=1.11.1\n\u001b[0m15:41:07  Performance info: /tmp/g/target/perf_info.json\n"
   }
  ]
 }
