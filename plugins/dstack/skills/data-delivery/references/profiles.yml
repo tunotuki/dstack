@@ -1,4 +1,4 @@
-# profiles.yml for a dbt project on BigQuery with the three targets of data-delivery. Commit it at the repository
+# profiles.yml for a dbt project on BigQuery with the targets of data-delivery (stg is optional). Commit it at the repository
 # root; it holds no secret. Every target authenticates with `method: oauth`, which uses Application Default
 # Credentials: a developer's `gcloud auth application-default login`, and in CI and deploy the short-lived
 # credential the google-github-actions/auth step writes from Workload Identity Federation. What each target may
@@ -11,8 +11,9 @@ my_project:
     dev:
       type: bigquery
       method: oauth
-      project: my-company-data-dev
-      dataset: "dbt_{{ env_var('DBT_DEV_USER') }}"   # one dataset per developer
+      # dbt-ci.yml's verify step sets DBT_DEV_PROJECT to the CI project, where the CI service account may write
+      project: "{{ env_var('DBT_DEV_PROJECT', 'my-company-data-dev') }}"
+      dataset: "dbt_{{ env_var('DBT_DEV_USER') }}"   # one dataset per developer (or per CI verify run)
       location: US
       threads: 4
       job_execution_timeout_seconds: 600
@@ -26,6 +27,14 @@ my_project:
       threads: 4
       job_execution_timeout_seconds: 600
       maximum_bytes_billed: 50000000000
+    stg:                                              # only if you keep a long-lived staging (data-delivery, section 1)
+      type: bigquery
+      method: oauth
+      project: my-company-data-stg
+      dataset: analytics
+      location: US
+      threads: 8
+      job_execution_timeout_seconds: 3600
     prod:
       type: bigquery
       method: oauth

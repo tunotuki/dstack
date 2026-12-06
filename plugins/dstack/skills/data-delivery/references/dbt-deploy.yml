@@ -2,12 +2,16 @@
 #
 # On every push to main it builds, in production, the models the merge changed and everything downstream of them,
 # compared with the manifest of the last successful deploy, and publishes the new manifest only when the build
-# succeeded, so a failed deploy is selected again by the next one. Without a published manifest (the first deploy,
-# or a manifest that cannot be read) it builds the whole project.
+# succeeded, so a failed deploy is selected again by the next one. When no manifest has been published yet (the
+# first deploy) it builds the whole project; any other failure to fetch it fails the job.
 #
-# Before use: set the repository variables DBT_STATE_BUCKET, GCP_WIF_PROVIDER, and DBT_DEPLOY_SERVICE_ACCOUNT;
-# protect the `production` environment with required reviewers if a person must approve each deploy. The
-# scheduled production run (pipeline-ops) keeps running the whole project; this workflow only applies a merge.
+# Before use: set the repository variables DBT_STATE_BUCKET, GCP_WIF_DEPLOY_PROVIDER (the deploy pool's provider
+# in references/iac.tf), and DBT_DEPLOY_SERVICE_ACCOUNT. The job's OIDC subject names the `production`
+# environment but not the branch, and an environment accepts every branch by default: restrict `production` to
+# main (Settings > Environments > production > Deployment branches and tags; private repositories need GitHub
+# Pro, Team, or Enterprise), and let the deploy service account trust only tokens whose ref is refs/heads/main,
+# as iac.tf's deploy pool does. Add required reviewers if a person must approve each deploy. The scheduled
+# production run (pipeline-ops) keeps running the whole project; this workflow only applies a merge.
 name: dbt deploy
 
 on:
@@ -45,15 +49,20 @@ jobs:
         run: pip install -r requirements.txt
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          workload_identity_provider: ${{ vars.GCP_WIF_DEPLOY_PROVIDER }}
           service_account: ${{ vars.DBT_DEPLOY_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
 
       - name: Fetch the last deployed manifest
         run: |
+          case "$DBT_STATE_URI" in gs:///*) echo "::error::DBT_STATE_BUCKET is not set"; exit 1 ;; esac
           mkdir -p prod-state
-          if ! gcloud storage cp "$DBT_STATE_URI/manifest.json" prod-state/manifest.json; then
+          if ! gcloud storage cp "$DBT_STATE_URI/manifest.json" prod-state/manifest.json 2> fetch.err; then
+            cat fetch.err >&2
             rm -f prod-state/manifest.json
+            # Only a manifest that does not exist yet means "build everything"; a denied or failed read must not
+            # turn every deploy into a full production build.
+            grep -q "matched no objects" fetch.err || exit 1
             echo "::warning::no deployed manifest; this deploy builds the whole project"
           fi
 

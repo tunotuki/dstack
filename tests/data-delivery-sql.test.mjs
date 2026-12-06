@@ -46,6 +46,11 @@ describe("data-delivery orphans.sql", () => {
     expect(orphans(tables, ["analytics"], owned)).toEqual([]);
   });
 
+  test("with nothing built, the fallback select from SKILL.md lists every relation in the named schemas", () => {
+    const rows = orphans(tables, ["analytics"], [["", ""]]);
+    expect(rows.map((r) => r.table_name)).toEqual(["fct_orders", "fct_orders_v2", "stg_orders"]);
+  });
+
   test("compares names without regard to case", () => {
     const rows = orphans([["Analytics", "FCT_Orders", "BASE TABLE"]], ["analytics"], [["analytics", "fct_orders"]]);
     expect(rows).toEqual([]);

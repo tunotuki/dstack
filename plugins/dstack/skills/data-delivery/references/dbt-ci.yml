@@ -6,9 +6,11 @@
 #
 # Before use: replace <pipeline> with the name of the project's verify skill (quality-watch writes it); set the
 # repository variables DBT_STATE_BUCKET (where the deploy workflow publishes production's manifest),
-# GCP_WIF_PROVIDER, and DBT_CI_SERVICE_ACCOUNT; pin dbt in requirements.txt; put profiles.yml with dev, ci, and
-# prod targets at the repository root; and copy drop_ci_schemas.sql into macros/. The CI service account writes
-# only to its own project or ci_ datasets and reads production; it never writes production. Pull requests from
+# GCP_WIF_PROVIDER, DBT_CI_SERVICE_ACCOUNT, and DBT_CI_PROJECT (the CI project); pin dbt in requirements.txt; put
+# profiles.yml with dev, ci, and prod targets at the repository root (references/profiles.yml); and copy
+# drop_ci_schemas.sql into macros/. The CI service account writes only to its own project or ci_ datasets and
+# reads production and the sources; it never writes production. The verify skill builds with the dev target, so
+# its step points dev at the CI project (DBT_DEV_PROJECT) and a per-run dataset (DBT_DEV_USER). Pull requests from
 # forks get no OIDC token, so authentication fails for them; this workflow is for the repository's own branches.
 name: dbt CI
 
@@ -34,7 +36,7 @@ jobs:
       DBT_PROFILES_DIR: .
       DBT_CI_SCHEMA: ci_pr_${{ github.event.pull_request.number }}
       DBT_STATE_URI: gs://${{ vars.DBT_STATE_BUCKET }}/prod
-      # The PR carries the label only after the readers of the broken model have moved (see data-delivery, step 4).
+      # The PR carries the label only after the readers of the broken model have moved (see data-delivery, section 3).
       CONTRACT_BREAK_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'contract-break-approved') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,6 +69,11 @@ jobs:
           dbt build --target ci --select state:modified+ --defer --state prod-state --warn-error-options "$options"
 
       - name: Prove the numbers with the verify skill
+        env:
+          # The verify skill builds the whole project with --target dev. Point dev at the CI project, where the CI
+          # service account may create datasets, and at a dataset named for this pull request.
+          DBT_DEV_PROJECT: ${{ vars.DBT_CI_PROJECT }}
+          DBT_DEV_USER: ci_pr_${{ github.event.pull_request.number }}_verify
         run: |
           python .claude/skills/verify-<pipeline>/scripts/verify.py launch
           python .claude/skills/verify-<pipeline>/scripts/verify.py drive

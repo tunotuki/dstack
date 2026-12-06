@@ -1,9 +1,10 @@
-# Three targets, as data-delivery sets them up, each in its own DuckDB file, so a target can only write where
+# Four targets, as data-delivery sets them up, each in its own DuckDB file, so a target can only write where
 # its file is. tests/dbt/deliver_scenarios.py copies the dbt-shop fixture's models and seeds next to this file.
 #   dev   a developer's build; the schema comes from DBT_DEV_SCHEMA (one per person), and the file from
 #         DBT_SHOP_DB, which the verify-dbt-shop skill points at its scratch file
 #   ci    one schema per pull request (DBT_CI_SCHEMA) in the CI file; production is attached read-only, so
 #         --defer can read unchanged parents there and nothing can write it
+#   stg   an optional long-lived staging copy of production, in its own file, used here for schema resolution
 #   prod  production, written only by the deploy workflow
 dbt_shop:
   target: dev
@@ -20,6 +21,10 @@ dbt_shop:
         - path: "{{ env_var('DELIVER_PROD_DB') }}"
           alias: prod
           read_only: true
+    stg:
+      type: duckdb
+      path: "{{ env_var('DELIVER_STG_DB', 'stg.duckdb') }}"
+      schema: analytics
     prod:
       type: duckdb
       path: "{{ env_var('DELIVER_PROD_DB') }}"

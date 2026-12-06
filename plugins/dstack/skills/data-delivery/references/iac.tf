@@ -28,6 +28,18 @@ variable "github_repository" {
   description = "owner/name of the repository whose workflows may act as the service accounts."
 }
 
+variable "source_project" {
+  type        = string
+  default     = null
+  description = "Project that holds the source (raw) datasets dbt reads; defaults to prod_project."
+}
+
+variable "source_datasets" {
+  type        = list(string)
+  default     = ["raw"]
+  description = "Source datasets the dbt project's sources read. CI and deploy both build from them."
+}
+
 variable "location" {
   type    = string
   default = "US"
@@ -44,6 +56,11 @@ resource "google_bigquery_dataset" "analytics" {
   location                   = var.location
   max_time_travel_hours      = 168 # 7 days, the most time travel allows; see data-delivery, section 7
   delete_contents_on_destroy = false
+}
+
+# Source datasets are loaded by the ingestion pipeline, not by dbt; they are read here, not declared.
+locals {
+  source_project = coalesce(var.source_project, var.prod_project)
 }
 
 # ------------------------------------------------------------------ service accounts
@@ -71,6 +88,25 @@ resource "google_bigquery_dataset_iam_member" "ci_reads_analytics" {
   dataset_id = google_bigquery_dataset.analytics.dataset_id
   role       = "roles/bigquery.dataViewer"
   member     = "serviceAccount:${google_service_account.ci.email}"
+}
+
+# CI and deploy both read the sources: a pull request that changes a staging model builds it from source() (there
+# is no unchanged parent to defer to), the verify skill builds the whole project from sources, and the deploy
+# builds production from them.
+resource "google_bigquery_dataset_iam_member" "ci_reads_sources" {
+  for_each   = toset(var.source_datasets)
+  project    = local.source_project
+  dataset_id = each.value
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${google_service_account.ci.email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "deploy_reads_sources" {
+  for_each   = toset(var.source_datasets)
+  project    = local.source_project
+  dataset_id = each.value
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${google_service_account.deploy.email}"
 }
 
 # Deploy: run jobs in production and write the production dataset. Add a custom role with
@@ -113,10 +149,20 @@ resource "google_storage_bucket_iam_member" "deploy_writes_state" {
 }
 
 # ------------------------------------------------------------------ keyless auth from GitHub Actions
+# Two pools. A principal is named by its pool, not by the provider that admitted it, so a binding on the deploy
+# account to a subject in a shared pool would also match a token the CI provider admitted. The deploy pool's
+# provider admits a token only from the repository's main branch in its production environment, and only that
+# pool may act as the deploy account.
+#
+# A job that names an environment gets the subject repo:<owner>/<repo>:environment:<name>, which carries no
+# branch, and an environment allows every branch by default. So also restrict the GitHub environment
+# `production` to the main branch (Settings > Environments > production > Deployment branches and tags >
+# Selected branches and tags > main); private repositories need GitHub Pro, Team, or Enterprise for that.
+# The ref condition below holds either way.
 resource "google_iam_workload_identity_pool" "github" {
   project                   = var.prod_project
   workload_identity_pool_id = "github"
-  display_name              = "GitHub Actions"
+  display_name              = "GitHub Actions: CI"
 }
 
 resource "google_iam_workload_identity_pool_provider" "github" {
@@ -134,8 +180,36 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   }
 }
 
+resource "google_iam_workload_identity_pool" "github_deploy" {
+  project                   = var.prod_project
+  workload_identity_pool_id = "github-deploy"
+  display_name              = "GitHub Actions: deploy from main"
+}
+
+resource "google_iam_workload_identity_pool_provider" "github_deploy" {
+  project                            = var.prod_project
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github_deploy.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github-oidc"
+  attribute_mapping = {
+    "google.subject"       = "assertion.sub"
+    "attribute.repository" = "assertion.repository"
+    "attribute.ref"        = "assertion.ref"
+  }
+  # Only a job in the production environment, running on main, of this repository. The subject names the
+  # environment; the ref names the branch the workflow ran on (refs/pull/<n>/merge for a pull request).
+  attribute_condition = join(" && ", [
+    "assertion.repository == \"${var.github_repository}\"",
+    "assertion.sub == \"repo:${var.github_repository}:environment:production\"",
+    "assertion.ref == \"refs/heads/main\"",
+  ])
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
 locals {
-  pool = "projects/${data.google_project.prod.number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}"
+  pool        = "projects/${data.google_project.prod.number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github.workload_identity_pool_id}"
+  deploy_pool = "projects/${data.google_project.prod.number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.github_deploy.workload_identity_pool_id}"
 }
 
 # Any workflow run of the repository may act as the CI account.
@@ -145,15 +219,21 @@ resource "google_service_account_iam_member" "ci_from_github" {
   member             = "principalSet://iam.googleapis.com/${local.pool}/attribute.repository/${var.github_repository}"
 }
 
-# Only jobs that run in the repository's `production` environment may act as the deploy account.
-resource "google_service_account_iam_member" "deploy_from_production_environment" {
+# Only identities the deploy pool admitted (main, production environment) may act as the deploy account.
+resource "google_service_account_iam_member" "deploy_from_main_production" {
   service_account_id = google_service_account.deploy.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principal://iam.googleapis.com/${local.pool}/subject/repo:${var.github_repository}:environment:production"
+  member             = "principalSet://iam.googleapis.com/${local.deploy_pool}/attribute.repository/${var.github_repository}"
 }
 
 output "workload_identity_provider" {
-  value = google_iam_workload_identity_pool_provider.github.name
+  value       = google_iam_workload_identity_pool_provider.github.name
+  description = "GCP_WIF_PROVIDER for dbt-ci.yml."
+}
+
+output "deploy_workload_identity_provider" {
+  value       = google_iam_workload_identity_pool_provider.github_deploy.name
+  description = "GCP_WIF_DEPLOY_PROVIDER for dbt-deploy.yml."
 }
 
 output "ci_service_account" {

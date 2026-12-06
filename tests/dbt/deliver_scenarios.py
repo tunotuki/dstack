@@ -2,8 +2,8 @@
 project.
 
 The deliver-shop project is the dbt-shop fixture's models and seeds (with fct_orders' fan-out fixed, so the
-generated verify-dbt-shop skill passes on it) plus tests/fixtures/deliver-shop/profiles.yml: dev, ci, and prod
-targets in three DuckDB files, with production attached read-only to the ci target. The script asserts what the
+generated verify-dbt-shop skill passes on it) plus tests/fixtures/deliver-shop/profiles.yml: dev, ci, stg, and
+prod targets in their own DuckDB files, with production attached read-only to the ci target. The script asserts what the
 skill says:
 
   environments   the schema each target resolves to with dbt's default generate_schema_name, with an override
@@ -17,9 +17,10 @@ skill says:
                  directory; uses: steps and the pip install step are skipped. An unchanged PR, a change to one
                  mart (built alone in ci_pr_7, parents read from production), a fan-out that passes every dbt
                  test (the verify step fails it), a removed column (the build fails; with the approval label it
-                 passes), and a SQL-only break (fails even with the label). The CI schemas are dropped every time.
-  deploy         references/dbt-deploy.yml the same way: the first deploy builds everything, a merge builds only
-                 what changed, a failed deploy publishes no manifest so the next deploy selects it again, and a
+                 passes), and a column removed from the SQL alone (fails with and without the label). The CI
+                 schemas are dropped every time, and drop_ci_schemas refuses any target but ci.
+  deploy         references/dbt-deploy.yml the same way: the first deploy builds everything, a manifest fetch
+                 that fails for another reason (or an unset bucket) fails the job, a merge builds only what changed, a failed deploy publishes no manifest so the next deploy selects it again, and a
                  revert rebuilds production's numbers
   versions       converting a contracted model to versions is a breaking change to dbt; a prerelease v2 beside
                  v1, deprecation warnings, bumping latest_version, deleting v1 before and after its
@@ -115,8 +116,9 @@ class Project:
             "#!/bin/sh\n"
             "# Stand-in for `gcloud storage cp SRC DST`: gs://<bucket>/<path> is $FAKE_GCS/<bucket>/<path>.\n"
             '[ "$1 $2" = "storage cp" ] || { echo "stand-in gcloud: only storage cp" >&2; exit 2; }\n'
+            '[ -z "$FAKE_GCS_ERROR" ] || { echo "ERROR: (gcloud.storage.cp) $FAKE_GCS_ERROR" >&2; exit 1; }\n'
             'src=$(printf %s "$3" | sed "s#^gs://#$FAKE_GCS/#"); dst=$(printf %s "$4" | sed "s#^gs://#$FAKE_GCS/#")\n'
-            '[ -f "$src" ] || { echo "ERROR: (gcloud.storage.cp) URL matched no objects: $3" >&2; exit 1; }\n'
+            '[ -f "$src" ] || { printf "ERROR: (gcloud.storage.cp) The following URLs matched no objects or files:\\n%s\\n" "$3" >&2; exit 1; }\n'
             'mkdir -p "$(dirname "$dst")" && cp "$src" "$dst"\n')
         (shim / "gcloud").chmod(0o755)
         self.env = {
@@ -165,13 +167,14 @@ class Project:
                 "and schema_name like 'ci_%' order by 1").fetchall()]
 
     # ---------------------------------------------------------------- the workflow templates, as Actions runs them
-    def workflow(self, template, approved=False):
+    def workflow(self, template, approved=False, bucket="dbt-state", gcloud_error=None):
         """Run the run: steps of a workflow template in order. Returns [(step name, outcome, output)]."""
         spec = yaml.safe_load((REFS / template).read_text())
         [job] = spec["jobs"].values()
         expressions = {
             "github.event.pull_request.number": PR,
-            "vars.DBT_STATE_BUCKET": "dbt-state",
+            "vars.DBT_STATE_BUCKET": bucket,
+            "vars.DBT_CI_PROJECT": "ci-project",
             APPROVED_EXPR: "true" if approved else "false",
         }
 
@@ -183,6 +186,8 @@ class Project:
             return re.sub(r"\$\{\{(.*?)\}\}", one, str(value))
 
         env = {**self.env, **{k: expand(v) for k, v in job.get("env", {}).items()}}
+        if gcloud_error:
+            env["FAKE_GCS_ERROR"] = gcloud_error
         outcomes, failed = [], False
         for st in job["steps"]:
             name = st.get("name") or st.get("uses")
@@ -194,8 +199,9 @@ class Project:
                 continue
             script = st["run"].replace("verify-<pipeline>", "verify-dbt-shop")
             assert "${{" not in script, f"{template}: an expression inside run: ({name})"
+            step_env = {**env, **{k: expand(v) for k, v in st.get("env", {}).items()}}
             result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-                                    cwd=self.root, env=env, capture_output=True, text=True)
+                                    cwd=self.root, env=step_env, capture_output=True, text=True)
             out = plain(result.stdout + result.stderr)
             outcomes.append((name, "success" if result.returncode == 0 else f"failure ({result.returncode})", out))
             failed = failed or result.returncode != 0
@@ -206,8 +212,8 @@ class Project:
     def ci(self, approved=False):
         return Run(self.workflow("dbt-ci.yml", approved))
 
-    def deploy(self):
-        return Run(self.workflow("dbt-deploy.yml"))
+    def deploy(self, **kwargs):
+        return Run(self.workflow("dbt-deploy.yml", **kwargs))
 
 
 class Run:
@@ -251,7 +257,7 @@ step("environments: the schema each target resolves to")
 
 def schemas_by_target():
     found = {}
-    for target in ["dev", "ci", "prod"]:
+    for target in ["dev", "ci", "stg", "prod"]:
         code, out = p.dbt("ls", "--target", target, "-q", "--resource-type", "model", "--output", "json",
                           "--output-keys", "name", "schema", env={"DBT_CI_SCHEMA": CI_SCHEMA})
         assert code == 0, out
@@ -265,14 +271,16 @@ p.edit("dbt_project.yml", "    marts:\n      +materialized: table",
 default = schemas_by_target()
 print(f"  default: {default}")
 check(default["dev"]["fct_orders"] == "dev_marts" and default["ci"]["fct_orders"] == f"{CI_SCHEMA}_marts"
-      and default["prod"]["fct_orders"] == "analytics_marts",
-      "dbt's default prefixes a custom schema with the target's schema: dev_marts, ci_pr_7_marts, analytics_marts")
+      and default["stg"]["fct_orders"] == default["prod"]["fct_orders"] == "analytics_marts",
+      "dbt's default prefixes a custom schema with the target's schema: dev_marts, ci_pr_7_marts, analytics_marts "
+      "(stg and prod, each in its own database)")
 p.write("macros/generate_schema_name.sql",
         "{% macro generate_schema_name(custom_schema_name, node) -%}\n"
         "  {{ custom_schema_name if custom_schema_name else target.schema }}\n{%- endmacro %}\n")
 naive = schemas_by_target()
 print(f"  override without the target: {naive}")
-check(naive["dev"]["fct_orders"] == naive["ci"]["fct_orders"] == naive["prod"]["fct_orders"] == "marts",
+check(naive["dev"]["fct_orders"] == naive["ci"]["fct_orders"] == naive["stg"]["fct_orders"]
+      == naive["prod"]["fct_orders"] == "marts",
       "an override that returns the custom schema alone sends dev and ci to production's schema, marts")
 p.write("macros/generate_schema_name.sql",
         "{% macro generate_schema_name(custom_schema_name, node) -%}\n"
@@ -280,8 +288,18 @@ p.write("macros/generate_schema_name.sql",
 per_env = schemas_by_target()
 print(f"  generate_schema_name_for_env: {per_env}")
 check(per_env["prod"]["fct_orders"] == "marts" and per_env["dev"]["fct_orders"] == "dev"
-      and per_env["ci"]["fct_orders"] == CI_SCHEMA,
-      "generate_schema_name_for_env uses the custom schema on prod only; dev and ci keep their own schema")
+      and per_env["ci"]["fct_orders"] == CI_SCHEMA and per_env["stg"]["fct_orders"] == "analytics",
+      "generate_schema_name_for_env uses the custom schema on prod only; dev, ci, and stg keep their own schema")
+p.write("macros/generate_schema_name.sql",
+        "{% macro generate_schema_name(custom_schema_name, node) -%}\n"
+        "  {%- if custom_schema_name and target.name in ['stg', 'prod'] -%}{{ custom_schema_name | trim }}\n"
+        "  {%- else -%}{{ default__generate_schema_name(custom_schema_name, node) }}{%- endif -%}\n{%- endmacro %}\n")
+mirror = schemas_by_target()
+print(f"  stg mirrors prod: {mirror}")
+check(mirror["stg"]["fct_orders"] == mirror["prod"]["fct_orders"] == "marts" and mirror["dev"]["fct_orders"] == "dev_marts"
+      and mirror["ci"]["fct_orders"] == f"{CI_SCHEMA}_marts",
+      "naming stg beside prod in the override gives stg production's layout, while dev and ci stay prefixed")
+check(says("target.name in ['stg', 'prod']"), "SKILL.md gives the override that lets stg mirror prod")
 check(says("dev_marts", "generate_schema_name_for_env"), "SKILL.md states the three outcomes")
 p.path("macros/generate_schema_name.sql").unlink()
 p.edit("dbt_project.yml", "\n      +schema: marts", "")
@@ -333,6 +351,13 @@ check(says("*****", "DBT_ENV_SECRET_"), "SKILL.md states how dbt treats secret v
 
 # ==================================================================== CI and deploy
 p = Project("delivery")
+step("deploy: a manifest fetch that fails for another reason stops the deploy")
+for kwargs, why in [({"gcloud_error": "HTTPError 403: dbt-deploy does not have storage.objects.get access"},
+                     "a denied read"), ({"bucket": ""}, "an unset DBT_STATE_BUCKET")]:
+    run = p.deploy(**kwargs)
+    check(run.outcome("Fetch the last deployed manifest").startswith("failure") and run.outcome(DEPLOY) == "not run"
+          and (not p.prod_db.exists() or not p.prod_tables()), f"{why} fails the fetch step, and nothing is built in production")
+
 step("deploy: the first deploy has no manifest and builds the whole project")
 run = p.deploy()
 check(run.passed and "no deployed manifest" in run.output("Fetch the last deployed manifest"),
@@ -402,6 +427,7 @@ check(run.passed and {"fct_daily_revenue", "stg_orders"} <= set(run.built(DEPLOY
       "the next deploy selects the failed change again along with the new one")
 
 step("CI: a removed column on a contracted model")
+good_yml = p.path("models/marts/fct_orders.yml").read_text()
 p.edit("models/marts/fct_orders.sql", "  orders.customer_id,\n", "")
 p.edit("models/marts/fct_orders.yml", "      - name: customer_id\n        data_type: varchar\n", "")
 run = p.ci()
@@ -415,13 +441,35 @@ check(run.outcome(BUILD) == "success" and "Breaking change to contracted, unvers
 check(run.outcome(VERIFY).startswith("failure") and "fct_orders__customer_id_nulls" in run.output(VERIFY),
       "the verify step then fails on fct_orders__customer_id_nulls, the check that reads the removed column")
 p.write("models/marts/fct_orders.sql", good_orders)
+p.write("models/marts/fct_orders.yml", good_yml)
 step("CI: a column removed from the SQL only")
-run = p.ci(approved=True)
-check(run.outcome(BUILD).startswith("failure") and "contract" in run.output(BUILD).lower(),
-      "the build fails on the enforced contract, even with the label")
-p.edit("models/marts/fct_orders.yml", "      - name: order_date\n",
-       "      - name: customer_id\n        data_type: varchar\n      - name: order_date\n")
-check(p.ci().passed, "with the YAML restored the pull request passes again")
+p.edit("models/marts/fct_orders.sql", "  orders.customer_id,\n", "")
+for approved in (False, True):
+    run = p.ci(approved=approved)
+    out = run.output(BUILD)
+    print("  | " + "\n  | ".join(l for l in out.splitlines() if "contract" in l.lower() or "customer_id" in l)[:1500])
+    label = "with" if approved else "without"
+    check(run.outcome(BUILD).startswith("failure") and "This model has an enforced contract that failed" in out
+          and "customer_id" in out and "Breaking change" not in out,
+          f"{label} the label, the build fails on the enforced contract (missing customer_id), not on a breaking change")
+    check(run.outcome(VERIFY) == "not run" and run.cleaned() and p.ci_schemas() == [],
+          f"{label} the label, the verify step does not run; cleanup and the drop do")
+check(says("enforced contract that failed"), "SKILL.md quotes the contract failure")
+p.write("models/marts/fct_orders.sql", good_orders)
+check(p.ci().passed, "with the SQL restored the pull request passes again")
+
+step("CI: drop_ci_schemas refuses any target but ci")
+for target, env in [("prod", {}), ("ci", {"DBT_CI_SCHEMA": "analytics"})]:
+    code, out = p.dbt("run-operation", "drop_ci_schemas", "--target", target, env=env)
+    prod_schemas = [r[0] for r in p.prod_rows(
+        "select schema_name from information_schema.schemata where catalog_name = 'prod'")]
+    check(code == 1 and "drop_ci_schemas runs only on the ci target" in out and "analytics" in prod_schemas,
+          f"on target {target} with schema {env.get('DBT_CI_SCHEMA', 'analytics')} it refuses, and production keeps analytics")
+p.edit("dbt_project.yml", "    marts:\n      +materialized: table", "    marts:\n      +materialized: table\n      +schema: marts")
+run = p.ci()
+check(run.cleaned() and f"dropping ci.{CI_SCHEMA}_marts" in run.output("Drop the CI schemas") and p.ci_schemas() == [],
+      "with a custom schema the build writes ci_pr_7_marts, and the drop step drops it along with ci_pr_7")
+p.edit("dbt_project.yml", "\n      +schema: marts", "")
 
 # ==================================================================== versions
 step("versions: converting a contracted model to versions")
