@@ -1,0 +1,44 @@
+models:
+  - name: stg_shop__customers
+    description: One row per customer as the shop system holds it now, renamed and cast.
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+        data_tests: [unique, not_null]
+      - name: segment
+        description: "{{ doc('segment') }}"
+      - name: country
+        description: The customer's country, as an upper-case ISO 3166 code.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: updated_at
+        description: When the shop system last changed the customer row.
+  - name: stg_shop__customers_history
+    description: One row per customer and version, from the customer snapshot, with the validity columns renamed.
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+      - name: segment
+        description: "{{ doc('segment') }}"
+      - name: country
+        description: The customer's country in this version.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: valid_from
+        description: When this version became valid (the source's updated_at).
+      - name: valid_to
+        description: When the next version replaced it; null while it is current.
+      - name: is_current
+        description: True for the version that is valid now.
+  - name: stg_shop__orders
+    description: One row per order, renamed and cast.
+    columns:
+      - name: order_id
+        description: The order's identifier in the shop system.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+      - name: ordered_at
+        description: When the customer placed the order.
+      - name: amount
+        description: The order's amount in yen.

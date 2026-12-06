@@ -1,0 +1,15 @@
+models:
+  - name: int_orders__segment_at_order
+    description: One row per order, with the segment its customer had when the order was placed.
+    columns:
+      - name: order_id
+        description: The order's identifier in the shop system.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+      - name: ordered_at
+        description: When the customer placed the order.
+      - name: amount
+        description: The order's amount in yen.
+      - name: segment_at_order
+        description: The customer's segment in the version valid at ordered_at; null when no version was.

@@ -1,0 +1,12 @@
+sources:
+  - name: shop
+    schema: raw
+    description: The shop system's tables, loaded as they are by the loader.
+    tables:
+      - name: customers
+        description: One row per customer, overwritten in place when the customer changes.
+        columns:
+          - name: customer_id
+            data_tests: [unique, not_null]
+      - name: orders
+        description: One row per order, written once when the order is placed.

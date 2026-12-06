@@ -1,0 +1,206 @@
+"""Check a dbt project against modeling-conventions: layers, names, what each
+layer may read, conformed dimensions, and the description standard.
+
+Reads dbt's target/manifest.json (models, their folders, parents, and the
+descriptions in YAML) and target/catalog.json (the columns the warehouse
+actually built), so a column added in SQL without a YAML entry is caught. Run
+`dbt docs generate` first; it writes both files.
+
+    dbt docs generate
+    python check_conventions.py [project_dir]
+
+A model's layer is the first folder under its model path: `staging`,
+`intermediate`, or `marts`. What each node may read:
+
+  staging       sources, seeds, and snapshots
+  intermediate  staging and intermediate models
+  marts         staging, intermediate, and marts models
+  snapshot      sources, seeds, and ephemeral staging models
+
+Names: a staging model starts with `stg_`, an intermediate model with `int_`,
+and a mart with neither.
+
+A mart whose meta says `conformed: true` is a shared dimension. A mart that is
+not one, and reads a staging model built from the same source or seed as a
+shared dimension, rebuilds that dimension: it is reported, and should read the
+dimension instead.
+
+Descriptions: every model, snapshot, and source table has one; a model's says
+its grain with the words "one row per"; and every column the warehouse built
+for a model or a snapshot has one, except the columns dbt adds to snapshots.
+
+The check fails closed. A model or snapshot that is declared but missing from
+the catalog is reported, because its columns cannot be checked; ephemeral
+models are skipped, since they build nothing. A catalog with no node at all
+exits 2.
+
+Prints one line per finding and exits 0 when there is none, 1 when there are
+findings, and 2 when an artifact is missing or the catalog is empty.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+LAYERS = ("staging", "intermediate", "marts")
+PREFIX = {"staging": "stg_", "intermediate": "int_"}
+MAY_READ = {
+    "staging": {"source", "seed", "snapshot"},
+    "intermediate": {"staging", "intermediate"},
+    "marts": {"staging", "intermediate", "marts"},
+    "snapshot": {"source", "seed", "ephemeral staging"},
+}
+DBT_COLUMNS = ("dbt_scd_id", "dbt_updated_at", "dbt_valid_from", "dbt_valid_to", "dbt_is_deleted")
+GRAIN_WORDS = "one row per"
+
+
+def meta(entry: dict) -> dict:
+    """meta from config (dbt 1.10+) merged over the top-level key."""
+    return {**(entry.get("meta") or {}), **((entry.get("config") or {}).get("meta") or {})}
+
+
+def materialized(node: dict) -> str:
+    return (node.get("config") or {}).get("materialized") or ""
+
+
+def layer_of(node: dict) -> str:
+    """The first folder under the model path, or "" for a model outside every layer."""
+    fqn = node.get("fqn") or []
+    folder = fqn[1] if len(fqn) > 2 else ""
+    return folder if folder in LAYERS else ""
+
+
+def kind_of(unique_id: str, nodes: dict) -> str:
+    """What a parent is, in the words of MAY_READ."""
+    resource = unique_id.split(".", 1)[0]
+    if resource in ("source", "seed", "snapshot"):
+        return resource
+    node = nodes.get(unique_id, {})
+    layer = layer_of(node) or "no layer"
+    return f"ephemeral {layer}" if materialized(node) == "ephemeral" else layer
+
+
+def reads(node: dict) -> list[str]:
+    return sorted(set((node.get("depends_on") or {}).get("nodes") or []))
+
+
+def layer_findings(nodes: dict) -> list[str]:
+    out = []
+    for unique_id in sorted(nodes):
+        node = nodes[unique_id]
+        resource = node.get("resource_type")
+        if resource not in ("model", "snapshot"):
+            continue
+        if resource == "model":
+            layer = layer_of(node)
+            if not layer:
+                out.append(f"NO_LAYER {unique_id} is not under staging/, intermediate/, or marts/")
+                continue
+            name = node.get("name", "")
+            want = PREFIX.get(layer)
+            if want and not name.startswith(want):
+                out.append(f"NAMING {unique_id} is in {layer} and does not start with {want}")
+            if not want and name.startswith(tuple(PREFIX.values())):
+                out.append(f"NAMING {unique_id} is in {layer} and starts with a staging or intermediate prefix")
+            allowed = MAY_READ[layer]
+        else:
+            layer = "snapshot"
+            allowed = MAY_READ["snapshot"]
+        for parent in reads(node):
+            kind = kind_of(parent, nodes)
+            if kind not in allowed and kind.removeprefix("ephemeral ") not in allowed:
+                out.append(f"LAYER {unique_id} ({layer}) reads {parent} ({kind})")
+    return out
+
+
+def roots(unique_id: str, nodes: dict, seen: set | None = None) -> set[str]:
+    """The sources and seeds a node is built from, through every ancestor."""
+    seen = set() if seen is None else seen
+    if unique_id in seen:
+        return set()
+    seen.add(unique_id)
+    if unique_id.split(".", 1)[0] in ("source", "seed"):
+        return {unique_id}
+    found = set()
+    for parent in reads(nodes.get(unique_id, {})):
+        found |= roots(parent, nodes, seen)
+    return found
+
+
+def dimension_findings(nodes: dict) -> list[str]:
+    out = []
+    marts = {u: n for u, n in nodes.items() if n.get("resource_type") == "model" and layer_of(n) == "marts"}
+    dimensions = sorted(u for u, n in marts.items() if meta(n).get("conformed") is True)
+    entity = {dim_id: roots(dim_id, nodes) for dim_id in dimensions}
+    for mart_id in sorted(set(marts) - set(dimensions)):
+        for parent in reads(marts[mart_id]):
+            if kind_of(parent, nodes) != "staging":
+                continue
+            built_from = roots(parent, nodes)
+            rebuilt = [dim_id for dim_id in dimensions if built_from & entity[dim_id]]
+            if rebuilt:
+                out.append(f"BYPASSES_DIMENSION {mart_id} reads {parent}, built from the same source as the "
+                           f"conformed {', '.join(rebuilt)}: read the dimension instead")
+    return out
+
+
+def description_findings(manifest: dict, catalog: dict) -> list[str]:
+    nodes = manifest.get("nodes", {})
+    built = catalog.get("nodes", {})
+    out = []
+    for unique_id in sorted(manifest.get("sources", {})):
+        if not (manifest["sources"][unique_id].get("description") or "").strip():
+            out.append(f"UNDESCRIBED_SOURCE {unique_id}")
+    for unique_id in sorted(nodes):
+        node = nodes[unique_id]
+        if node.get("resource_type") not in ("model", "snapshot"):
+            continue
+        description = (node.get("description") or "").strip()
+        if not description:
+            out.append(f"UNDESCRIBED_MODEL {unique_id}")
+        elif node.get("resource_type") == "model" and GRAIN_WORDS not in description.lower():
+            out.append(f"NO_GRAIN {unique_id}: the description does not say \"{GRAIN_WORDS} ...\"")
+        if materialized(node) == "ephemeral":
+            continue
+        if unique_id not in built:
+            out.append(f"NOT_IN_CATALOG {unique_id} is declared but not in the catalog: build it, then dbt docs generate")
+            continue
+        described = {name.lower(): (col.get("description") or "").strip() for name, col in node.get("columns", {}).items()}
+        built_columns = [name.lower() for name in built[unique_id].get("columns", {})]
+        for column in built_columns:
+            if column in DBT_COLUMNS:
+                continue
+            if not described.get(column):
+                out.append(f"UNDESCRIBED_COLUMN {unique_id}.{column}")
+        for column in sorted(set(described) - set(built_columns)):
+            out.append(f"NOT_BUILT {unique_id}.{column} is described but not in the built table")
+    return out
+
+
+def findings(manifest: dict, catalog: dict) -> list[str]:
+    nodes = manifest.get("nodes", {})
+    return layer_findings(nodes) + dimension_findings(nodes) + description_findings(manifest, catalog)
+
+
+def main() -> int:
+    project = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
+    try:
+        manifest = json.loads((project / "target/manifest.json").read_text(encoding="utf-8"))
+        catalog = json.loads((project / "target/catalog.json").read_text(encoding="utf-8"))
+    except FileNotFoundError as missing:
+        print(f"MISSING {missing.filename}: run `dbt docs generate` first")
+        return 2
+    if not catalog.get("nodes") and not catalog.get("sources"):
+        print("EMPTY_CATALOG target/catalog.json lists no node: build the project, then run dbt docs generate")
+        return 2
+    found = findings(manifest, catalog)
+    for line in found:
+        print(line)
+    print(f"{len(found)} finding(s)")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

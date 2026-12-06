@@ -1,0 +1,81 @@
+models:
+  - name: dim_customers
+    description: One row per customer the snapshot has seen, with the customer's latest attributes, deleted customers included. The conformed customer dimension.
+    config:
+      meta: {conformed: true}
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+        data_tests: [unique, not_null]
+      - name: segment
+        description: "{{ doc('segment') }}"
+      - name: country
+        description: The customer's latest country, as an upper-case ISO 3166 code.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: is_deleted
+        description: True when the customer was deleted from the shop system.
+      - name: is_reportable
+        description: True for a customer that counts in reports; false for test accounts and deleted customers.
+  - name: dim_customers_history
+    description: One row per customer and version, with the range in which each version was valid. The type 2 history of dim_customers.
+    config:
+      meta: {conformed: true}
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: segment
+        description: "{{ doc('segment') }}"
+      - name: country
+        description: The customer's country in this version.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: valid_from
+        description: When this version became valid.
+      - name: valid_to
+        description: When the next version replaced it; null while it is current.
+      - name: is_current
+        description: True for the version that is valid now.
+  - name: fct_orders
+    description: One row per order, with the customer's segment at the time of the order.
+    columns:
+      - name: order_id
+        description: The order's identifier in the shop system.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: ordered_at
+        description: When the customer placed the order.
+      - name: amount
+        description: The order's amount in yen.
+      - name: segment_at_order
+        description: The customer's segment when the order was placed.
+  - name: revenue_by_segment
+    description: One row per segment, with the revenue and order count of reportable customers by the segment they had when ordering.
+    columns:
+      - name: segment
+        description: The segment at the time of the order.
+        data_tests: [unique]
+      - name: revenue
+        description: Sum of order amounts in yen.
+      - name: orders
+        description: Number of orders.
+  - name: customers_by_segment
+    description: One row per current segment, with the number of reportable customers in it.
+    columns:
+      - name: segment
+        description: "{{ doc('segment') }}"
+        data_tests: [unique]
+      - name: customers
+        description: Number of reportable customers whose current segment this is.
