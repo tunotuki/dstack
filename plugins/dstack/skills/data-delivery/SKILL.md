@@ -1,13 +1,13 @@
 ---
 name: data-delivery
-description: "Set up how a data pipeline's changes reach production: dev, ci, and prod targets with their own schemas and credentials, secrets kept out of the repository, a CI workflow that builds the changed dbt models and their children against production state, fails on a contract break, and runs the verify skill, a deploy workflow that applies a merge and can be rolled back, breaking changes shipped through dbt model versions and deprecation dates, infrastructure as code, recovery from a bad write, and retiring a table. Use when a dbt project has no development or CI target, before the first CI workflow or deploy, when a contracted model must break, after a bad write to production, when a table or pipeline is retired, or for /data-delivery."
+description: "Set up how a data pipeline's changes reach production: dev, ci, and prod targets with their own schemas and credentials, secrets kept out of the repository, a CI workflow that builds the changed dbt models and their children against production state, fails on a contract break, and runs the verify skill, a deploy workflow that applies a merge and can be rolled back, breaking changes shipped through dbt model versions and deprecation dates, infrastructure as code, an audit-write-audit-publish gate that stops a failed audit from reaching production, recovery from a bad write, and retiring a table. Use when a dbt project has no development or CI target, before the first CI workflow or deploy, when a contracted model must break, when a table must not reach readers unless audits pass, after a bad write to production, when a table or pipeline is retired, or for /data-delivery."
 ---
 
 # Data delivery
 
 Every other data skill assumes that a change is built somewhere other than production first, checked, and then applied on purpose. This skill sets that up: where each build writes, which credential may write where, what runs on a pull request, what runs after the merge, how a breaking change is spread over several merges, and how to undo a bad write or retire a table.
 
-Behavior marked *measured* ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1 in `tests/dbt/deliver_scenarios.py`, on dstack's dbt-shop fixture with the targets of `tests/fixtures/deliver-shop/profiles.yml`, and the quoted output is what that run printed. The two workflow templates ran there step by step, with a stand-in for `gcloud` and without the steps that need GitHub or Google Cloud (checkout, Python setup, authentication). BigQuery behavior is in [references/bigquery.md](references/bigquery.md), each statement marked with whether it ran on BigQuery.
+Behavior marked *measured* ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1 in `tests/dbt/deliver_scenarios.py`, on dstack's dbt-shop fixture with the targets of `tests/fixtures/deliver-shop/profiles.yml`, and the quoted output is what that run printed. The workflow templates ran there step by step, with a stand-in for `gcloud` and without the steps that need GitHub or Google Cloud (checkout, Python setup, authentication). BigQuery behavior is in [references/bigquery.md](references/bigquery.md), each statement marked with whether it ran on BigQuery.
 
 Writing to production, `terraform apply`, IAM changes, dropping a table, and restoring one over its current contents are production changes. Write them down for the user to apply; de-mode's Autonomy section pauses them.
 
@@ -94,6 +94,49 @@ Only a run on `main` may act as the deploy service account. The template's job n
 
 The fetch step treats only a manifest that does not exist yet as "build everything". A denied read or an unset `DBT_STATE_BUCKET` fails the job instead: *measured* with the stand-in `gcloud`, both stopped the deploy before the build. The text it matches, `matched no objects`, is from the `The following URLs matched no objects or files` error in the Google Cloud SDK 594.0.1 source (`command_lib/storage/name_expansion.py`), read, not run against a bucket; check it against your `gcloud` version before relying on it.
 
+## 4a. Gate the publish with audits (AWAP)
+
+The deploy in section 4 builds in production and checks afterwards: a wrong table is already what readers see. Where that is not acceptable (a table that feeds a report, an export, or another team), use audit-write-audit-publish: audit the inputs, write the changed tables to a staging schema, audit what was written, and replace the production tables only when both audits passed. Copy [references/dbt-deploy-awap.yml](references/dbt-deploy-awap.yml) in place of `dbt-deploy.yml` (not beside it, or two workflows deploy), [references/awap_gate.py](references/awap_gate.py) to `scripts/`, and [references/awap_publish.sql](references/awap_publish.sql) to `macros/`. Add the `awap` target of [references/profiles.yml](references/profiles.yml): its schema is `DBT_AWAP_SCHEMA`, one value per run.
+
+**Who does what.** The gate runs the checks other skills define; it adds none of its own.
+
+| concern | owner | in the gate |
+| --- | --- | --- |
+| The checks (age, volume, accepted range, grain, reconcile) and the `ok = 1` contract | **quality-watch** | its templates, filled for the sources, are `audit/input/*.sql`; the project's `verify-<pipeline>` checks are the output audit. Watching production on a schedule stays there (its section 8). |
+| dbt tests and contracts on the models | **test-first-data** | they run inside the staging build: a failing test fails `Write to staging` and nothing is audited or published |
+| Counts agree across layers and with the source | **reconcile-the-count** | a reconcile check in the output audit, against the layer below, not the neighbour |
+| A breaking change to a contracted model | **schema-diff**, section 5 | decided on the pull request; the staging build still enforces the contract |
+| Severity, paging, the runbook | **pipeline-ops** | a blocked deploy is a failed deploy and goes through its alert routing and runbook; this skill defines neither |
+
+Observing is quality-watch's job and runs after a change is live; enforcing is the gate's, and runs before. A check that only reports does not stop a publish.
+
+**1. Audit the inputs, writing nothing.** Before the build, on the production sources:
+
+- **Freshness**: an age check on each source's load column (quality-watch's `age.sql`). Without it a stopped source publishes yesterday's data under today's date.
+- **Volume and range**: `volume.sql` against the periods before it, and `accepted-range.sql` on the columns whose bad values would reach a report.
+- **Count of the delivery**: a batch that is empty or far short of the last one blocks (a check over no rows proves nothing: `row_count > 0` is the minimum).
+- **Source schema**: a missing or retyped column is **ingest-patterns**' schema drift; check the columns the models read, so the build does not discover it half-way.
+
+**2. Write to staging.** `dbt build --target awap --select state:modified+ --state prod-state --defer` writes the changed models and their seeds into `awap_<run>`; unchanged parents are read from production. Views are built there too, because a table reads the view above it, but only the **table** models are published (cloned or replaced) from staging, and the views are built again in production after the gate. Incremental models and snapshots are excluded from staging: a snapshot would record a version no reader has, and an incremental model in an empty schema would rebuild its whole history. They are built in production after the gate, which leaves them outside it; say so in the hand-over.
+
+**3. Audit what was written.** The verify skill's checks run against the staged tables: grain, null rates, and the reconciliation of each mart to the layer below, so a fan-out that every dbt test passes is caught here, as in CI (section 3). A check that joins a staged table to one the build did not rebuild reads production's table through `--defer`, so it compares against what the reader will have after the swap.
+
+**4. Publish or stop.** Both audits pass: `awap_gate.py publish` replaces the production tables with the staged ones, then the deploy builds the rest in production and publishes the manifest from a parse of the prod target (the awap build's manifest names the staging schema, and CI would defer to it). Either audit fails: the job fails at that step, the later steps do not run, **production and the stored manifest are unchanged**, and the next deploy selects the same change again (as in section 4). `publish` itself refuses without an `input.json` and an `output.json` that both say `pass` and were written for this run, so a rerun of one step cannot publish on another run's audit. The failed audit is not retried into a pass: fix the cause, which is the model, the source, or the check (never a loosened tolerance or a deleted check to get through), and push again.
+
+**5. Keep the record.** Every audit and the publish step writes a JSON file (`input.json`, `output.json`, `publish.json`) with the run, the commit, the time, the decision (`pass`, `blocked`, `refused`, `failed`, `published`, `nothing to publish`; `failed` is a publish step that could not pair or run the tables), and each check's name, status, and returned rows. The `Keep the audit record` step runs even after a failure and copies them to `<state bucket>/prod/audit/<commit>/<run>/`, so "why was this not published" is answered by a file, not by the log of a run that expires. A check that errors or returns no rows is `broken`, which blocks, and a gate given no check files blocks: a gate with nothing to check passes everything. The staging schema is dropped in the same always-run way (`drop_awap_schemas` refuses any target but `awap`).
+
+*Measured* on the deliver-shop fixture, with the workflow's run steps (as in sections 3 and 4):
+
+- **First deploy**: no manifest, whole project built into staging, both audits passed (`6 of 6 checks passed` on the staged tables), the two table models published, staging schema gone, manifest published, record in the bucket under the commit and run.
+- **Unchanged push**: both audits pass, `publish.json` says `nothing to publish`, production untouched.
+- **A change that passes both audits** (a new column on `fct_daily_revenue`): only that model is built in staging; production has the column afterwards.
+- **The fan-out that every dbt test passes**: the staging build and its tests pass, the output audit fails on `fct_orders__reconcile_to_staging` (record: `blocked`, the check's rows with the gap), the publish and manifest steps did not run, production's `fct_orders`, revenue, and the manifest are unchanged, and the record and the drop still ran. This is the case the gate exists for.
+- **An empty `raw_orders`**: the input audit blocks before anything is written to staging.
+- **Publish without two passing audits for this run**: refused for a missing record, and for a passing record written for another run; an audit given no check files blocks.
+- **The publish macro on DuckDB** replaces all pairs in one transaction: when the second of two failed, the first was not published. It refuses any target but `prod`, an empty list, and, in `drop_awap_schemas`, any target but `awap`.
+
+**Limits.** The gate protects the tables it publishes; a view over them, an incremental model, and a snapshot are built after it. **A table that reads an incremental model or a snapshot** is the awkward case (*read from the code and the workflow, not run*): staging excludes the upstream, so a changed table is built there against the old production upstream through `--defer`, published, and only then does `Build the rest in production` update the upstream. The table is not rebuilt, so it holds what the old upstream gave until the next change to it. On a first deploy the upstream does not exist yet, the staging build fails, and the gate stops closed. Keep such a table out of the gate (use section 4 for that project), or build its upstream in production first and accept that the audit sees the old one. It is as strong as its checks: the template passes only what the audit files check, and a feature with no check is not gated. The swap is a table replace, so readers see old or new, not a mix, on DuckDB (one transaction); on BigQuery it is one statement per table and a failure partway leaves some published ([references/bigquery.md](references/bigquery.md), not run). Staging costs a second build of what changed (**cost-check**); a project whose models are mostly views or incrementals gains little and should keep section 4.
+
 ## 5. Break a contract with model versions
 
 For a contracted model that readers outside dbt use, ship a breaking change as dbt [model versions](https://docs.getdbt.com/docs/mesh/govern/model-versions), one merge per step. *Measured* through the CI and deploy workflows:
@@ -151,6 +194,7 @@ The pipeline's delivery is set up when:
 - [ ] no key is in the repository, and secrets reach dbt only through `DBT_ENV_SECRET_` variables in credential fields;
 - [ ] the CI workflow runs on every pull request, fails on a contract break and on a failed verify check, and drops its schemas;
 - [ ] the deploy workflow publishes the manifest CI compares against, and a revert has been rehearsed;
+- [ ] a table whose readers cannot take a wrong number is deployed through the audit gate (section 4a), a planted failing audit has been watched to leave production unchanged, and the models the gate does not cover are listed;
 - [ ] contracted models that outside readers use are versioned, each with a deprecation date and a reader list;
 - [ ] datasets, service accounts, roles, and the state bucket are in infrastructure code;
 - [ ] the runbook names how to recover each table from a bad write within its time-travel window;

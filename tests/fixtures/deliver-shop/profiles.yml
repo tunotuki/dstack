@@ -5,6 +5,7 @@
 #   ci    one schema per pull request (DBT_CI_SCHEMA) in the CI file; production is attached read-only, so
 #         --defer can read unchanged parents there and nothing can write it
 #   stg   an optional long-lived staging copy of production, in its own file, used here for schema resolution
+#   awap  the staging schema (DBT_AWAP_SCHEMA) of an audited deploy, in production's file
 #   prod  production, written only by the deploy workflow
 dbt_shop:
   target: dev
@@ -25,6 +26,10 @@ dbt_shop:
       type: duckdb
       path: "{{ env_var('DELIVER_STG_DB', 'stg.duckdb') }}"
       schema: analytics
+    awap:
+      type: duckdb
+      path: "{{ env_var('DELIVER_PROD_DB') }}"
+      schema: "{{ env_var('DBT_AWAP_SCHEMA') }}"
     prod:
       type: duckdb
       path: "{{ env_var('DELIVER_PROD_DB') }}"

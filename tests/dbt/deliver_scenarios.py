@@ -131,6 +131,7 @@ class Project:
             "DBT_SHOP_DB": str(self.base / "dev.duckdb"),
         }
         self.state = self.bucket / "dbt-state/prod/manifest.json"
+        self.runs = 0
 
     def path(self, relative):
         return self.root / relative
@@ -153,6 +154,11 @@ class Project:
         with duckdb.connect(str(self.prod_db), read_only=True) as con:
             return con.execute(sql).fetchall()
 
+    def schemas(self):
+        with duckdb.connect(str(self.prod_db), read_only=True) as con:
+            return [r[0] for r in con.execute(
+                "select schema_name from information_schema.schemata where catalog_name = 'prod' order by 1").fetchall()]
+
     def prod_tables(self):
         return [r[0] for r in self.prod_rows(
             "select table_name from information_schema.tables where table_catalog = 'prod' "
@@ -171,7 +177,10 @@ class Project:
         """Run the run: steps of a workflow template in order. Returns [(step name, outcome, output)]."""
         spec = yaml.safe_load((REFS / template).read_text())
         [job] = spec["jobs"].values()
+        self.runs += 1
         expressions = {
+            "github.run_id": str(1000 + self.runs),
+            "github.run_attempt": "1",
             "github.event.pull_request.number": PR,
             "vars.DBT_STATE_BUCKET": bucket,
             "vars.DBT_CI_PROJECT": "ci-project",
@@ -185,7 +194,7 @@ class Project:
                 return expressions[expr]
             return re.sub(r"\$\{\{(.*?)\}\}", one, str(value))
 
-        env = {**self.env, **{k: expand(v) for k, v in job.get("env", {}).items()}}
+        env = {**self.env, "GITHUB_SHA": "c0ffee1", **{k: expand(v) for k, v in job.get("env", {}).items()}}
         if gcloud_error:
             env["FAKE_GCS_ERROR"] = gcloud_error
         outcomes, failed = [], False
@@ -215,6 +224,28 @@ class Project:
     def deploy(self, **kwargs):
         return Run(self.workflow("dbt-deploy.yml", **kwargs))
 
+    def enable_awap(self):
+        """Add what dbt-deploy-awap.yml needs: the macros, the gate script, and one input check."""
+        shutil.copy(REFS / "awap_publish.sql", self.root / "macros")
+        (self.root / "scripts").mkdir()
+        shutil.copy(REFS / "awap_gate.py", self.root / "scripts")
+        self.write("audit/input/raw_orders__rows.sql",
+                   "-- Stand-in for an age check: the fixture's seeds carry no load time.\n"
+                   "select count(*) as row_count,\n"
+                   "  sum(case when shipping_fee is null then 1 else 0 end) as null_fees,\n"
+                   "  case when count(*) > 0 and sum(case when shipping_fee is null then 1 else 0 end) = 0\n"
+                   "    then 1 else 0 end as ok\n"
+                   "from {{ ref('raw_orders') }}\n")
+
+    def deploy_awap(self, **kwargs):
+        shutil.rmtree(self.root / "awap-record", ignore_errors=True)  # a CI job starts with no record
+        return Run(self.workflow("dbt-deploy-awap.yml", **kwargs))
+
+    def record(self, run, name):
+        """The audit record a run sent to the state bucket."""
+        files = sorted(self.bucket.glob(f"dbt-state/prod/audit/c0ffee1/awap_{1000 + self.runs}_1/{name}.json"))
+        return json.loads(files[0].read_text()) if files else None
+
 
 class Run:
     def __init__(self, outcomes):
@@ -238,6 +269,10 @@ class Run:
 
     def cleaned(self):
         return all(self.outcome(p) == "success" for p in ["Clean up the verify", "Drop the CI schemas"])
+
+    def stopped_at(self):
+        """The first step that failed, or None."""
+        return next((n for n, o, _ in self.outcomes if o.startswith("failure")), None)
 
 
 BUILD = "Build the changed models"
@@ -600,6 +635,160 @@ listed = subprocess.run(["bash", "-eo", "pipefail", "-c", command.group(1)], cwd
                         capture_output=True, text=True)
 owned = listed.stdout.strip()
 check(orphans() == ["fct_daily_revenue", "fct_orders"], "orphans.sql now lists both left-behind tables")
+
+# ==================================================================== audited deploy (AWAP)
+p = Project("awap")
+p.enable_awap()
+AUDIT_IN, WRITE, AUDIT_OUT, PUBLISH_TABLES = "Audit the inputs", "Write to staging", "Audit the staged tables", "Publish the staged tables"
+REST, MANIFEST, DROP_STAGING = "Build the rest in production", "Publish the deployed manifest", "Drop the staging schemas"
+
+
+def awap_schemas():
+    return [s for s in p.schemas() if s.startswith("awap_")]
+
+
+def names_staging():
+    return re.search(r'"schema":\s*"awap_', p.state.read_text())
+
+
+def record_file(name):
+    path = p.path("awap-record") / f"{name}.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+step("awap: the first audited deploy has no manifest and builds the whole project")
+code, out = p.dbt("seed", "--target", "prod")
+check(code == 0, "the fixture's sources are loaded into production first (the seeds stand in for a loader)")
+run = p.deploy_awap()
+check(run.passed and "no deployed manifest" in run.output("Fetch the last deployed manifest"),
+      "the audited deploy warns that no manifest exists and succeeds")
+check(run.built(WRITE) == ["fct_daily_revenue", "fct_orders", "stg_order_lines", "stg_orders"] and p.state.exists(),
+      "it builds all four models into the staging schema and publishes the manifest")
+check(record_file("input")["decision"] == "pass" and record_file("output")["decision"] == "pass"
+      and "6 of 6 checks passed" in run.output(AUDIT_OUT) and record_file("publish")["tables"] == ["fct_daily_revenue", "fct_orders"],
+      "both audits pass (6 of 6 checks on the staged tables) and the two table models are published")
+check(["fct_daily_revenue", "fct_orders"] == [t for t in p.prod_tables() if t.startswith("fct_")]
+      and awap_schemas() == [] and not names_staging(),
+      "production has both tables, the staging schema is gone, and the published manifest names no staging schema")
+check(run.outcome(DROP_STAGING) == "success" and (p.bucket / "dbt-state/prod/audit/c0ffee1" / f"awap_{1000 + p.runs}_1/output.json").exists(),
+      "the audit record is in the state bucket under the commit and the run")
+before_revenue = revenue(p)
+
+step("awap: an unchanged push publishes nothing")
+run = p.deploy_awap()
+check(run.passed and record_file("publish")["decision"] == "nothing to publish" and awap_schemas() == [],
+      "nothing is modified: both audits pass, the publish step says there is nothing to publish, and the job passes")
+
+step("awap: a change that passes both audits is published")
+p.edit("models/marts/fct_daily_revenue.sql", "  sum(order_total) as revenue\n",
+       "  sum(order_total) as revenue,\n  max(order_total) as largest_order\n")
+before_manifest = p.state.read_text()
+run = p.deploy_awap()
+check(run.passed and run.built(WRITE) == ["fct_daily_revenue"], "only fct_daily_revenue is built in staging")
+check("largest_order" in [r[0] for r in p.prod_rows(
+    "select column_name from information_schema.columns where table_schema = 'analytics' and table_name = 'fct_daily_revenue'")]
+      and record_file("publish")["tables"] == ["fct_daily_revenue"] and awap_schemas() == [],
+      "production's fct_daily_revenue has the new column, published from staging, and the staging schema is dropped")
+check(p.state.read_text() != before_manifest and not names_staging(),
+      "the manifest moved forward and names production's schemas")
+
+step("awap: a fan-out that passes every dbt test is not published")
+good_orders = p.path("models/marts/fct_orders.sql").read_text()
+shutil.copy(SHOP / "models/marts/fct_orders.sql", p.path("models/marts/fct_orders.sql"))
+prod_before = p.prod_rows("select * from analytics.fct_orders order by 1")
+revenue_before = revenue(p)
+manifest_before = p.state.read_text()
+run = p.deploy_awap()
+check(run.outcome(WRITE) == "success", "the staging build and every dbt test pass")
+check(run.stopped_at() == AUDIT_OUT and run.outcome(PUBLISH_TABLES) == "not run" and run.outcome(MANIFEST) == "not run",
+      "the output audit fails the job, and the publish steps do not run")
+output = record_file("output")
+reconcile = next(c for c in output["checks"] if c["check"] == "fct_orders__reconcile_to_staging")
+check(output["decision"] == "blocked" and output["failed"] == ["fct_orders__reconcile_to_staging"]
+      and reconcile["rows"][0]["gap"] != 0 and record_file("publish") is None,
+      f"the record says blocked, names the failed check, and keeps its rows (gap {reconcile['rows'][0]['gap']}); no publish record")
+check(p.prod_rows("select * from analytics.fct_orders order by 1") == prod_before and revenue(p) == revenue_before
+      and p.state.read_text() == manifest_before,
+      f"production is unchanged (revenue {revenue_before}) and so is the manifest")
+check(run.outcome("Keep the audit record") == "success" and run.outcome(DROP_STAGING) == "success" and awap_schemas() == [],
+      "the record is kept and the staging schema dropped, although a step failed")
+p.write("models/marts/fct_orders.sql", good_orders)
+
+step("awap: an input audit that fails stops the deploy before anything is written")
+with duckdb.connect(str(p.prod_db)) as con:
+    con.execute("delete from analytics.raw_orders")
+p.edit("models/marts/fct_daily_revenue.sql", "max(order_total) as largest_order", "min(order_total) as smallest_order")
+before = p.prod_rows("select * from analytics.fct_daily_revenue order by 1")
+run = p.deploy_awap()
+check(run.stopped_at() == AUDIT_IN and run.outcome(WRITE) == "not run" and awap_schemas() == [],
+      "an empty raw_orders fails the input audit; nothing is built in staging")
+check(record_file("input")["decision"] == "blocked" and record_file("input")["checks"][0]["rows"][0]["row_count"] == 0
+      and p.prod_rows("select * from analytics.fct_daily_revenue order by 1") == before,
+      "the record names the input check and its rows, and production is unchanged")
+code, out = p.dbt("seed", "--target", "prod")
+
+step("awap: publish refuses without two passing audits for this run")
+gate_env = {**p.env, "DBT_AWAP_SCHEMA": "awap_manual"}
+def gate(*args, env=gate_env):
+    r = subprocess.run([sys.executable, "scripts/awap_gate.py", *args], cwd=p.root, env=env, capture_output=True, text=True)
+    return r.returncode, plain(r.stdout + r.stderr)
+shutil.rmtree(p.path("awap-record"), ignore_errors=True)
+code, out = gate("publish", "--record", "awap-record")
+check(code == 1 and "no readable input.json" in out and record_file("publish")["decision"] == "refused",
+      "with no audit record, publish refuses")
+p.write("awap-record/input.json", json.dumps({"run": "awap_manual", "decision": "pass"}))
+p.write("awap-record/output.json", json.dumps({"run": "awap_other", "decision": "pass"}))
+code, out = gate("publish", "--record", "awap-record")
+check(code == 1 and "was written for run 'awap_other'" in out, "a passing record written for another run does not count")
+code, out = gate("audit", "--stage", "input", "--target", "prod", "--record", "awap-record")
+check(code == 1 and record_file("input")["decision"] == "blocked", "an audit with no check files blocks: a gate with no checks is no gate")
+code, out = gate("audit", "--stage", "input", "--target", "prod", "--record", "awap-record", "audit/input/*.sql")
+missing = (record_file("input") or {}).get("checks", [{}])[0]
+check(code == 1 and record_file("input")["decision"] == "blocked" and missing.get("status") == "broken"
+      and "cannot read the check file 'audit/input/*.sql'" in (missing.get("error") or ""),
+      "a check path that matches no file (a glob with no match reaches the script as the pattern) is recorded as broken and blocks")
+
+step("awap: the publish macro is all-or-nothing on DuckDB, and refuses other targets")
+env_manual = {"DBT_AWAP_SCHEMA": "awap_manual"}
+code, out = p.dbt("build", "--target", "awap", "--select", "fct_daily_revenue", "--defer", "--state", str(p.state.parent), env=env_manual)
+check(code == 0, "a changed fct_daily_revenue is staged in awap_manual")
+columns = lambda: [r[0] for r in p.prod_rows("select column_name from information_schema.columns where table_schema = 'analytics' and table_name = 'fct_daily_revenue' order by 1")]
+live = {"database": "prod", "schema": "analytics", "alias": "fct_daily_revenue"}
+staged = {"database": "prod", "schema": "awap_manual", "alias": "fct_daily_revenue"}
+ghost_to = {"database": "prod", "schema": "analytics", "alias": "ghost"}
+ghost_from = {"database": "prod", "schema": "awap_manual", "alias": "ghost"}
+before_columns = columns()
+code, out = p.dbt("run-operation", "awap_publish", "--target", "prod", "--args",
+                  json.dumps({"pairs": [{"model": "fct_daily_revenue", "from": staged, "to": live},
+                                        {"model": "ghost", "from": ghost_from, "to": ghost_to}]}))
+check(code == 1 and "ghost" in out and columns() == before_columns and "smallest_order" not in columns(),
+      "when the second of two pairs fails, the first is not published either")
+code, out = p.dbt("run-operation", "awap_publish", "--target", "prod", "--args",
+                  json.dumps({"pairs": [{"model": "fct_daily_revenue", "from": staged, "to": live}]}))
+check(code == 0 and "smallest_order" in columns(), "the same call with the one good pair publishes it")
+code, out = p.dbt("run-operation", "awap_publish", "--target", "dev", "--args", json.dumps({"pairs": []}))
+check(code == 1 and "awap_publish runs only on the prod target" in out, "awap_publish refuses a target other than prod")
+code, out = p.dbt("run-operation", "awap_publish", "--target", "prod", "--args", json.dumps({"pairs": []}))
+check(code == 1 and "got no pairs" in out, "awap_publish refuses an empty list")
+code, out = p.dbt("run-operation", "drop_awap_schemas", "--target", "prod")
+check(code == 1 and "drop_awap_schemas runs only on the awap target" in out and "awap_manual" in p.schemas(),
+      "drop_awap_schemas refuses the prod target and drops nothing")
+code, out = p.dbt("run-operation", "drop_awap_schemas", "--target", "awap", env=env_manual)
+check(code == 0 and "awap_manual" not in p.schemas(), "on the awap target it drops the staging schema")
+
+step("awap: the versions of one model are published together")
+# v1 and v2 of a model share a name and differ in alias; pairing the awap and prod tables by name would drop one.
+p.write("models/marts/fct_orders_v2.sql", good_orders.replace("  orders.customer_id,\n", ""))
+versions(1, "", v2=True)
+run = p.deploy_awap()
+record = record_file("publish")
+check(run.passed and record["decision"] == "published" and "fct_orders.v1" in record["tables"] and "fct_orders.v2" in record["tables"],
+      f"both versions are paired and published (record: {record['tables']})")
+check({"fct_orders", "fct_orders_v2"} <= set(p.prod_tables()) and awap_schemas() == [],
+      "production has fct_orders (v1's alias) and fct_orders_v2, and the staging schema is dropped")
+check(p.prod_rows("select count(*) from analytics.fct_orders_v2") == p.prod_rows("select count(*) from analytics.fct_orders"),
+      "the published v2 holds the staged rows")
+
 
 print()
 if failures:
