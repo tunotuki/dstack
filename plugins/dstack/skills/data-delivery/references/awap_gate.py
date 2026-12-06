@@ -16,7 +16,7 @@ Two commands. Both write a JSON record into the --record directory, whatever the
 
     Refuses unless <record>/input.json and <record>/output.json both say pass and were written for this run
     (DBT_AWAP_SCHEMA). Then lists the table models in the selection under the awap target and under prod, pairs
-    them by name, and runs the awap_publish macro (awap_publish.sql) on prod. Writes <record>/publish.json.
+    them by unique_id (the versions of a model share a name), and runs the awap_publish macro (awap_publish.sql) on prod. Writes <record>/publish.json.
     Exit 0 when published or when the selection holds no table model, 1 when refused or failed.
 
 The staging schema is the awap target's schema, from DBT_AWAP_SCHEMA; set it to one value per run.
@@ -66,7 +66,14 @@ def audit(args):
     record = Path(args.record)
     checks = []
     for path in args.checks:
-        rows, error = show(Path(path).read_text(), args.target, args.state, record)
+        try:
+            sql = Path(path).read_text()
+        except OSError as problem:
+            # A glob that matched nothing reaches here as the literal pattern. A check that is not there proves
+            # nothing, so it is recorded as broken, like one that errors.
+            rows, error = None, f"cannot read the check file {path!r}: {problem.strerror or problem}"
+        else:
+            rows, error = show(sql, args.target, args.state, record)
         if rows is None or not rows:
             status, error = "broken", error or "the check returned no rows"
         else:
@@ -88,13 +95,18 @@ def audit(args):
 def relations(target, select, state):
     command = ["ls", "--target", target, "--resource-type", "model", "--select",
                f"{select},config.materialized:table" if select else "config.materialized:table",
-               "--output", "json", "--output-keys", "name", "database", "schema", "alias", "--quiet"]
+               "--output", "json", "--output-keys", "unique_id", "database", "schema", "alias", "--quiet"]
     if state:
         command += ["--state", state]
     result = dbt(*command)
     if result.returncode != 0:
         raise RuntimeError(f"dbt ls --target {target} failed:\n{(result.stdout + result.stderr)[-2000:]}")
-    return {r["name"]: r for r in map(json.loads, (l for l in result.stdout.splitlines() if l.startswith("{")))}
+    # Keyed by unique_id, not name: the versions of one model (v1, v2) share a name and differ in alias.
+    rows = [json.loads(l) for l in result.stdout.splitlines() if l.startswith("{")]
+    found = {r["unique_id"]: r for r in rows}
+    if len(found) != len(rows):
+        raise RuntimeError(f"dbt ls --target {target} listed a model twice; refusing to pair them")
+    return found
 
 
 def publish(args):
@@ -123,7 +135,8 @@ def publish(args):
         return 1
     if set(staged) != set(live):
         problems.append(f"the awap and prod targets list different table models: {sorted(set(staged) ^ set(live))}")
-    pairs = [{"model": name, "from": staged[name], "to": live[name]} for name in sorted(set(staged) & set(live))]
+    # "model" is the unique_id without "model.<package>.": fct_orders, or fct_orders.v2 for a version.
+    pairs = [{"model": uid.split(".", 2)[2], "from": staged[uid], "to": live[uid]} for uid in sorted(set(staged) & set(live))]
     if problems:
         write(record, "publish.json", {"decision": "failed", "problems": problems})
         print("\n".join(problems), flush=True)

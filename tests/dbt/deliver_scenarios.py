@@ -742,6 +742,11 @@ code, out = gate("publish", "--record", "awap-record")
 check(code == 1 and "was written for run 'awap_other'" in out, "a passing record written for another run does not count")
 code, out = gate("audit", "--stage", "input", "--target", "prod", "--record", "awap-record")
 check(code == 1 and record_file("input")["decision"] == "blocked", "an audit with no check files blocks: a gate with no checks is no gate")
+code, out = gate("audit", "--stage", "input", "--target", "prod", "--record", "awap-record", "audit/input/*.sql")
+missing = (record_file("input") or {}).get("checks", [{}])[0]
+check(code == 1 and record_file("input")["decision"] == "blocked" and missing.get("status") == "broken"
+      and "cannot read the check file 'audit/input/*.sql'" in (missing.get("error") or ""),
+      "a check path that matches no file (a glob with no match reaches the script as the pattern) is recorded as broken and blocks")
 
 step("awap: the publish macro is all-or-nothing on DuckDB, and refuses other targets")
 env_manual = {"DBT_AWAP_SCHEMA": "awap_manual"}
@@ -770,6 +775,19 @@ check(code == 1 and "drop_awap_schemas runs only on the awap target" in out and 
       "drop_awap_schemas refuses the prod target and drops nothing")
 code, out = p.dbt("run-operation", "drop_awap_schemas", "--target", "awap", env=env_manual)
 check(code == 0 and "awap_manual" not in p.schemas(), "on the awap target it drops the staging schema")
+
+step("awap: the versions of one model are published together")
+# v1 and v2 of a model share a name and differ in alias; pairing the awap and prod tables by name would drop one.
+p.write("models/marts/fct_orders_v2.sql", good_orders.replace("  orders.customer_id,\n", ""))
+versions(1, "", v2=True)
+run = p.deploy_awap()
+record = record_file("publish")
+check(run.passed and record["decision"] == "published" and "fct_orders.v1" in record["tables"] and "fct_orders.v2" in record["tables"],
+      f"both versions are paired and published (record: {record['tables']})")
+check({"fct_orders", "fct_orders_v2"} <= set(p.prod_tables()) and awap_schemas() == [],
+      "production has fct_orders (v1's alias) and fct_orders_v2, and the staging schema is dropped")
+check(p.prod_rows("select count(*) from analytics.fct_orders_v2") == p.prod_rows("select count(*) from analytics.fct_orders"),
+      "the published v2 holds the staged rows")
 
 
 print()

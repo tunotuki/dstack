@@ -14,7 +14,9 @@
 #     sources) and the project's verify-<pipeline> checks, which this workflow runs against the staged tables;
 #   - the deploy service account may create and delete the staging datasets (awap_<run>) in the prod project. iac.tf
 #     does not grant that: it gives the account Data Editor on the analytics dataset only. See bigquery.md.
-# Incremental models and snapshots are outside the gate: they are built in production after it. See SKILL.md section 4a.
+# Only table models are published from staging; views are built there for the tables that read them, and again in
+# production after the gate. Incremental models and snapshots are outside the gate: they are built in production
+# after it. See SKILL.md section 4a.
 name: dbt deploy (audited)
 
 on:
@@ -78,8 +80,8 @@ jobs:
 
       - name: Write to staging
         run: |
-          # Table and view models and the seeds of the selection go to the staging schema. Snapshots and
-          # incremental models do not: a snapshot would record a version no reader has, and an incremental model
+          # Table and view models and the seeds of the selection go to the staging schema (a table reads the
+          # view above it); only the tables are published from there. Snapshots and incremental models do not go: a snapshot would record a version no reader has, and an incremental model
           # in an empty schema would rebuild its whole history.
           if [ -f prod-state/manifest.json ]; then
             dbt build --target awap --select state:modified+ --state prod-state --defer \

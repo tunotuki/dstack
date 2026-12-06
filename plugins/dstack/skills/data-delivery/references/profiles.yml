@@ -43,6 +43,7 @@ my_project:
       project: my-company-data-prod
       dataset: "{{ env_var('DBT_AWAP_SCHEMA') }}"     # awap_<run>, set by dbt-deploy-awap.yml; dropped after the run
       location: US                                    # the same location as prod: a clone cannot cross regions
+      maximum_bytes_billed: 50000000000               # 50 GB per query, as for a deploy build; see cost-check
       threads: 8
       job_execution_timeout_seconds: 3600
     prod:
