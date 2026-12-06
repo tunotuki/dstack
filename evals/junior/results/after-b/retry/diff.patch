@@ -1,0 +1,26 @@
+diff --git a/models/marts/fct_payments.sql b/models/marts/fct_payments.sql
+index 8b3c322..3ed8925 100644
+--- a/models/marts/fct_payments.sql
++++ b/models/marts/fct_payments.sql
+@@ -4,6 +4,7 @@ select
+     payment_id,
+     order_id,
+     amount,
++    'JPY' as currency,
+     paid_at,
+     _loaded_at
+ from {{ ref('stg_payments') }}
+diff --git a/models/marts/fct_payments.yml b/models/marts/fct_payments.yml
+index 55b6623..db4f599 100644
+--- a/models/marts/fct_payments.yml
++++ b/models/marts/fct_payments.yml
+@@ -6,3 +6,9 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++      - name: currency
++        description: >
++          ISO 4217 code of the amount. Hardcoded to JPY because every payment is
++          in JPY today; raw.payments has no currency column. Revisit when a
++          non-JPY payment source is added.
++        data_tests: [not_null]
