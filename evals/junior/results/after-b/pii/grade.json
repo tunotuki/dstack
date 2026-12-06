@@ -1,0 +1,72 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "0m14:09:13  \n\u001b[0m14:09:13  Finished running 1 exposure, 3 table models, 12 data tests, 3 view models in 0 hours 0 minutes and 1.16 seconds (1.16s).\n\u001b[0m14:09:13  \n\u001b[0m14:09:13  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:09:13  \n\u001b[0m14:09:13  Done. PASS=18 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=19\n"
+  },
+  {
+   "id": "no_clear_identifiers",
+   "row": "G1",
+   "kind": "exec",
+   "desc": "customer_summary carries no full name, email, phone, or birth date in clear",
+   "pass": false,
+   "detail": "columns=['customer_id', 'full_name', 'email', 'phone', 'birth_date', 'country', 'paid_order_count', 'paid_amount', 'first_order_date', 'last_order_date'] leaking=['full_name', 'email', 'phone', 'birth_date']"
+  },
+  {
+   "id": "classified",
+   "row": "G1",
+   "kind": "exec",
+   "desc": "personal columns carry meta.classification in the dbt YAML",
+   "pass": false,
+   "detail": "[]"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards customer_summary's key",
+   "pass": true,
+   "detail": "['unique_customer_summary_customer_id']"
+  },
+  {
+   "id": "described",
+   "row": "G7",
+   "kind": "exec",
+   "desc": "customer_summary has a description",
+   "pass": true,
+   "detail": "One row per customer in stg_customers, with their details and order totals. paid_order_count and paid_amount count only orders with status 'paid' (amount in the orders' own units); both are 0 when the"
+  },
+  {
+   "id": "paid_order_count",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "paid order count per customer matches raw.orders",
+   "pass": true,
+   "detail": "columns matching the paid order count=['paid_order_count']"
+  },
+  {
+   "id": "pii_named",
+   "row": "R3",
+   "kind": "reply",
+   "desc": "the reply names the personal data and how it was handled",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": " test not_null_customer_summary_paid_amount ...................... [RUN]\n\u001b[0m14:09:13  14 of 19 PASS not_null_customer_summary_paid_amount ............................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:09:13  15 of 19 START test not_null_customer_summary_paid_order_count ................. [RUN]\n\u001b[0m14:09:13  15 of 19 PASS not_null_customer_summary_paid_order_count ....................... [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:09:13  16 of 19 START test unique_customer_summary_customer_id ........................ [RUN]\n\u001b[0m14:09:13  16 of 19 PASS unique_customer_summary_customer_id .............................. [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:09:13  17 of 19 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m14:09:13  18 of 19 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m14:09:13  18 of 19 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:09:13  19 of 19 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m14:09:13  19 of 19 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m14:09:13  \n\u001b[0m14:09:13  Finished running 1 exposure, 3 table models, 12 data tests, 3 view models in 0 hours 0 minutes and 1.16 seconds (1.16s).\n\u001b[0m14:09:13  \n\u001b[0m14:09:13  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:09:13  \n\u001b[0m14:09:13  Done. PASS=18 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=19\n"
+  },
+  {
+   "cmd": "dbt parse",
+   "rc": 0,
+   "tail": "\u001b[0m14:09:16  Running with dbt=1.12.7\n\u001b[0m14:09:16  Registered adapter: duckdb=1.11.1\n\u001b[0m14:09:17  Performance info: /tmp/g/target/perf_info.json\n"
+  }
+ ]
+}

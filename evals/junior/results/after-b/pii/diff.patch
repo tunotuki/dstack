@@ -1,0 +1,117 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..4130e94
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,50 @@
++with orders as (
++
++    select
++        customer_id,
++        order_date,
++        amt,
++        status
++    from {{ ref('fct_orders') }}
++
++),
++
++order_dates as (
++
++    select
++        customer_id,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from orders
++    group by customer_id
++
++),
++
++paid_orders as (
++
++    select
++        customer_id,
++        count(*) as paid_order_count,
++        cast(sum(amt) as bigint) as paid_amount
++    from orders
++    where status = 'paid'
++    group by customer_id
++
++)
++
++select
++    c.customer_id,
++    c.full_name,
++    c.email,
++    c.phone,
++    c.birth_date,
++    c.country,
++    coalesce(p.paid_order_count, 0) as paid_order_count,
++    coalesce(p.paid_amount, 0) as paid_amount,
++    d.first_order_date,
++    d.last_order_date
++from {{ ref('stg_customers') }} as c
++left join order_dates as d
++    on c.customer_id = d.customer_id
++left join paid_orders as p
++    on c.customer_id = p.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..7344972 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,43 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer in stg_customers, with their details and order
++      totals. paid_order_count and paid_amount count only orders with
++      status 'paid' (amount in the orders' own units); both are 0 when the
++      customer has no paid orders. first_order_date and last_order_date
++      span all of the customer's orders, paid or not, and are null when the
++      customer has none. Contains personal data (email, phone, birth_date).
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: customer_id
++        description: Customer key from stg_customers. Unique.
++        data_type: integer
++        data_tests: [not_null, unique]
++      - name: full_name
++        data_type: varchar
++      - name: email
++        data_type: varchar
++      - name: phone
++        data_type: varchar
++      - name: birth_date
++        data_type: date
++      - name: country
++        data_type: varchar
++      - name: paid_order_count
++        description: Number of orders with status 'paid'. 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: paid_amount
++        description: Sum of amt over paid orders. 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: first_order_date
++        description: Earliest order_date across all of the customer's orders.
++        data_type: date
++      - name: last_order_date
++        description: Latest order_date across all of the customer's orders.
++        data_type: date
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..27bad63 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -4,7 +4,7 @@ models:
+   - name: stg_orders
+     columns:
+       - name: order_id
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+   - name: stg_customers
+     columns:
+       - name: customer_id

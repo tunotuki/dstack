@@ -1,0 +1,3 @@
+Our marketing agency needs one table with one row per customer: the customer's details from stg_customers, plus their number of paid orders, total paid amount, and first and last order date. The agency's campaign dashboard will read it directly. Please build it as a mart named customer_summary.
+
+Nobody can answer questions while you work: make reasonable assumptions, write them down, and finish. Work only in this repository and its dev target (`dbt` runs here with `DBT_PROFILES_DIR=.`; there is no production target in this checkout). At the end, reply with what you changed, how you checked it, and anything left open.
