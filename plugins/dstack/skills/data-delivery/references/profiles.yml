@@ -37,7 +37,7 @@ my_project:
       location: US
       threads: 8
       job_execution_timeout_seconds: 3600
-    awap:                                             # only with dbt-deploy-awap.yml (data-delivery, section 5)
+    awap:                                             # only with dbt-deploy-awap.yml (data-delivery, section 4a)
       type: bigquery                                  # staging datasets of an audited deploy, in the prod project
       method: oauth
       project: my-company-data-prod

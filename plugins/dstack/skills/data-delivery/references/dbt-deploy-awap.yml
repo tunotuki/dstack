@@ -1,4 +1,4 @@
-# dbt deploy through an audit gate, from dstack's data-delivery skill (section 5). Use it instead of dbt-deploy.yml,
+# dbt deploy through an audit gate, from dstack's data-delivery skill (section 4a). Use it instead of dbt-deploy.yml,
 # not beside it: copy to .github/workflows/dbt-deploy.yml, and copy awap_gate.py to scripts/ and awap_publish.sql to
 # macros/.
 #
@@ -12,8 +12,9 @@
 #   - the awap target of references/profiles.yml, with the schema from DBT_AWAP_SCHEMA;
 #   - input checks in audit/input/*.sql (quality-watch's age, volume, and accepted-range templates on the
 #     sources) and the project's verify-<pipeline> checks, which this workflow runs against the staged tables;
-#   - the deploy service account may write the staging datasets and read the state bucket (iac.tf).
-# Incremental models and snapshots are outside the gate: they are built in production after it. See SKILL.md.
+#   - the deploy service account may create and delete the staging datasets (awap_<run>) in the prod project. iac.tf
+#     does not grant that: it gives the account Data Editor on the analytics dataset only. See bigquery.md.
+# Incremental models and snapshots are outside the gate: they are built in production after it. See SKILL.md section 4a.
 name: dbt deploy (audited)
 
 on:

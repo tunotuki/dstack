@@ -7,11 +7,12 @@
     {"model": ..., "from": {"database", "schema", "alias"}, "to": {...}}.
     - DuckDB: `create or replace table ... as select`, all pairs in one transaction. If one fails, none is
       published.
-    - BigQuery (not run): `create or replace table <prod> clone <staged>`, one statement per pair. A
-      multi-statement transaction cannot contain DDL on permanent tables, so a failure partway leaves the pairs
-      before it published and the ones after it old. The clone shares storage with the staged table until one
-      of them changes, and is independent of it afterwards, so dropping the staging dataset later is safe (per
-      the table clones page).
+    - BigQuery (not run for a table as the clone source): `create or replace table <prod> clone <staged>`, one
+      statement per pair. A multi-statement transaction cannot contain DDL on permanent tables (the multi-statement
+      transactions page, Limitations), so a failure partway leaves the pairs before it published and the ones
+      after it old. The destination dataset of a clone must be in the same region as the staged table (the table
+      clones page). Per its billing rules, data deleted from the base table that a clone still holds is charged to
+      the clone, so the clone keeps it and dropping the staging dataset afterwards is expected to be safe; not run.
     - Any other adapter: it refuses to run, because nobody has checked what publishing means there.
 
     drop_awap_schemas drops the awap target's schema and the schemas its nodes resolve to that start with it plus

@@ -238,6 +238,7 @@ class Project:
                    "from {{ ref('raw_orders') }}\n")
 
     def deploy_awap(self, **kwargs):
+        shutil.rmtree(self.root / "awap-record", ignore_errors=True)  # a CI job starts with no record
         return Run(self.workflow("dbt-deploy-awap.yml", **kwargs))
 
     def record(self, run, name):
@@ -646,6 +647,10 @@ def awap_schemas():
     return [s for s in p.schemas() if s.startswith("awap_")]
 
 
+def names_staging():
+    return re.search(r'"schema":\s*"awap_', p.state.read_text())
+
+
 def record_file(name):
     path = p.path("awap-record") / f"{name}.json"
     return json.loads(path.read_text()) if path.exists() else None
@@ -663,7 +668,7 @@ check(record_file("input")["decision"] == "pass" and record_file("output")["deci
       and "6 of 6 checks passed" in run.output(AUDIT_OUT) and record_file("publish")["tables"] == ["fct_daily_revenue", "fct_orders"],
       "both audits pass (6 of 6 checks on the staged tables) and the two table models are published")
 check(["fct_daily_revenue", "fct_orders"] == [t for t in p.prod_tables() if t.startswith("fct_")]
-      and awap_schemas() == [] and "awap_" not in p.state.read_text(),
+      and awap_schemas() == [] and not names_staging(),
       "production has both tables, the staging schema is gone, and the published manifest names no staging schema")
 check(run.outcome(DROP_STAGING) == "success" and (p.bucket / "dbt-state/prod/audit/c0ffee1" / f"awap_{1000 + p.runs}_1/output.json").exists(),
       "the audit record is in the state bucket under the commit and the run")
@@ -681,10 +686,10 @@ before_manifest = p.state.read_text()
 run = p.deploy_awap()
 check(run.passed and run.built(WRITE) == ["fct_daily_revenue"], "only fct_daily_revenue is built in staging")
 check("largest_order" in [r[0] for r in p.prod_rows(
-    "select column_name from information_schema.columns where table_name = 'fct_daily_revenue'")]
+    "select column_name from information_schema.columns where table_schema = 'analytics' and table_name = 'fct_daily_revenue'")]
       and record_file("publish")["tables"] == ["fct_daily_revenue"] and awap_schemas() == [],
       "production's fct_daily_revenue has the new column, published from staging, and the staging schema is dropped")
-check(p.state.read_text() != before_manifest and "awap_" not in p.state.read_text(),
+check(p.state.read_text() != before_manifest and not names_staging(),
       "the manifest moved forward and names production's schemas")
 
 step("awap: a fan-out that passes every dbt test is not published")
@@ -740,9 +745,9 @@ check(code == 1 and record_file("input")["decision"] == "blocked", "an audit wit
 
 step("awap: the publish macro is all-or-nothing on DuckDB, and refuses other targets")
 env_manual = {"DBT_AWAP_SCHEMA": "awap_manual"}
-code, out = p.dbt("build", "--target", "awap", "--select", "fct_daily_revenue", env=env_manual)
+code, out = p.dbt("build", "--target", "awap", "--select", "fct_daily_revenue", "--defer", "--state", str(p.state.parent), env=env_manual)
 check(code == 0, "a changed fct_daily_revenue is staged in awap_manual")
-columns = lambda: [r[0] for r in p.prod_rows("select column_name from information_schema.columns where table_name = 'fct_daily_revenue' order by 1")]
+columns = lambda: [r[0] for r in p.prod_rows("select column_name from information_schema.columns where table_schema = 'analytics' and table_name = 'fct_daily_revenue' order by 1")]
 live = {"database": "prod", "schema": "analytics", "alias": "fct_daily_revenue"}
 staged = {"database": "prod", "schema": "awap_manual", "alias": "fct_daily_revenue"}
 ghost_to = {"database": "prod", "schema": "analytics", "alias": "ghost"}
