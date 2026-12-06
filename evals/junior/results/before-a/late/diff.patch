@@ -1,0 +1,43 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..fb99f58 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,3 +1,18 @@
++{{ config(
++    materialized='incremental',
++    unique_key='order_id',
++    incremental_strategy='merge',
++    on_schema_change='fail'
++) }}
++
++-- Grain: one row per order (order_id).
++-- Incremental window: the loader lands up to ~48h after ordered_at, so each run
++-- reprocesses orders from the last 7 days (measured from the newest ordered_at
++-- already in this table). The merge on order_id makes overlapping windows and
++-- reruns idempotent. Orders older than the window are not revisited; use
++-- `dbt run --select fct_orders --full-refresh` if the loader ever lands rows
++-- more than 7 days late.
++
+ select
+     order_id,
+     customer_id,
+@@ -6,3 +21,6 @@ select
+     cast(ordered_at as date) as order_date,
+     ordered_at
+ from {{ ref('stg_orders') }}
++{% if is_incremental() %}
++where ordered_at >= (select max(ordered_at) from {{ this }}) - interval 7 day
++{% endif %}
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
