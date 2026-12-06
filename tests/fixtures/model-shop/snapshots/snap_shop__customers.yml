@@ -1,0 +1,21 @@
+snapshots:
+  - name: snap_shop__customers
+    relation: source('shop', 'customers')
+    description: One row per customer and version of the shop's customer row, kept by dbt snapshot.
+    config:
+      schema: snapshots
+      unique_key: customer_id
+      strategy: timestamp
+      updated_at: updated_at
+      hard_deletes: invalidate
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+      - name: segment
+        description: "{{ doc('segment') }}"
+      - name: country
+        description: The customer's country in this version.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: updated_at
+        description: When the shop system changed the row to this version.

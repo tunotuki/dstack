@@ -1,0 +1,10 @@
+# One DuckDB file stands in for the warehouse. tests/dbt/model_scenarios.py
+# loads raw customers and orders day by day, snapshots the customers, builds
+# the models, and runs modeling-conventions' checks against it.
+model_shop:
+  target: prod
+  outputs:
+    prod:
+      type: duckdb
+      path: "{{ env_var('MODEL_DB', 'model.duckdb') }}"
+      schema: prod
