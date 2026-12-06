@@ -2,7 +2,7 @@ models:
   - name: dim_customers
     description: One row per customer the snapshot has seen, with the customer's latest attributes, deleted customers included. The conformed customer dimension.
     config:
-      meta: {conformed: true}
+      meta: {conformed: true, entity: [shop.customers]}
     columns:
       - name: customer_id
         description: "{{ doc('customer_id') }}"
@@ -20,7 +20,7 @@ models:
   - name: dim_customers_history
     description: One row per customer and version, with the range in which each version was valid. The type 2 history of dim_customers.
     config:
-      meta: {conformed: true}
+      meta: {conformed: true, entity: [shop.customers]}
     columns:
       - name: customer_id
         description: "{{ doc('customer_id') }}"

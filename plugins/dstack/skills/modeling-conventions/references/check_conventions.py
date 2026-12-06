@@ -10,24 +10,33 @@ actually built), so a column added in SQL without a YAML entry is caught. Run
     python check_conventions.py [project_dir]
 
 A model's layer is the first folder under its model path: `staging`,
-`intermediate`, or `marts`. What each node may read:
+`intermediate`, or `marts`. A staging model whose name starts with `base_` is
+a base model: it combines source tables before the one staging model that
+reads it. What each node may read:
 
-  staging       sources, seeds, and snapshots
+  base          sources, seeds, and snapshots
+  staging       sources, seeds, snapshots, and base models
   intermediate  staging and intermediate models
   marts         staging, intermediate, and marts models
   snapshot      sources, seeds, and ephemeral staging models
 
-Names: a staging model starts with `stg_`, an intermediate model with `int_`,
-and a mart with neither.
+Names: a staging model starts with `stg_` (or `base_`), an intermediate model
+with `int_`, and a mart with none of these.
 
-A mart whose meta says `conformed: true` is a shared dimension. A mart that is
-not one, and reads a staging model built from the same source or seed as a
-shared dimension, rebuilds that dimension: it is reported, and should read the
-dimension instead.
+A mart whose meta says `conformed: true` is a shared dimension, and its meta
+names the entity it is the dimension of, as the source tables (`shop.customers`)
+or seeds the entity comes from: `entity: [shop.customers]`. A mart that is not
+a shared dimension, and reads a staging model built from an entity's source or
+seed, rebuilds that dimension: it is reported, and should read the dimension
+instead. A staging model built from another source (orders) stays readable,
+even when the dimension also uses it for an attribute. A shared dimension
+without `entity`, or whose entity is not among the sources it is built from,
+is reported.
 
 Descriptions: every model, snapshot, and source table has one; a model's says
 its grain with the words "one row per"; and every column the warehouse built
-for a model or a snapshot has one, except the columns dbt adds to snapshots.
+for a model or a snapshot has one, except the columns dbt adds to snapshots,
+which are exempt on snapshots only.
 
 The check fails closed. A model or snapshot that is declared but missing from
 the catalog is reported, because its columns cannot be checked; ephemeral
@@ -39,7 +48,8 @@ installed packages (dbt deps) are skipped, though a project model that reads
 one is still checked against its layer.
 
 Prints one line per finding and exits 0 when there is none, 1 when there are
-findings, and 2 when an artifact is missing or the catalog is empty.
+findings, and 2 when an artifact is missing, is not valid JSON, or the catalog
+is empty.
 """
 
 from __future__ import annotations
@@ -49,9 +59,11 @@ import sys
 from pathlib import Path
 
 LAYERS = ("staging", "intermediate", "marts")
-PREFIX = {"staging": "stg_", "intermediate": "int_"}
+PREFIX = {"staging": ("stg_", "base_"), "intermediate": ("int_",)}
+BASE = "base_"
 MAY_READ = {
-    "staging": {"source", "seed", "snapshot"},
+    "base": {"source", "seed", "snapshot"},
+    "staging": {"source", "seed", "snapshot", "base"},
     "intermediate": {"staging", "intermediate"},
     "marts": {"staging", "intermediate", "marts"},
     "snapshot": {"source", "seed", "ephemeral staging"},
@@ -76,13 +88,19 @@ def layer_of(node: dict) -> str:
     return folder if folder in LAYERS else ""
 
 
+def role_of(node: dict) -> str:
+    """The layer, with a base model under staging told apart as "base"."""
+    layer = layer_of(node)
+    return "base" if layer == "staging" and node.get("name", "").startswith(BASE) else layer
+
+
 def kind_of(unique_id: str, nodes: dict) -> str:
     """What a parent is, in the words of MAY_READ."""
     resource = unique_id.split(".", 1)[0]
     if resource in ("source", "seed", "snapshot"):
         return resource
     node = nodes.get(unique_id, {})
-    layer = layer_of(node) or "no layer"
+    layer = role_of(node) or "no layer"
     return f"ephemeral {layer}" if materialized(node) == "ephemeral" else layer
 
 
@@ -105,9 +123,10 @@ def layer_findings(nodes: dict, every: dict) -> list[str]:
             name = node.get("name", "")
             want = PREFIX.get(layer)
             if want and not name.startswith(want):
-                out.append(f"NAMING {unique_id} is in {layer} and does not start with {want}")
-            if not want and name.startswith(tuple(PREFIX.values())):
+                out.append(f"NAMING {unique_id} is in {layer} and does not start with {' or '.join(want)}")
+            if not want and name.startswith(tuple(p for ps in PREFIX.values() for p in ps)):
                 out.append(f"NAMING {unique_id} is in {layer} and starts with a staging or intermediate prefix")
+            layer = role_of(node)
             allowed = MAY_READ[layer]
         else:
             layer = "snapshot"
@@ -133,14 +152,31 @@ def roots(unique_id: str, nodes: dict, seen: set | None = None) -> set[str]:
     return found
 
 
+def root_name(unique_id: str) -> str:
+    """`shop.customers` for source.<package>.shop.customers, the seed's name for a seed."""
+    return ".".join(unique_id.split(".")[2:])
+
+
 def dimension_findings(nodes: dict, every: dict) -> list[str]:
     out = []
     marts = {u: n for u, n in nodes.items() if n.get("resource_type") == "model" and layer_of(n) == "marts"}
     dimensions = sorted(u for u, n in marts.items() if meta(n).get("conformed") is True)
-    entity = {dim_id: roots(dim_id, every) for dim_id in dimensions}
+    entity = {}
+    for dim_id in dimensions:
+        declared = meta(marts[dim_id]).get("entity")
+        declared = [declared] if isinstance(declared, str) else list(declared or [])
+        upstream = {root_name(r): r for r in roots(dim_id, every)}
+        if not declared:
+            out.append(f"NO_ENTITY {dim_id} is conformed but its meta has no entity: name the source tables or "
+                       f"seeds it is the dimension of, from {sorted(upstream)}")
+        for name in declared:
+            if name not in upstream:
+                out.append(f"ENTITY_NOT_UPSTREAM {dim_id} declares entity {name}, which it is not built from: "
+                           f"{sorted(upstream)}")
+        entity[dim_id] = {upstream[name] for name in declared if name in upstream}
     for mart_id in sorted(set(marts) - set(dimensions)):
         for parent in reads(marts[mart_id]):
-            if kind_of(parent, every) != "staging":
+            if kind_of(parent, every).removeprefix("ephemeral ") != "staging":
                 continue
             built_from = roots(parent, every)
             rebuilt = [dim_id for dim_id in dimensions if built_from & entity[dim_id]]
@@ -174,7 +210,7 @@ def description_findings(manifest: dict, catalog: dict) -> list[str]:
         described = {name.lower(): (col.get("description") or "").strip() for name, col in node.get("columns", {}).items()}
         built_columns = [name.lower() for name in built[unique_id].get("columns", {})]
         for column in built_columns:
-            if column in DBT_COLUMNS:
+            if node.get("resource_type") == "snapshot" and column in DBT_COLUMNS:
                 continue
             if not described.get(column):
                 out.append(f"UNDESCRIBED_COLUMN {unique_id}.{column}")
@@ -208,6 +244,9 @@ def main() -> int:
         catalog = json.loads((project / "target/catalog.json").read_text(encoding="utf-8"))
     except FileNotFoundError as missing:
         print(f"MISSING {missing.filename}: run `dbt docs generate` first")
+        return 2
+    except json.JSONDecodeError as broken:
+        print(f"INVALID_JSON an artifact under target/ is not valid JSON ({broken}): run `dbt docs generate` again")
         return 2
     if not catalog.get("nodes") and not catalog.get("sources"):
         print("EMPTY_CATALOG target/catalog.json lists no node: build the project, then run dbt docs generate")

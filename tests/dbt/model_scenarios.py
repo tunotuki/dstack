@@ -8,8 +8,9 @@ customers, builds the models, and asserts what the skill says:
                 reads a source, a staging model that joins another staging
                 model, an intermediate model that reads a snapshot, a model
                 outside every layer folder, and a staging model without the
-                stg_ prefix are each reported; staging builds views and marts
-                tables
+                stg_ prefix each build with dbt build and are each reported;
+                a base model under staging passes, and a mart that reads it is
+                reported; staging builds views and marts tables
   type 2        the snapshot keeps one current row per customer and the
                 ranges meet without overlapping; scd2-checks.sql returns no
                 row; an order joins the version valid when it was placed, and
@@ -24,11 +25,14 @@ customers, builds the models, and asserts what the skill says:
                 outside BigQuery's partition range
   conformed     a mart that rebuilds the customer from staging is
                 BYPASSES_DIMENSION and counts the test account the dimension
-                excludes
+                excludes, also through an ephemeral staging model; a mart that
+                reads the orders the dimension also uses is not; a conformed
+                dimension without its entity, or with a wrong one, is reported
   descriptions  `dbt docs generate` lists a description for every model,
                 snapshot, source, and built column; a model without one, a
                 description without its grain, and a column added in SQL only
-                are reported; missing artifacts and an empty catalog exit 2;
+                are reported, and dbt's snapshot column names are exempt on
+                snapshots only; missing, broken, and empty artifacts exit 2;
                 a model from an installed package is skipped
 
 Run inside the image built from tests/dbt/Dockerfile, from the repository root:
@@ -156,6 +160,14 @@ class Project:
     def remove(self, relative):
         (self.root / relative).unlink()
 
+    def drop(self, name, schema="prod"):
+        """Drop a relation a removed model left behind, as whatever kind it is."""
+        rows = self.query(f"select table_type from information_schema.tables"
+                          f" where table_schema = '{schema}' and table_name = '{name}'")
+        if rows:
+            kind = "view" if rows[0]["table_type"] == "VIEW" else "table"
+            self.execute(f"drop {kind} {schema}.{name}")
+
 
 def scd2(project, relation, key="customer_id", valid_from="dbt_valid_from", valid_to="dbt_valid_to",
          is_current="valid_to is null"):
@@ -207,19 +219,26 @@ def layers(project):
 
     def variant(title, relative, new_text, expected, edit=None):
         step(f"layers: {title}")
+        name = Path(relative).stem
         original = (project.root / relative).read_text() if (project.root / relative).exists() else None
         if edit:
             project.edit(relative, *edit)
         else:
             project.write(relative, new_text)
+        code, output = project.dbt("build", "--select", name)
+        check(code == 0, f"dbt build --select {name} exits 0: dbt itself does not enforce layers (got {code})")
+        if code != 0:
+            print(output[-2000:])
         code, output = project.dbt("docs", "generate")
-        check(code == 0, f"dbt docs generate exits 0: dbt itself does not enforce layers (got {code})")
+        check(code == 0, f"dbt docs generate exits 0 (got {code})")
         code, output = project.conventions()
         check(code == 1 and expected in output, f"the check exits 1 and prints {expected!r}")
         if original is None:
             project.remove(relative)
+            project.drop(name)
         else:
             project.restore(relative, original)
+            project.dbt("build", "--select", name)
         return output
 
     variant("a mart that reads a source", "models/marts/finance/revenue_by_segment.sql", None,
@@ -234,14 +253,69 @@ def layers(project):
     variant("an intermediate model that reads a snapshot", "models/intermediate/int_orders__segment_at_order.sql",
             None, "LAYER model.model_shop.int_orders__segment_at_order (intermediate) reads "
                   "snapshot.model_shop.snap_shop__customers (snapshot)",
-            edit=("{{ ref('stg_shop__customers_history') }}", "{{ ref('snap_shop__customers') }}"))
+            edit=("select * from {{ ref('stg_shop__customers_history') }}",
+                  "select customer_id, lower(segment) as segment, dbt_valid_from as valid_from,"
+                  " dbt_valid_to as valid_to from {{ ref('snap_shop__customers') }}"))
     variant("a model outside every layer folder", "models/scratch/order_counts.sql",
             "select count(*) as orders from {{ ref('fct_orders') }}\n",
             "NO_LAYER model.model_shop.order_counts")
     variant("a staging model without the stg_ prefix", "models/staging/shop/shop_order_ids.sql",
             "select order_id from {{ source('shop', 'orders') }}\n",
-            "NAMING model.model_shop.shop_order_ids is in staging and does not start with stg_")
+            "NAMING model.model_shop.shop_order_ids is in staging and does not start with stg_ or base_")
+    base_models(project)
     project.dbt("docs", "generate")
+
+
+BASE_YML = """models:
+  - name: base_shop__customers
+    description: One row per customer in the shop system, as the source sends it. A base model that stg_shop__customers reads, where a deletes table would be joined.
+    columns:
+      - name: customer_id
+        description: "{{ doc('customer_id') }}"
+      - name: segment
+        description: The segment as the source spells it.
+      - name: country
+        description: The country as the source spells it.
+      - name: is_test
+        description: True for the shop's own test accounts.
+      - name: updated_at
+        description: When the source last changed the row.
+"""
+
+
+def base_models(project):
+    step("layers: a base model under staging, read by its staging model")
+    stg = "models/staging/shop/stg_shop__customers.sql"
+    project.write("models/staging/shop/base/base_shop__customers.sql",
+                  "select * from {{ source('shop', 'customers') }}\n")
+    project.write("models/staging/shop/base/_base__models.yml", BASE_YML)
+    original = project.edit(stg, "{{ source('shop', 'customers') }}", "{{ ref('base_shop__customers') }}")
+    code, output = project.dbt("build", "--select", "base_shop__customers", "stg_shop__customers")
+    check(code == 0, f"dbt build of base_shop__customers and stg_shop__customers exits 0 (got {code})")
+    if code != 0:
+        print(output[-2000:])
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check(code == 0 and "0 finding(s)" in output,
+          "the check exits 0: a base_ model under staging reads the source, and the stg_ model reads it")
+
+    step("layers: a mart that reads a base model")
+    mart = "models/marts/marketing/customer_countries.sql"
+    project.write(mart, "select country, count(*) as customers from {{ ref('base_shop__customers') }} group by 1\n")
+    code, _ = project.dbt("build", "--select", "customer_countries")
+    check(code == 0, f"the mart builds (got {code})")
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    expected = "LAYER model.model_shop.customer_countries (marts) reads model.model_shop.base_shop__customers (base)"
+    check(code == 1 and expected in output, f"the check exits 1 and prints {expected!r}")
+    project.remove(mart)
+    project.drop("customer_countries")
+
+    project.restore(stg, original)
+    shutil.rmtree(project.root / "models/staging/shop/base")
+    code, _ = project.dbt("build", "--select", "stg_shop__customers")
+    project.drop("base_shop__customers")
+    check(code == 0, f"restored: stg_shop__customers reads the source again and builds (got {code})")
 
 
 def descriptions(project):
@@ -276,7 +350,7 @@ def descriptions(project):
 
     step("descriptions: a column added in SQL without YAML")
     sql = "models/marts/core/fct_orders.sql"
-    original = project.edit(sql, "    amount,\n", "    amount,\n    amount * 0.1 as tax,\n")
+    original = project.edit(sql, "    amount,\n", "    amount,\n    amount * 0.1 as tax,\n    ordered_at as dbt_valid_from,\n")
     code, _ = project.dbt("build", "--select", "fct_orders")
     check(code == 0, "dbt build of fct_orders with a new tax column exits 0: dbt does not require YAML for it")
     project.dbt("docs", "generate")
@@ -289,6 +363,8 @@ def descriptions(project):
     code, output = project.conventions()
     check(code == 1 and "UNDESCRIBED_COLUMN model.model_shop.fct_orders.tax" in output,
           "the check exits 1 and names UNDESCRIBED_COLUMN model.model_shop.fct_orders.tax")
+    check("UNDESCRIBED_COLUMN model.model_shop.fct_orders.dbt_valid_from" in output,
+          "a model's column named like dbt's snapshot columns is not exempt: UNDESCRIBED_COLUMN ...fct_orders.dbt_valid_from")
     project.restore(sql, original)
     project.dbt("build", "--select", "fct_orders")
 
@@ -307,6 +383,10 @@ def descriptions(project):
     catalog_path.write_text(json.dumps(data))
     code, output = project.conventions()
     check(code == 2 and "EMPTY_CATALOG" in output, f"an empty catalog exits 2 (got {code})")
+    catalog_path.write_text(saved[: len(saved) // 2])
+    code, output = project.conventions()
+    check(code == 2 and "INVALID_JSON" in output and "Traceback" not in output,
+          f"a truncated catalog exits 2 with INVALID_JSON, not a traceback (got {code})")
     catalog_path.unlink()
     code, output = project.conventions()
     check(code == 2 and "MISSING" in output, f"a missing catalog exits 2 (got {code})")
@@ -356,8 +436,81 @@ def conformed(project):
     check(code == 1 and "BYPASSES_DIMENSION model.model_shop.customers_by_segment reads "
                         "model.model_shop.stg_shop__customers" in output,
           "the check exits 1 with BYPASSES_DIMENSION for customers_by_segment")
+
+    step("conformed: the same bypass through an ephemeral staging model")
+    stg = "models/staging/shop/stg_shop__customers.sql"
+    stg_original = project.edit(stg, "with source as", "{{ config(materialized='ephemeral') }}\nwith source as")
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check(code == 1 and "BYPASSES_DIMENSION model.model_shop.customers_by_segment reads "
+                        "model.model_shop.stg_shop__customers" in output,
+          "the check still exits 1 with BYPASSES_DIMENSION when stg_shop__customers is ephemeral")
+    project.restore(stg, stg_original)
+
+    step("conformed: the dimension gains an attribute from orders, and a mart reads the orders")
+    dim = "models/marts/core/dim_customers.sql"
+    dim_original = project.edit(dim, "    is_current and not is_test as is_reportable\nfrom versions\n",
+                                "    is_current and not is_test as is_reportable,\n"
+                                "    (select min(ordered_at) from {{ ref('stg_shop__orders') }} as orders\n"
+                                "     where orders.customer_id = versions.customer_id) as first_order_at\n"
+                                "from versions\n")
+    yml = "models/marts/_marts__models.yml"
+    yml_original = project.edit(yml, "        description: True for a customer that counts in reports; false for test"
+                                     " accounts and deleted customers.\n",
+                                "        description: True for a customer that counts in reports; false for test"
+                                " accounts and deleted customers.\n"
+                                "      - name: first_order_at\n"
+                                "        description: When the customer placed their first order; null before it.\n")
+    daily = "models/marts/finance/daily_revenue.sql"
+    project.write(daily, "select cast(ordered_at as date) as order_date, sum(amount) as revenue\n"
+                         "from {{ ref('stg_shop__orders') }}\ngroup by 1\n")
+    project.write("models/marts/finance/_daily_revenue.yml",
+                  "models:\n  - name: daily_revenue\n"
+                  "    description: One row per day, with the revenue of every order placed that day.\n"
+                  "    columns:\n"
+                  "      - name: order_date\n        description: The day the orders were placed.\n"
+                  "      - name: revenue\n        description: Sum of order amounts in yen.\n")
+    code, output = project.dbt("build", "--select", "dim_customers", "daily_revenue")
+    check(code == 0, f"dim_customers with first_order_at and daily_revenue build (got {code})")
+    if code != 0:
+        print(output[-2000:])
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check("daily_revenue" not in output and "BYPASSES_DIMENSION model.model_shop.customers_by_segment reads "
+                                           "model.model_shop.stg_shop__customers" in output,
+          "daily_revenue, which reads stg_shop__orders, is not reported; customers_by_segment still is")
     project.restore(relative, original)
     project.dbt("build", "--select", "customers_by_segment")
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check(code == 0 and "0 finding(s)" in output,
+          "with customers_by_segment reading the dimension again, the check exits 0 with 0 findings")
+
+    step("conformed: a conformed dimension without its entity, and with a wrong one")
+    project.edit(yml, "      meta: {conformed: true, entity: [shop.customers]}\n    columns:\n      - name: customer_id\n"
+                      "        description: \"{{ doc('customer_id') }}\"\n        data_tests: [unique, not_null]",
+                 "      meta: {conformed: true}\n    columns:\n      - name: customer_id\n"
+                 "        description: \"{{ doc('customer_id') }}\"\n        data_tests: [unique, not_null]")
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check(code == 1 and "NO_ENTITY model.model_shop.dim_customers is conformed but its meta has no entity" in output,
+          "the check exits 1 with NO_ENTITY for dim_customers")
+    project.edit(yml, "      meta: {conformed: true}\n    columns:\n      - name: customer_id\n"
+                      "        description: \"{{ doc('customer_id') }}\"\n        data_tests: [unique, not_null]",
+                 "      meta: {conformed: true, entity: [shop.customer]}\n    columns:\n      - name: customer_id\n"
+                 "        description: \"{{ doc('customer_id') }}\"\n        data_tests: [unique, not_null]")
+    project.dbt("docs", "generate")
+    code, output = project.conventions()
+    check(code == 1 and "ENTITY_NOT_UPSTREAM model.model_shop.dim_customers declares entity shop.customer," in output,
+          "the check exits 1 with ENTITY_NOT_UPSTREAM for a misspelled entity")
+
+    project.restore(yml, yml_original)
+    project.restore(dim, dim_original)
+    project.remove(daily)
+    project.remove("models/marts/finance/_daily_revenue.yml")
+    project.drop("daily_revenue")
+    code, _ = project.dbt("build", "--select", "dim_customers")
+    check(code == 0, f"restored: dim_customers builds without first_order_at (got {code})")
     project.dbt("docs", "generate")
 
 
@@ -459,8 +612,8 @@ def duplicate(project):
                             " order by segment")
     print(f"  | dbt snapshot exit {code}; c1 current rows: {current}")
     found = scd2(project, SNAP)
-    check(code == 0 and len(current) >= 2 and any(r["problem"] == "more than one current row" and r["history_key"] == "c1"
-                                    for r in found),
+    problems = {r["problem"] for r in found if r["history_key"] == "c1"}
+    check(code == 0 and len(current) >= 2 and {"more than one current row", "overlapping ranges"} <= problems,
           f"dbt snapshot alone exits {code} and leaves {len(current)} current rows for c1; scd2-checks.sql reports it: {found}")
     return code
 
@@ -488,7 +641,12 @@ def skill_quotes():
         "LAYER model.model_shop.int_orders__segment_at_order (intermediate) reads "
         "snapshot.model_shop.snap_shop__customers (snapshot)",
         "NO_LAYER model.model_shop.order_counts is not under staging/, intermediate/, or marts/",
-        "NAMING model.model_shop.shop_order_ids is in staging and does not start with stg_",
+        "NAMING model.model_shop.shop_order_ids is in staging and does not start with stg_ or base_",
+        "LAYER model.model_shop.customer_countries (marts) reads model.model_shop.base_shop__customers (base)",
+        "NO_ENTITY model.model_shop.dim_customers is conformed but its meta has no entity",
+        "ENTITY_NOT_UPSTREAM model.model_shop.dim_customers declares entity shop.customer, which it is not built from",
+        "built with `dbt build --select` (exit 0)",
+        "`INVALID_JSON`",
         "UNDESCRIBED_MODEL model.model_shop.customers_by_segment",
         "NO_GRAIN model.model_shop.revenue_by_segment: the description does not say \"one row per ...\"",
         "UNDESCRIBED_COLUMN model.model_shop.fct_orders.tax",
