@@ -37,7 +37,7 @@ dbt build && dbt docs generate
 python check_conventions.py .
 ```
 
-It prints one line per finding and exits 0 when there is none, 1 when there are findings, and 2 when an artifact is missing or the catalog is empty. *Measured*, one variant at a time on the fixture:
+It prints one line per finding and exits 0 when there is none, 1 when there are findings, and 2 when an artifact is missing or the catalog is empty. It checks the project's own models, snapshots, and sources, not those of installed packages. *Measured*: a model from a local package (`dbt deps`), outside every layer folder and without a description, was skipped, and the check exited 0. *Measured*, one variant at a time on the fixture:
 
 - `LAYER model.model_shop.revenue_by_segment (marts) reads source.model_shop.shop.orders (source)`
 - `LAYER model.model_shop.stg_shop__orders (staging) reads model.model_shop.stg_shop__customers (staging)`

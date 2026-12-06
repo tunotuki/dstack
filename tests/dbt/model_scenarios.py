@@ -28,7 +28,8 @@ customers, builds the models, and asserts what the skill says:
   descriptions  `dbt docs generate` lists a description for every model,
                 snapshot, source, and built column; a model without one, a
                 description without its grain, and a column added in SQL only
-                are reported; missing artifacts and an empty catalog exit 2
+                are reported; missing artifacts and an empty catalog exit 2;
+                a model from an installed package is skipped
 
 Run inside the image built from tests/dbt/Dockerfile, from the repository root:
   python tests/dbt/model_scenarios.py
@@ -312,6 +313,25 @@ def descriptions(project):
     catalog_path.write_text(saved)
 
 
+def packages(project):
+    step("packages: a model from an installed package is not the project's to check")
+    project.write("vendor_pkg/dbt_project.yml", 'name: vendor_pkg\nversion: "1.0.0"\nconfig-version: 2\n')
+    project.write("vendor_pkg/models/vendor_orders.sql", "select 1 as id\n")
+    project.write("packages.yml", "packages:\n  - local: vendor_pkg\n")
+    code, output = project.dbt("deps")
+    check(code == 0, f"dbt deps installs the local package (got {code})")
+    project.dbt("docs", "generate")
+    manifest = json.loads((project.root / "target/manifest.json").read_text())
+    check("model.vendor_pkg.vendor_orders" in manifest["nodes"],
+          "the manifest lists model.vendor_pkg.vendor_orders: no layer folder, no description, not built")
+    code, output = project.conventions()
+    check(code == 0 and "vendor_pkg" not in output, f"the check skips the package's model and exits {code}")
+    project.remove("packages.yml")
+    shutil.rmtree(project.root / "vendor_pkg")
+    shutil.rmtree(project.root / "dbt_packages", ignore_errors=True)
+    project.dbt("docs", "generate")
+
+
 def conformed(project):
     step("conformed: a mart that rebuilds the customer from staging")
     before = {r["segment"]: r["customers"] for r in project.query("select * from prod.customers_by_segment")}
@@ -505,6 +525,7 @@ def main():
 
     layers(project)
     descriptions(project)
+    packages(project)
     conformed(project)
     day2(project)
     day3(project)

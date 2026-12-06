@@ -34,6 +34,10 @@ the catalog is reported, because its columns cannot be checked; ephemeral
 models are skipped, since they build nothing. A catalog with no node at all
 exits 2.
 
+Only the project's own nodes are checked: models, snapshots, and sources from
+installed packages (dbt deps) are skipped, though a project model that reads
+one is still checked against its layer.
+
 Prints one line per finding and exits 0 when there is none, 1 when there are
 findings, and 2 when an artifact is missing or the catalog is empty.
 """
@@ -86,7 +90,7 @@ def reads(node: dict) -> list[str]:
     return sorted(set((node.get("depends_on") or {}).get("nodes") or []))
 
 
-def layer_findings(nodes: dict) -> list[str]:
+def layer_findings(nodes: dict, every: dict) -> list[str]:
     out = []
     for unique_id in sorted(nodes):
         node = nodes[unique_id]
@@ -109,7 +113,7 @@ def layer_findings(nodes: dict) -> list[str]:
             layer = "snapshot"
             allowed = MAY_READ["snapshot"]
         for parent in reads(node):
-            kind = kind_of(parent, nodes)
+            kind = kind_of(parent, every)
             if kind not in allowed and kind.removeprefix("ephemeral ") not in allowed:
                 out.append(f"LAYER {unique_id} ({layer}) reads {parent} ({kind})")
     return out
@@ -129,16 +133,16 @@ def roots(unique_id: str, nodes: dict, seen: set | None = None) -> set[str]:
     return found
 
 
-def dimension_findings(nodes: dict) -> list[str]:
+def dimension_findings(nodes: dict, every: dict) -> list[str]:
     out = []
     marts = {u: n for u, n in nodes.items() if n.get("resource_type") == "model" and layer_of(n) == "marts"}
     dimensions = sorted(u for u, n in marts.items() if meta(n).get("conformed") is True)
-    entity = {dim_id: roots(dim_id, nodes) for dim_id in dimensions}
+    entity = {dim_id: roots(dim_id, every) for dim_id in dimensions}
     for mart_id in sorted(set(marts) - set(dimensions)):
         for parent in reads(marts[mart_id]):
-            if kind_of(parent, nodes) != "staging":
+            if kind_of(parent, every) != "staging":
                 continue
-            built_from = roots(parent, nodes)
+            built_from = roots(parent, every)
             rebuilt = [dim_id for dim_id in dimensions if built_from & entity[dim_id]]
             if rebuilt:
                 out.append(f"BYPASSES_DIMENSION {mart_id} reads {parent}, built from the same source as the "
@@ -179,9 +183,22 @@ def description_findings(manifest: dict, catalog: dict) -> list[str]:
     return out
 
 
+def own(manifest: dict) -> dict:
+    """The manifest with only the root project's nodes and sources to check; every node stays readable as a parent."""
+    project = (manifest.get("metadata") or {}).get("project_name")
+    if not project:
+        return manifest
+    keep = lambda entries: {u: n for u, n in entries.items() if n.get("package_name") == project}  # noqa: E731
+    return {**manifest, "nodes": keep(manifest.get("nodes", {})), "sources": keep(manifest.get("sources", {})),
+            "all_nodes": manifest.get("nodes", {})}
+
+
 def findings(manifest: dict, catalog: dict) -> list[str]:
-    nodes = manifest.get("nodes", {})
-    return layer_findings(nodes) + dimension_findings(nodes) + description_findings(manifest, catalog)
+    mine = own(manifest)
+    every = mine.get("all_nodes", mine.get("nodes", {}))
+    checked = {u: every[u] for u in mine.get("nodes", {})}
+    return (layer_findings(checked, every) + dimension_findings(checked, every)
+            + description_findings(mine, catalog))
 
 
 def main() -> int:
