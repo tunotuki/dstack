@@ -4,7 +4,9 @@
 # credential the google-github-actions/auth step writes from Workload Identity Federation. What each target may
 # write is decided by that principal's roles, not by this file.
 #
-# Replace my_project and the project ids. Not run as written: dstack's BigQuery runs used one sandbox project.
+# Replace my_project and the project ids. Not run against BigQuery as written (dstack's BigQuery runs used one
+# sandbox project); dbt-bigquery 1.12.4's `dbt ls` resolved dev to my-company-data-ci.dbt_ci_pr_7_verify with
+# dbt-ci.yml's verify variables set, and to my-company-data-dev.dbt_<user> without DBT_DEV_PROJECT.
 my_project:
   target: dev
   outputs:
