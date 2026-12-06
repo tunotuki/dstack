@@ -20,6 +20,10 @@ before the passing one:
                 ordered by the change sequence match the source database
   schema drift  on_schema_change ignore drops a new column silently, fail
                 stops the run, append_new_columns adds it empty for old rows
+  dead letter   one unparseable row stops a fail-fast load, a plain filter
+                drops it without a trace; quarantining keeps the good rows
+                loading and the bad ones with their reason, and a rule fix
+                plus a replay, or a corrected resend, moves them to the table
 
 Run inside the image built from tests/dbt/Dockerfile, from the repository root:
   python tests/dbt/ingest_scenarios.py
@@ -77,6 +81,8 @@ RAW = {
     "events": "event_id varchar, event_date date, amount integer, _loaded_at timestamp",
     "order_changes": "order_id varchar, op varchar, change_seq integer, status varchar, amount integer,"
     " _loaded_at timestamp",
+    "orders_landed": "order_id varchar, status varchar, amount varchar, updated_at varchar, _loaded_at timestamp",
+    "dead_letter_discards": "record_id varchar, reason varchar, discarded_at timestamp",
 }
 
 
@@ -98,7 +104,10 @@ class Project:
             self.use(model)
 
     def use(self, scenario_file):
-        shutil.copy(self.root / "scenarios" / scenario_file, self.root / "models")
+        source = self.root / "scenarios" / scenario_file
+        folder = "tests" if source.parent.name == "tests" else "models"
+        (self.root / folder).mkdir(exist_ok=True)
+        shutil.copy(source, self.root / folder)
 
     def dbt(self, *args):
         env = {**os.environ, "DBT_PROFILES_DIR": str(self.root), "INGEST_DB": str(self.db)}
@@ -512,6 +521,212 @@ check(results["append_new_columns"][:2] == (0, True), "append_new_columns exits 
 check(says(binder[0], schema_error[0]), "ingest-patterns quotes both errors")
 coupons = {r["order_id"]: r["coupon_code"] for r in drift.query("select order_id, coupon_code from dev.orders")}
 check(coupons == {"o1": "SPRING", "o2": None, "o3": None}, "rows written before the change hold null, not their value")
+
+# ---------------------------------------------------------------- dead letter
+T1, T2 = "2026-03-02 01:00", "2026-03-03 01:00"
+LANDED_1 = [
+    ("o1", "placed", "100", "2026-03-01 10:00", T1),
+    ("o2", "placed", "200", "2026-03-01 11:00", T1),
+    ("o3", "placed", "300", "2026-03-01 12:00", T1),
+]
+# Twelve rows pass. Three do not: an amount that is not a number, a status the
+# rules do not know yet, and a row with no order_id.
+LANDED_2 = (
+    [("o1", "shipped", "100", "2026-03-02 09:00", T2)]
+    + [(f"g{i}", "placed", str(100 + i), "2026-03-02 08:00", T2) for i in range(1, 12)]
+    + [
+        ("o4", "placed", "12x", "2026-03-02 10:00", T2),
+        ("o5", "returned", "500", "2026-03-02 11:00", T2),
+        (None, "placed", "999", "2026-03-02 12:00", T2),
+    ]
+)
+CLEAN_ROWS = 3 + 11  # o1, o2, o3, g1..g11
+DL_MODELS = (
+    "6-dead-letter/stg_orders_checked.sql",
+    "6-dead-letter/orders.sql",
+    "6-dead-letter/orders_dead_letter.sql",
+    "6-dead-letter/orders_dead_letter_open.sql",
+    "6-dead-letter/tests/dead_letter_budget.sql",
+)
+ORDERS_OUT = "order_id, status, amount, updated_at"
+
+
+def replay(project, loaded_at, reason):
+    sql = (FIXTURE / "scenarios/6-dead-letter/replay.sql").read_text()
+    project.execute(sql.replace("{{loaded_at}}", loaded_at).replace("{{reason}}", reason))
+
+
+step("dead letter: one row that does not parse stops a fail-fast load, and the good rows wait with it")
+failfast = Project("6-dead-letter/fail-fast/orders.sql")
+failfast.load("orders_landed", LANDED_1)
+code, output = failfast.dbt("run")
+check(code == 0, "the first delivery loads")
+failfast.load("orders_landed", LANDED_2)
+code, output = failfast.dbt("run")
+conversion = lines(output, "Conversion Error")
+check(code == 1 and len(conversion) == 1, "the second delivery fails with a conversion error")
+check(says(conversion[0], "none of the 12 good rows loaded", "the next run failed the same way"), "ingest-patterns quotes the error and what it cost")
+check(
+    failfast.query("select count(*) as n from dev.orders")[0]["n"] == 3
+    and failfast.query("select status from dev.orders where order_id = 'o1'")[0]["status"] == "placed",
+    "none of the 12 good rows loaded: the table holds the first delivery's 3 rows and o1 is still placed",
+)
+code, output = failfast.dbt("run")
+check(code == 1, "the next run fails the same way until someone edits the raw table")
+
+step("dead letter: filtering the bad rows out keeps the load running and leaves no trace of them")
+filtered = Project("6-dead-letter/filter-only/orders.sql")
+filtered.load("orders_landed", LANDED_1)
+filtered.dbt("run")
+filtered.load("orders_landed", LANDED_2)
+code, output = filtered.dbt("run")
+keys = {r["order_id"] for r in filtered.query("select order_id from dev.orders")}
+check(code == 0 and len(keys) == CLEAN_ROWS, f"the run exits 0 and the table holds the {CLEAN_ROWS} good keys")
+check(not ({"o4", "o5"} & keys), "o4 and o5 are in no table, and nothing says why or that they existed")
+
+step("dead letter: quarantining keeps good rows loading and keeps the bad ones with their reason")
+dl = Project(*DL_MODELS)
+dl.load("orders_landed", LANDED_1)
+code, output = dl.dbt("build")
+check(code == 0, "the first delivery builds, and the dead-letter table exists empty")
+check(dl.query("select count(*) as n from dev.orders_dead_letter")[0]["n"] == 0, "no entry yet")
+dl.load("orders_landed", LANDED_2)
+code, output = dl.dbt("build")
+lines(output, "dead_letter_budget")
+check(code == 0, "the delivery with 3 bad rows out of 15 builds with exit 0")
+rows = {r["order_id"]: r["status"] for r in dl.query("select order_id, status from dev.orders")}
+check(len(rows) == CLEAN_ROWS and rows["o1"] == "shipped", "the 12 good rows loaded: 14 keys, and o1 is shipped")
+entries = {
+    str(r["order_id"]): (r["reject_reason"], r["amount"], r["status"])
+    for r in dl.query("select * from dev.orders_dead_letter")
+}
+print(f"  dead letter: {entries}")
+check(
+    entries
+    == {
+        "o4": ("amount is not an integer", "12x", "placed"),
+        "o5": ("status is not allowed", "500", "returned"),
+        "None": ("order_id is missing", "999", "placed"),
+    },
+    "each bad row is quarantined with its original values and the first rule it broke",
+)
+stamps = dl.query("select count(*) as n from dev.orders_dead_letter where failed_at is not null and _loaded_at = timestamp '2026-03-03 01:00'")
+check(stamps[0]["n"] == 3, "every entry carries its failure time and the load time of the delivery")
+failed_before = dl.query("select dead_letter_id, failed_at from dev.orders_dead_letter order by 1")
+code, output = dl.dbt("build")
+check(code == 0 and dl.query("select dead_letter_id, failed_at from dev.orders_dead_letter order by 1") == failed_before, "a rerun with no new rows adds no entry and leaves every failed_at as it was")
+code, output = dl.dbt("build", "--target", "rebuild")
+row = same_result(dl, f"select {ORDERS_OUT} from dev.orders", f"select {ORDERS_OUT} from rebuild.orders", ORDERS_OUT)
+check(code == 0 and row["ok"] == 1, "the clean table equals a full refresh")
+row = same_result(
+    dl,
+    "select record_id, reject_reason from dev.orders_dead_letter",
+    "select record_id, reject_reason from rebuild.orders_dead_letter",
+    "record_id, reject_reason",
+)
+check(row["ok"] == 1, "the dead-letter table equals a full refresh")
+check(says("`o4` `amount is not an integer`", "`o5` `status is not allowed`", "`order_id is missing`"), "ingest-patterns names the three reasons as measured")
+check(shows("6-dead-letter/stg_orders_checked.sql"), "ingest-patterns shows the checking view as tested")
+check(shows("6-dead-letter/orders.sql"), "ingest-patterns shows the clean model as tested")
+check(shows("6-dead-letter/orders_dead_letter.sql"), "ingest-patterns shows the dead-letter model as tested")
+check(shows("6-dead-letter/orders_dead_letter_open.sql"), "ingest-patterns shows the open view as tested")
+check(shows("6-dead-letter/replay.sql"), "ingest-patterns shows the replay statement as tested")
+check(shows("6-dead-letter/tests/dead_letter_budget.sql"), "ingest-patterns shows the budget test as tested")
+
+step("dead letter: an empty dead-letter table with max() alone ignores every later rejection")
+empty = Project(*DL_MODELS)
+text = (empty.root / "models/orders_dead_letter.sql").read_text()
+guard = "select coalesce(max(_loaded_at), timestamp '1900-01-01') from"
+assert guard in text
+(empty.root / "models/orders_dead_letter.sql").write_text(text.replace(guard, "select max(_loaded_at) from"))
+empty.load("orders_landed", LANDED_1)
+empty.dbt("build")
+empty.load("orders_landed", LANDED_2)
+code, output = empty.dbt("build")
+check(
+    code == 0 and empty.query("select count(*) as n from dev.orders_dead_letter")[0]["n"] == 0,
+    "with max() alone, the 3 bad rows are in no table: the filter compares with null",
+)
+check(says("`coalesce(max(_loaded_at), timestamp '1900-01-01')`"), "ingest-patterns names the guard")
+
+step("dead letter: a rule fix alone changes nothing; a replay sends the rows through the normal path")
+dl.load("orders_landed", [("o2", "shipped", "200", "2026-03-03 09:00", "2026-03-04 01:00")])
+code, output = dl.dbt("build")
+check(code == 0 and dl.query("select status from dev.orders where order_id = 'o2'") == [{"status": "shipped"}], "a clean delivery after the bad one loads: the high-water mark moves past it")
+reason = "status is not allowed"
+strict = (dl.root / "models/stg_orders_checked.sql").read_text()
+assert "'cancelled', 'refunded')" in strict
+(dl.root / "models/stg_orders_checked.sql").write_text(strict.replace("'cancelled', 'refunded')", "'cancelled', 'refunded', 'returned')"))
+code, output = dl.dbt("build")
+check(code == 0 and "o5" not in {r["order_id"] for r in dl.query("select order_id from dev.orders")}, "after the rule fix, o5 is still not in the table: its delivery is older than the table's newest load")
+check("o5" in {r["order_id"] for r in dl.query("select * from dev.orders_dead_letter_open")}, "and o5 is still open")
+replay(dl, "2026-03-05 01:00", reason)
+code, output = dl.dbt("build")
+o5 = dl.query("select status, amount from dev.orders where order_id = 'o5'")
+check(code == 0 and o5 == [{"status": "returned", "amount": 500}], "after the replay, o5 is in the table as returned 500")
+open_now = {r["order_id"]: r["reject_reason"] for r in dl.query("select * from dev.orders_dead_letter_open")}
+check(open_now == {"o4": "amount is not an integer", None: "order_id is missing"}, "o5 is no longer open; o4 and the row with no key are")
+check(dl.query("select count(*) as n from dev.orders_dead_letter")[0]["n"] == 3, "no new entry: the replayed row passed")
+
+step("dead letter: replaying rows nothing has fixed adds an attempt, not an open entry, and trips the budget")
+replay(dl, "2026-03-06 01:00", "amount is not an integer")
+code, output = dl.dbt("build")
+breach = lines(output, "FAIL 1 dead_letter_budget")
+state = {r["order_id"]: (r["attempts"], r["reject_reason"]) for r in dl.query("select * from dev.orders_dead_letter_open")}
+print(f"  open: {state}")
+check(code == 1 and len(breach) == 1, "the replay delivery is 1 row, all rejected, so dead_letter_budget fails")
+check(
+    state == {"o4": (2, "amount is not an integer"), None: (1, "order_id is missing")},
+    "o4 has 2 attempts, and there are still 2 open entries, not 3",
+)
+check(dl.query("select count(*) as n from dev.orders_dead_letter")[0]["n"] == 4, "the dead-letter table holds 4 entries, one per attempt")
+check(says("(`o4` at 2 attempts, still 2 open entries, not 3)", "put `o5` in the table as `returned 500`"), "ingest-patterns states the replay results as measured")
+
+step("dead letter: a corrected resend resolves an entry by its key; a discard closes one nothing can fix")
+dl.load("orders_landed", [("o4", "placed", "400", "2026-03-02 10:00", "2026-03-07 01:00")])
+code, output = dl.dbt("build")
+check(code == 0 and dl.query("select amount from dev.orders where order_id = 'o4'") == [{"amount": 400}], "o4 loads with its corrected amount")
+open_now = {r["order_id"]: r["record_id"] for r in dl.query("select * from dev.orders_dead_letter_open")}
+check(list(open_now) == [None], "only the row with no order_id is open")
+dl.execute(
+    "insert into raw.dead_letter_discards"
+    " select record_id, 'no key, the producer confirmed the row is a test', timestamp '2026-03-07 02:00'"
+    " from dev.orders_dead_letter_open"
+)
+code, output = dl.dbt("build")
+check(code == 0 and dl.query("select count(*) as n from dev.orders_dead_letter_open")[0]["n"] == 0, "after the discard, no entry is open")
+check(dl.query("select count(*) as n from dev.orders_dead_letter")[0]["n"] == 4, "the discarded row stays in the dead-letter table")
+
+step("dead letter: the budget fails the build on a cap breach and on a delivery that is mostly bad")
+cap_project = Project(*DL_MODELS)
+cap_project.load("orders_landed", LANDED_1)
+cap_project.dbt("build")
+cap_project.load("orders_landed", LANDED_2)
+code, output = cap_project.dbt("build", "--vars", "{dead_letter_max_open: 2}")
+breach = lines(output, "FAIL 1 dead_letter_budget", "Got 1 result")
+check(code == 1 and len(breach) == 2, "with a cap of 2, the 3 open entries fail dead_letter_budget")
+budget_rows = cap_project.query("select * from dev.orders_dead_letter")
+check(len(budget_rows) == 3, "the entries were written before the test failed")
+bad_delivery = [(f"x{i}", "placed", f"{i},200", "2026-03-04 08:00", "2026-03-08 01:00") for i in range(1, 6)]
+dl.load("orders_landed", bad_delivery)
+code, output = dl.dbt("build")
+breach = lines(output, "FAIL 1 dead_letter_budget", "Got 1 result")
+check(code == 1 and len(breach) == 2, "a delivery of 5 rows that all fail the rules fails dead_letter_budget at the default limit")
+check(
+    dl.query("select count(*) as n from dev.orders_dead_letter_open")[0]["n"] == 5
+    and dl.query("select count(*) as n from dev.orders")[0]["n"] == CLEAN_ROWS + 2,
+    "the 5 rows are quarantined, and the table holds the 16 keys it held before",
+)
+breaches = dl.query(
+    "select breach, observed, of_total from (" + (dl.root / "tests/dead_letter_budget.sql").read_text().replace(
+        "{{ ref('stg_orders_checked') }}", "dev.stg_orders_checked").replace(
+        "{{ ref('orders_dead_letter_open') }}", "dev.orders_dead_letter_open").replace(
+        "{{ var('dead_letter_max_share', 0.25) }}", "0.25").replace(
+        "{{ var('dead_letter_max_open', 50) }}", "50") + ") as t"
+)
+print(f"  breach: {breaches}")
+check(breaches == [{"breach": "newest delivery over the share limit", "observed": 5, "of_total": 5}], "the test returns the share breach: 5 of 5")
+check(says("`FAIL 1 dead_letter_budget`", "`Got 1 result, configured to fail if != 0`", "(the test returned 5 rejected of 5 received)"), "ingest-patterns quotes both breaches")
 
 print()
 if failures:

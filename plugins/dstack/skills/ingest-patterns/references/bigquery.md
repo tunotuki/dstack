@@ -33,3 +33,22 @@ The same three rules apply as in the skill: order by the sequence, reject stale 
 ## on_schema_change
 
 `on_schema_change` tracks only top-level columns, so adding, removing, or changing a nested column on BigQuery does not trigger it. `sync_all_columns` on BigQuery needs a full table scan to change a column's type ([incremental models](https://docs.getdbt.com/docs/build/incremental-models)).
+
+## Dead letter
+
+Nothing here ran on BigQuery. The models in [models.md](models.md) ran on DuckDB; these are the changes to make them BigQuery SQL and the BigQuery and Google Cloud features that do the same work on a different path.
+
+Changes to the SQL (from the pages named):
+
+- `try_cast(x as integer)` becomes `safe_cast(x as int64)`. `SAFE_CAST` returns `NULL` where `CAST` fails with a runtime error, so the rules see a null and name the reason ([conversion functions](https://cloud.google.com/bigquery/docs/reference/standard-sql/conversion_functions)).
+- `md5` returns 16 bytes, so write the hash as `to_hex(md5(...))` ([hash functions](https://cloud.google.com/bigquery/docs/reference/standard-sql/hash_functions)), over `array_to_string([coalesce(order_id, '<null>'), ...], '|')` in place of `concat_ws`.
+- The dead-letter model uses `append`, which dbt-bigquery does not accept (see Strategies above). Use `merge` with `unique_key='dead_letter_id'`, and keep the `left join {{ this }}` check. A reread of the newest load would otherwise rewrite `failed_at`. dbt's `merge_exclude_columns` option is meant to leave a column out of the update ([dbt blog](https://docs.getdbt.com/blog/scaling-data-pipelines-fintech)); confirm it on the incremental strategy page for your dbt-bigquery version, which was not read here.
+- `current_timestamp` becomes `current_timestamp()`, `varchar` becomes `string`, and the scan of the landing table in the view and the open view reads every partition. Partition the landing table on its load time and bound the view, as in "The filter and partition pruning".
+
+Features that move rows aside before they reach a table (from Google's pages; the first three do not keep a bad row in BigQuery):
+
+- **Load jobs**: `maxBadRecords` is the number of bad records BigQuery can ignore. The default is 0, which requires every record to be valid, and it applies to CSV and newline-delimited JSON only ([Job, `JobConfigurationLoad`](https://cloud.google.com/bigquery/docs/reference/rest/v2/Job#JobConfigurationLoad)). The page says the records are ignored, not where they go, so keep the source file, or load every column as `STRING` and quarantine with the models above.
+- **Pub/Sub BigQuery subscription**: a message with an improperly formatted field is not written to BigQuery. The message is negatively acknowledged and re-sent, and after enough failures it moves to the dead-letter topic if one is set on the subscription. That message carries the attribute `CloudPubSubDeadLetterSourceDeliveryErrorMessage` with the reason. With a dead-letter topic attached, Pub/Sub does not back off on schema compatibility errors ([BigQuery subscriptions](https://cloud.google.com/pubsub/docs/bigquery)). The topic is where the quarantined messages sit; to replay them, publish them to the original topic after the cause is fixed.
+- **Dataflow Pub/Sub to BigQuery templates** take `outputDeadletterTable`, the BigQuery table for messages that fail to reach the output table, as `PROJECT_ID:DATASET_NAME.TABLE_NAME` ([Pub/Sub to BigQuery template](https://cloud.google.com/dataflow/docs/guides/templates/provided/pubsub-to-bigquery)). Read the page for the columns of that table before you build the replay on it; they are not set by this skill.
+
+The budget and the replay work as in the skill, whichever path quarantines the row.
