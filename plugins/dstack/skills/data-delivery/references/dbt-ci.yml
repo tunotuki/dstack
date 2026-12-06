@@ -8,11 +8,14 @@
 # repository variables DBT_STATE_BUCKET (where the deploy workflow publishes production's manifest),
 # GCP_WIF_PROVIDER, and DBT_CI_SERVICE_ACCOUNT; pin dbt in requirements.txt; put profiles.yml with dev, ci, and
 # prod targets at the repository root; and copy drop_ci_schemas.sql into macros/. The CI service account writes
-# only to its own project or ci_ datasets and reads production; it never writes production.
+# only to its own project or ci_ datasets and reads production; it never writes production. Pull requests from
+# forks get no OIDC token, so authentication fails for them; this workflow is for the repository's own branches.
 name: dbt CI
 
 on:
   pull_request:
+    # labeled and unlabeled re-run the job when contract-break-approved is added or removed
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions: {}
 
