@@ -53,8 +53,8 @@ if [ "$model" = none ] || [ "$model" = reference ]; then
 else
 docker run --rm -e CLAUDE_CODE_OAUTH_TOKEN -e DBT_PROFILES_DIR=. -e JUNIOR_MODEL="$model" -e LIMIT="$limit" \
   -v "$W:/work" -v "$P:/plugin:ro" -v "$E:/eval:ro" -v "$M:/meta:ro" -w /work dstack-junior \
-  bash -c 'mkdir -p ~/.claude && cp /eval/lib/dstack-models.md ~/.claude/dstack-models.md &&
-           echo "@~/.claude/dstack-models.md" > ~/.claude/CLAUDE.md &&
+  bash -c 'cfg=${CLAUDE_CONFIG_DIR:-$HOME/.claude}; mkdir -p "$cfg" && cp /eval/lib/dstack-models.md "$cfg/dstack-models.md" &&
+           echo "@~/.claude/dstack-models.md" > "$cfg/CLAUDE.md" &&
            timeout "$LIMIT" claude -p "$(cat /meta/prompt.txt)" --model "$JUNIOR_MODEL" \
              --plugin-dir /plugin/plugins/dstack --permission-mode bypassPermissions \
              --output-format stream-json --verbose' > "$out/transcript.jsonl" 2> "$out/junior.stderr"
