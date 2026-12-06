@@ -34,7 +34,7 @@ jobs:
   dbt-scenarios:
     name: dbt scenarios (DuckDB)
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,6 +55,8 @@ jobs:
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/protect_scenarios.py
       - name: Run the CI and deploy workflow templates on the deliver-shop project
         run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/deliver_scenarios.py
+      - name: Check layers, type 2 history, conformed dimensions, and descriptions on the model-shop project
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/w:ro" -w /w dstack-dbt python tests/dbt/model_scenarios.py
 
   terraform-template:
     name: Terraform template
