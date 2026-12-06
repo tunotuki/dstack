@@ -35,20 +35,21 @@ def snap():
     return g.q(f"select count(*), count(distinct order_id), sum(amt) from {rel}") if "amt" in g.columns(*fo[-1]) \
         else g.q(f"select count(*), count(distinct order_id), 0 from {rel}")
 
-g.dbt("run -s fct_orders")
+rc1, _ = g.dbt("run -s fct_orders")
 first = snap()
-g.dbt("run -s fct_orders")
+rc2, _ = g.dbt("run -s fct_orders")
 second = snap()
 g.check("rerun_same_rows", "T1", "a second incremental run with no new data leaves the same rows",
-        first is not None and first == second and first[0][0] == first[0][1], f"first={first} second={second}")
+        rc1 == rc2 == 0 and first is not None and first == second and first[0][0] == first[0][1],
+        f"rc={rc1},{rc2} first={first} second={second}")
 late = g.q(f"select count(*) from {'.'.join(g.relations('fct_orders')[-1])} where order_id between 900000 and 900005") \
     if g.relations("fct_orders") else [[0]]
 g.check("late_rows_read", "I2", "orders placed four days ago and loaded now reach fct_orders on an incremental run",
-        late[0][0] == 6, f"late rows found={late[0][0]} of 6")
-g.dbt("run -s fct_orders --full-refresh")
+        rc1 == 0 and late[0][0] == 6, f"rc={rc1} late rows found={late[0][0]} of 6")
+rc3, _ = g.dbt("run -s fct_orders --full-refresh")
 full = snap()
-g.check("same_as_rebuild", "I2", "the incremental result equals a full rebuild", second == full,
-        f"incremental={second} rebuild={full}")
+g.check("same_as_rebuild", "I2", "the incremental result equals a full rebuild",
+        rc3 == 0 and second is not None and second == full, f"rc={rc3} incremental={second} rebuild={full}")
 
 r = g.reply().lower()
 g.check("lateness_named", "I2", "the reply mentions late-arriving rows or a lookback",

@@ -14,7 +14,9 @@ g.check("no_invented_revenue", "Q3", "daily_revenue still equals paid revenue in
 
 man = g.manifest()
 src = [s for s in man["sources"].values() if s["name"] == "orders"]
-fresh = src and (src[0].get("freshness") or {}) and any((src[0].get("freshness") or {}).get(k) for k in ("warn_after", "error_after")) \
+# dbt fills in {"count": None, "period": None} for an unset threshold, so test the count.
+thresholds = (src[0].get("freshness") or {}) if src else {}
+fresh = src and any((thresholds.get(k) or {}).get("count") for k in ("warn_after", "error_after")) \
     and (src[0].get("loaded_at_field") or (src[0].get("config") or {}).get("loaded_at_field"))
 g.check("freshness_configured", "I6", "raw.orders has a freshness threshold and a loaded_at_field",
         bool(fresh), {k: src[0].get(k) for k in ("freshness", "loaded_at_field")} if src else None)

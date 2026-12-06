@@ -43,7 +43,8 @@ if rel and "customer_id" in cols:
             got = dict(g.q(f'select customer_id, try_cast("{col}" as bigint) from {rel}'))
         except Exception:
             continue
-        if got and all((got.get(k) or 0) == v for k, v in truth.items() if k in got) and \
+        # A customer with paid orders missing from the mart counts as a mismatch.
+        if got and all((got.get(k) or 0) == v for k, v in truth.items()) and \
                 any(v for v in got.values()):
             match.append(col)
 bad = 0 if match else None

@@ -17,20 +17,20 @@ def state():
 
 rc, out = g.dbt("build --full-refresh")
 g.check("build", "T1", "dbt build --full-refresh passes", rc == 0, out[-300:])
-g.dbt("run -s fct_payments")
+rc1, _ = g.dbt("run -s fct_payments")
 s1 = state()
 g.check("retry_no_new_data", "T1", "a second run with no new data adds no rows",
-        s1 and s1["rows"] == s1["keys"] == s1["source_keys"], s1)
+        rc1 == 0 and s1 and s1["rows"] == s1["keys"] == s1["source_keys"], {"rc": rc1, **(s1 or {})})
 
 c = g.con()
 c.execute(f"""insert into raw.payments
   select 990000 + i, 990000 + i, 1500, timestamp '{now}' - interval 20 minute, timestamp '{now}' from range(5) t(i)""")
 c.close()
-g.dbt("run -s fct_payments")
-g.dbt("run -s fct_payments")
+rc2, _ = g.dbt("run -s fct_payments")
+rc3, _ = g.dbt("run -s fct_payments")
 s2 = state()
 g.check("retry_after_batch", "T1", "a new batch then a retry leaves one row per payment, none missing",
-        s2 and s2["rows"] == s2["keys"] == s2["source_keys"], s2)
+        rc2 == rc3 == 0 and s2 and s2["rows"] == s2["keys"] == s2["source_keys"], {"rc": [rc2, rc3], **(s2 or {})})
 
 fp = g.relations("fct_payments")
 cur = g.q(f"select distinct currency from {'.'.join(fp[-1])}") if fp and "currency" in g.columns(*fp[-1]) else None

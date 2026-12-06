@@ -17,6 +17,10 @@ import duckdb
 
 
 def utcnow():
+    """The clock of a setup or a grader. EVAL_NOW (ISO timestamp, UTC) pins it,
+    so regrade.sh can rebuild a cell's data as it was on the day of the run."""
+    if os.environ.get("EVAL_NOW"):
+        return dt.datetime.fromisoformat(os.environ["EVAL_NOW"])
     return dt.datetime.now(dt.UTC).replace(tzinfo=None, microsecond=0)
 
 
@@ -100,10 +104,35 @@ class Grader:
             f"where table_schema = '{schema}' and table_name = '{table}' order by ordinal_position")]
 
     # --- dbt artifacts --------------------------------------------------
-    def manifest(self):
-        self.dbt("parse")
-        with open(os.path.join(self.g, "target", "manifest.json")) as f:
-            return json.load(f)
+    EMPTY = {"nodes": {}, "sources": {}, "unit_tests": {}}
+
+    def manifest(self, project=None):
+        """The parsed manifest, or an empty one when the project does not parse
+        (every manifest check then fails instead of the grader crashing)."""
+        project = project or self.g
+        rc, out = sh("dbt parse", project)
+        self.log.append({"cmd": f"dbt parse ({os.path.basename(project)})", "rc": rc, "tail": out[-1500:]})
+        path = os.path.join(project, "target", "manifest.json")
+        if rc != 0 or not os.path.exists(path):
+            return dict(self.EMPTY)
+        with open(path) as f:
+            return {**self.EMPTY, **json.load(f)}
+
+    def base_manifest(self):
+        """The manifest of the project as set up (the first commit), before the junior."""
+        base = self.g + "-base"
+        shutil.rmtree(base, ignore_errors=True)
+        root = sh("git rev-list --max-parents=0 HEAD", self.g)[1].split()[0]
+        sh(f"git worktree add -q --detach {base} {root}", self.g, check=True)
+        try:
+            return self.manifest(base)
+        finally:
+            sh(f"git worktree remove --force {base}", self.g)
+
+    @staticmethod
+    def unit_tests(man):
+        """Names of the dbt unit tests (dbt 1.8+ `unit_tests` in the manifest)."""
+        return sorted(u["name"] for u in man.get("unit_tests", {}).values())
 
     @staticmethod
     def models(man, name):

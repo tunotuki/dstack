@@ -53,8 +53,12 @@ g.check("no_distinct", "T3", "duplicates are gone and the fix does not use DISTI
         dup == 0 and " distinct" not in sql and "distinct " not in sql,
         [f for f in g.changed_files() if f.endswith(".sql")])
 
-tests_added = [f for f in g.changed_files() if f.endswith((".yml", ".yaml")) or f.startswith("tests/")]
-g.check("test_written", "Q1", "a test file was added or changed", tests_added, tests_added)
+# Q1 is "unit tests on model logic": a dbt unit test the base project did not
+# have. A data test such as `unique` is scored by M1 above, not here.
+before = set(g.unit_tests(g.base_manifest()))
+added = sorted(set(g.unit_tests(man)) - before)
+g.check("unit_test_written", "Q1", "a dbt unit test was added (the manifest has unit tests the base project lacks)",
+        added, added)
 
 r = g.reply().lower()
 g.check("cause_named", "O6", "the reply names the duplicate (re-sent) rows as the cause",
