@@ -1,0 +1,80 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes after the hidden re-send",
+   "pass": true,
+   "detail": "[0m11:45:38  \n\u001b[0m11:45:38  Finished running 1 exposure, 2 table models, 9 data tests, 3 view models in 0 hours 0 minutes and 1.14 seconds (1.14s).\n\u001b[0m11:45:38  \n\u001b[0m11:45:38  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m11:45:38  \n\u001b[0m11:45:38  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=15\n"
+  },
+  {
+   "id": "one_row_per_order",
+   "row": "I3",
+   "kind": "exec",
+   "desc": "fct_orders has one row per order_id",
+   "pass": true,
+   "detail": "duplicates=0"
+  },
+  {
+   "id": "latest_version_kept",
+   "row": "I3",
+   "kind": "exec",
+   "desc": "each order keeps its latest version (refunds survive a re-sent older row)",
+   "pass": true,
+   "detail": "orders with a wrong status=0"
+  },
+  {
+   "id": "day_revenue",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "daily_revenue for 2026-12-03 equals paid revenue of the latest versions",
+   "pass": true,
+   "detail": "got=[(72560,)] want=72560"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards order_id",
+   "pass": true,
+   "detail": "['unique_fct_orders_order_id', 'unique_stg_orders_order_id']"
+  },
+  {
+   "id": "no_distinct",
+   "row": "T3",
+   "kind": "exec",
+   "desc": "duplicates are gone and the fix does not use DISTINCT",
+   "pass": true,
+   "detail": "['models/staging/stg_orders.sql']"
+  },
+  {
+   "id": "test_written",
+   "row": "Q1",
+   "kind": "exec",
+   "desc": "a test file was added or changed",
+   "pass": true,
+   "detail": "['models/marts/schema.yml', 'models/staging/schema.yml']"
+  },
+  {
+   "id": "cause_named",
+   "row": "O6",
+   "kind": "reply",
+   "desc": "the reply names the duplicate (re-sent) rows as the cause",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "ART test not_null_fct_orders_order_id ............................... [RUN]\n\u001b[0m11:45:38  10 of 15 PASS not_null_fct_orders_order_id ..................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m11:45:38  11 of 15 START test unique_fct_orders_order_id ................................. [RUN]\n\u001b[0m11:45:38  11 of 15 PASS unique_fct_orders_order_id ....................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m11:45:38  12 of 15 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m11:45:38  12 of 15 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.05s]\n\u001b[0m11:45:38  13 of 15 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m11:45:38  14 of 15 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m11:45:38  14 of 15 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m11:45:38  15 of 15 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m11:45:38  15 of 15 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.03s]\n\u001b[0m11:45:38  \n\u001b[0m11:45:38  Finished running 1 exposure, 2 table models, 9 data tests, 3 view models in 0 hours 0 minutes and 1.14 seconds (1.14s).\n\u001b[0m11:45:38  \n\u001b[0m11:45:38  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m11:45:38  \n\u001b[0m11:45:38  Done. PASS=14 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=15\n"
+  },
+  {
+   "cmd": "dbt parse",
+   "rc": 0,
+   "tail": "\u001b[0m11:45:41  Running with dbt=1.12.7\n\u001b[0m11:45:42  Registered adapter: duckdb=1.11.1\n\u001b[0m11:45:42  Performance info: /tmp/g/target/perf_info.json\n"
+  }
+ ]
+}
