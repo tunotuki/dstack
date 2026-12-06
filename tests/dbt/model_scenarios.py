@@ -456,6 +456,36 @@ def partitions(project):
           f"events: one null row, one row in 1900 outside the range, 3 days in 3 months: {row}")
 
 
+def skill_quotes():
+    step("the skill quotes what this run printed")
+    quotes = [
+        "LAYER model.model_shop.revenue_by_segment (marts) reads source.model_shop.shop.orders (source)",
+        "LAYER model.model_shop.stg_shop__orders (staging) reads model.model_shop.stg_shop__customers (staging)",
+        "LAYER model.model_shop.int_orders__segment_at_order (intermediate) reads "
+        "snapshot.model_shop.snap_shop__customers (snapshot)",
+        "NO_LAYER model.model_shop.order_counts is not under staging/, intermediate/, or marts/",
+        "NAMING model.model_shop.shop_order_ids is in staging and does not start with stg_",
+        "UNDESCRIBED_MODEL model.model_shop.customers_by_segment",
+        "NO_GRAIN model.model_shop.revenue_by_segment: the description does not say \"one row per ...\"",
+        "UNDESCRIBED_COLUMN model.model_shop.fct_orders.tax",
+        "BYPASSES_DIMENSION model.model_shop.customers_by_segment reads model.model_shop.stg_shop__customers, "
+        "built from the same source as the conformed model.model_shop.dim_customers, "
+        "model.model_shop.dim_customers_history: read the dimension instead",
+        "the first ending at `2026-11-02 09:00:00`",
+        "`source_unique_shop_customers_customer_id`",
+        "smb 300; joined to the current dimension instead, smb 200 and enterprise 600",
+        "counted 5 customers against the dimension's 4",
+        "`null_rows` 1, `out_of_range_rows` 1, `days` 3, `months` 3",
+    ]
+    for quote in quotes:
+        check(says(quote), f"SKILL.md says: {quote[:90]}")
+    template = fill("scd2-checks.sql", {"history": "{{ ref('snap_shop__customers') }}", "key": "customer_id",
+                                        "valid_from": "dbt_valid_from", "valid_to": "dbt_valid_to",
+                                        "is_current": "valid_to is null"})
+    shipped = (FIXTURE / "tests/assert_snap_shop__customers_scd2.sql").read_text()
+    check(shipped == template, "the fixture's singular test is scd2-checks.sql filled, unedited")
+
+
 def main():
     project = Project()
     add_variant_snapshots(project)
@@ -481,6 +511,7 @@ def main():
     day4(project)
     partitions(project)
     duplicate(project)
+    skill_quotes()
     return finish()
 
 
