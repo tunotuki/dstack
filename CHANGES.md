@@ -2,6 +2,10 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## Unreleased - Incremental models route to ingest-patterns
+
+- The session-start routing text no longer lets an edit to an incremental model count as a small task. Any such edit, even one column, invokes `dstack:ingest-patterns` first, which checks the strategy and the `is_incremental()` filter before the edit. This answers improvement candidate 1 of the C1 junior evaluation (`evals/junior/REPORT.md`), where the retry junior saw the double-insert filter on every ref and left it under the "add a column" exception.
+
 ## 0.14.0 - DE playbooks
 
 - Added six data-engineering playbooks to `de-mode` under `de-mode/playbooks/`: New model, Metric change, Schema change, Backfill, Incident, and Cost issue. Each is a numbered list that names the skill doing each step (`requirements-grill`, `definition-grill`, `modeling-conventions`, `test-first-data`, `ingest-patterns`, `cost-check`, `schema-diff`, `lineage-impact`, `incident-triage`, `quality-watch`, `pipeline-ops`, `data-delivery`, and the principle leaves they cite), the evidence each step leaves, and where the work waits for the user under Autonomy (a production write, the real run of a backfill, a deploy, a billing or quota change). A closing line names the patterns of *Data Engineering Design Patterns* the playbook covers, linked to `references/book-pattern-map.md`, with no text from the book.

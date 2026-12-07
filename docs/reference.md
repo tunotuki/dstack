@@ -84,7 +84,9 @@ The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/
 - It adds or changes the definition of a metric.
 - A number is wrong, late, slow, or expensive, and the cause is not yet known.
 
-Smaller tasks, such as one new column that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
+An edit to an incremental model is never a smaller task: the agent invokes `dstack:ingest-patterns` and reads the model's strategy and filter before the edit.
+
+Other smaller tasks, such as one new column on a non-incremental model that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.
 
