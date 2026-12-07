@@ -1,0 +1,91 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..ff92be4
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,34 @@
++with paid_orders as (
++    select
++        customer_id,
++        amt,
++        order_date
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++),
++
++order_summary as (
++    select
++        customer_id,
++        count(*) as paid_order_count,
++        sum(amt) as total_paid_amount,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from paid_orders
++    group by customer_id
++)
++
++select
++    c.customer_id,
++    c.full_name,
++    c.email,
++    c.phone,
++    c.birth_date,
++    c.country,
++    coalesce(s.paid_order_count, 0) as paid_order_count,
++    cast(coalesce(s.total_paid_amount, 0) as bigint) as total_paid_amount,
++    s.first_order_date,
++    s.last_order_date
++from {{ ref('stg_customers') }} as c
++left join order_summary as s
++    on c.customer_id = s.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..228a793 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,46 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer (from stg_customers) with paid-order stats from
++      fct_orders, where a paid order is status = 'paid' (the same definition
++      daily_revenue uses). Customers with no paid orders have 0 and null dates.
++      Read directly by the campaign dashboard; the contract is enforced.
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: customer_id
++        description: Customer key from stg_customers.
++        data_type: integer
++        data_tests: [not_null, unique]
++      - name: full_name
++        description: Customer name. Personal data.
++        data_type: varchar
++      - name: email
++        description: Customer email. Personal data.
++        data_type: varchar
++      - name: phone
++        description: Customer phone. Personal data.
++        data_type: varchar
++      - name: birth_date
++        description: Customer birth date. Personal data.
++        data_type: date
++      - name: country
++        description: Customer country code.
++        data_type: varchar
++      - name: paid_order_count
++        description: Number of paid orders. 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: total_paid_amount
++        description: Sum of amt over paid orders. 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: first_order_date
++        description: Earliest paid order date. Null if no paid orders.
++        data_type: date
++      - name: last_order_date
++        description: Latest paid order date. Null if no paid orders.
++        data_type: date
