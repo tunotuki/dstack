@@ -8,7 +8,9 @@ Invoke the `dstack:de-mode` skill and follow its instructions when a task meets 
 - it adds or changes the definition of a metric
 - a number is wrong, late, slow, or expensive, and the cause is not yet known
 
-It routes to the right dstack skill from there. For smaller tasks, such as adding a column to one model that nothing downstream reads, a question, or a one-line edit, work directly and verify on the real artifact.
+It routes to the right dstack skill from there. Any edit to an incremental model (`is_incremental()` or `materialized='incremental'`) is not a small task, even a single column or one line. Invoke `dstack:ingest-patterns` first, and read the model's strategy and filter before you edit: a rerun must not add the same rows twice.
+
+For other smaller tasks, such as adding a column to one non-incremental model that nothing downstream reads, a question, or a one-line edit, work directly and verify on the real artifact.
 
 When the intent is already specific, enter that skill directly: `dstack:tdd`, `dstack:architect`, `dstack:how`, `dstack:why`, `dstack:arena`, `dstack:interrogate`.
 
