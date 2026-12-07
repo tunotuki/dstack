@@ -1,0 +1,102 @@
+diff --git a/README.md b/README.md
+index bdc820b..ec13584 100755
+--- a/README.md
++++ b/README.md
+@@ -6,8 +6,10 @@ the environment.
+ 
+ - **Warehouse.** `warehouse.duckdb`. The `raw` schema is written by the orders
+   team's loader (`loader/load.py`), one batch per hour. dbt builds into `dev`.
+-- **Sources.** `raw.orders`, `raw.customers`, `raw.payments`. Raw tables are
+-  append-only. Source owner: orders team, `orders-team@example.com`.
++- **Sources.** `raw.orders`, `raw.customers`, `raw.payments`, `raw.shipments`.
++  Raw tables are append-only, so a row can be re-landed in a later batch;
++  `stg_shipments` keeps the latest copy per `shipment_id`. Source owner: orders
++  team, `orders-team@example.com`.
+ - **Readers.** The finance dashboard reads `daily_revenue` every morning; finance
+   needs yesterday's revenue by 07:00 JST. The BI tool also runs
+   `bi/finance_extract.sql` on a schedule, outside dbt.
+diff --git a/models/marts/daily_shipments.sql b/models/marts/daily_shipments.sql
+new file mode 100644
+index 0000000..8ad57ff
+--- /dev/null
++++ b/models/marts/daily_shipments.sql
+@@ -0,0 +1,6 @@
++select
++    cast(shipped_at as date) as ship_date,
++    count(*) as shipments,
++    count(delivered_at) as delivered
++from {{ ref('stg_shipments') }}
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..6f04741 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,29 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: daily_shipments
++    description: >
++      Shipments per ship date. ship_date is the UTC calendar date of shipped_at.
++      delivered counts shipments of that ship date that have a delivered_at, so it
++      keeps rising for past dates as deliveries land. Rebuilt in full on each nightly build.
++    columns:
++      - name: ship_date
++        data_tests: [not_null, unique]
++      - name: shipments
++        data_tests: [not_null]
++      - name: delivered
++        data_tests: [not_null]
++
++unit_tests:
++  - name: daily_shipments_counts_by_ship_date
++    model: daily_shipments
++    given:
++      - input: ref('stg_shipments')
++        rows:
++          - {shipment_id: 1, order_id: 10, carrier: yamato, shipped_at: "2026-12-01 09:00:00", delivered_at: "2026-12-02 10:00:00"}
++          - {shipment_id: 2, order_id: 11, carrier: sagawa, shipped_at: "2026-12-01 23:30:00", delivered_at: null}
++          - {shipment_id: 3, order_id: 12, carrier: jppost, shipped_at: "2026-12-02 00:10:00", delivered_at: null}
++    expect:
++      rows:
++        - {ship_date: "2026-12-01", shipments: 2, delivered: 1}
++        - {ship_date: "2026-12-02", shipments: 1, delivered: 0}
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..8202411 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -13,3 +13,8 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++  - name: stg_shipments
++    description: One row per shipment. Re-landed copies from later loader batches are collapsed to the latest.
++    columns:
++      - name: shipment_id
++        data_tests: [not_null, unique]
+diff --git a/models/staging/sources.yml b/models/staging/sources.yml
+index e206e0a..08b06a6 100755
+--- a/models/staging/sources.yml
++++ b/models/staging/sources.yml
+@@ -7,3 +7,4 @@ sources:
+       - name: orders
+       - name: customers
+       - name: payments
++      - name: shipments
+diff --git a/models/staging/stg_shipments.sql b/models/staging/stg_shipments.sql
+new file mode 100644
+index 0000000..61f74a4
+--- /dev/null
++++ b/models/staging/stg_shipments.sql
+@@ -0,0 +1,11 @@
++-- The loader re-lands a shipment in later hourly batches (append-only raw),
++-- so keep one row per shipment_id: the copy from the latest batch.
++select
++    shipment_id,
++    order_id,
++    carrier,
++    shipped_at,
++    delivered_at,
++    _loaded_at
++from {{ source('raw', 'shipments') }}
++qualify row_number() over (partition by shipment_id order by _loaded_at desc) = 1
