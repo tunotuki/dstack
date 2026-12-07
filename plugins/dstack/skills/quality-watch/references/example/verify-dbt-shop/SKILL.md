@@ -44,7 +44,7 @@ Evidence goes to `.verify/evidence/<run>/`, where `<run>` is the UTC time launch
 python .claude/skills/verify-dbt-shop/scripts/verify.py cleanup
 ```
 
-It deletes `.verify/scratch/` and nothing else, then confirms that `.verify/evidence/<run>/` still exists. It stops no process, because every dbt command it ran had exited. Run it after every run, failed runs included. Keep `.verify/` out of version control.
+It deletes `.verify/scratch/` and nothing else, then confirms that `.verify/evidence/<run>/` still exists. It stops no process, because every dbt command it ran had exited. Run it after every run, failed runs included. Keep `.verify/` out of version control: add `.verify/` to the project's `.gitignore` before the first run, so `git status` stays clean.
 
 ## Helpers
 
