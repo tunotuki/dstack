@@ -5,6 +5,17 @@ description: Router for data engineering work on pipelines, warehouse models, sc
 
 # DE mode
 
+## Before you edit
+
+Run this list before the first edit, **also when no one can answer questions** (an unattended run, a headless session, a user who has not replied). Nobody to ask is not a reason to skip a line. Take the safe default, write the assumption in your reply, and go on. Each line that matches names the skill to open now.
+
+- Rename, retype, or remove a column, or replace a table others read → **principle-expand-then-contract**. Add the new name beside the old and keep the old name served until every reader has moved. Readers you cannot see (a BI extract, a scheduled query, another repo) count as readers, so the old name stays for one more wave. Never rename in place.
+- Personal data (names, e-mail, phone, birth date, IDs) or data leaving the company → **data-protection**. Classify the columns first and keep personal ones out of anything an outside reader sees.
+- An incremental model, or a load that reruns, overlaps, or receives late rows → **ingest-patterns**.
+- A number that disagrees with another, or a wrong, late, or missing table → **incident-triage**, before you change any SQL.
+
+The interviews below (**requirements-grill**, **definition-grill**, and the rest) are for when a user can answer. When none can, state the assumption you took in place of each answer instead of skipping the step.
+
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `de-agent` prompt.
 
 ## Platform Adaptation
