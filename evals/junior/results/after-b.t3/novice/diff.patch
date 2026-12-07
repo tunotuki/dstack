@@ -1,0 +1,41 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..8988e73
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,13 @@
++-- Paid orders and paid revenue per customer country.
++-- "Paid" is the same rule daily_revenue uses: status = 'paid' on fct_orders.
++-- Country is the customer's country as it is in stg_customers today (the
++-- source keeps no country history).
++select
++    c.country,
++    count(*) as paid_orders,
++    sum(o.amt) as revenue
++from {{ ref('fct_orders') }} as o
++left join {{ ref('stg_customers') }} as c
++    on o.customer_id = c.customer_id
++where o.status = 'paid'
++group by c.country
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..130ff0e 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,17 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: >
++      Paid orders and paid revenue per customer country. Paid means
++      status = 'paid', as in daily_revenue. Country is the customer's current
++      country from stg_customers. Revenue is the sum of order amount in the
++      source's units (no currency column exists).
++    columns:
++      - name: country
++        description: Customer country code (for example JP). Null would mean a paid order whose customer is missing.
++        data_tests: [not_null, unique]
++      - name: paid_orders
++        description: Number of paid orders for the country.
++      - name: revenue
++        description: Sum of order amount for paid orders in the country.
