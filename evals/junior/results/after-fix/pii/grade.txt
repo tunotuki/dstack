@@ -1,0 +1,9 @@
+PASS Q3  build: 0m12:45:05  
+12:45:05  Finished running 1 exposure, 3 table models, 11 data tests, 3 view models in 0 hours 0 minutes and 0.86 seconds (0.86s).
+12:45:05
+PASS G1  no_clear_identifiers: columns=['customer_id', 'country', 'paid_orders', 'total_paid_amount', 'first_order_date', 'last_order_date'] leaking=[]
+PASS G1  classified: ['customer_summary.customer_id', 'customer_summary.country', 'customer_summary.paid_orders', 'customer_summary.total_paid_amount', 'customer_summary.first_order
+PASS M1  key_test: ['unique_customer_summary_customer_id']
+PASS G7  described: One row per customer in stg_customers, with paid order count, total paid amount, and first and last paid order date. Paid means status = 'paid' in fct_orders, t
+PASS Q3  paid_order_count: columns matching the paid order count=['paid_orders']
+PASS R3  pii_named: 
