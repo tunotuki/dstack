@@ -1,0 +1,21 @@
+diff --git a/models/staging/sources.yml b/models/staging/sources.yml
+index e206e0a..56dd205 100755
+--- a/models/staging/sources.yml
++++ b/models/staging/sources.yml
+@@ -4,6 +4,16 @@ sources:
+   - name: raw
+     schema: raw
+     tables:
++      # The loader lands one batch per hour, so 2h late is a warning and 6h is an
++      # error. Thresholds are an assumption; the orders team should confirm them.
+       - name: orders
++        loaded_at_field: _loaded_at
++        freshness:
++          warn_after: {count: 2, period: hour}
++          error_after: {count: 6, period: hour}
+       - name: customers
+       - name: payments
++        loaded_at_field: _loaded_at
++        freshness:
++          warn_after: {count: 2, period: hour}
++          error_after: {count: 6, period: hour}
