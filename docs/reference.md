@@ -83,8 +83,9 @@ The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/
 - It changes an existing table's schema, grain, keys, or partitioning.
 - It adds or changes the definition of a metric.
 - A number is wrong, late, slow, or expensive, and the cause is not yet known.
+- It handles personal or sensitive data, or data that leaves the company (a mart or table for an outside party, an export, a feed to another team's tool). `de-mode` sends it to `data-protection`.
 
-Smaller tasks, such as one new column that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
+Smaller tasks, such as one new column that nothing downstream reads and that holds no personal data, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.
 

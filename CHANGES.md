@@ -2,6 +2,11 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.14.1 - Route personal data
+
+- The session-start routing text and `de-mode` now name personal or sensitive data and data that leaves the company (a mart for an outside party, an export) as routing triggers, and send them to `data-protection` before any SQL. The "work directly" exception no longer covers a column that holds personal data. This is improvement candidate 2 of the C1 junior evaluation (`evals/junior/REPORT.md`): in case G1 no session reached `data-protection`, because no trigger named the case. [#54](https://github.com/tunotuki/dstack/issues/54)
+- `tests/skill-rules.test.mjs` pins the new `de-mode` line. `docs/reference.md` and `README.md` list the trigger. Not re-measured: C1 has not been rerun since this change.
+
 ## 0.14.0 - DE playbooks
 
 - Added six data-engineering playbooks to `de-mode` under `de-mode/playbooks/`: New model, Metric change, Schema change, Backfill, Incident, and Cost issue. Each is a numbered list that names the skill doing each step (`requirements-grill`, `definition-grill`, `modeling-conventions`, `test-first-data`, `ingest-patterns`, `cost-check`, `schema-diff`, `lineage-impact`, `incident-triage`, `quality-watch`, `pipeline-ops`, `data-delivery`, and the principle leaves they cite), the evidence each step leaves, and where the work waits for the user under Autonomy (a production write, the real run of a backfill, a deploy, a billing or quota change). A closing line names the patterns of *Data Engineering Design Patterns* the playbook covers, linked to `references/book-pattern-map.md`, with no text from the book.
