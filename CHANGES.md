@@ -2,6 +2,13 @@
 
 This file is the release changelog, with one `## <version> - <title>` entry per release, newest first. The history of the upstream project, up to pstack-claude 0.9.162, is kept in [`docs/UPSTREAM-CHANGES.md`](docs/UPSTREAM-CHANGES.md).
 
+## 0.14.0 - DE playbooks
+
+- Added six data-engineering playbooks to `de-mode` under `de-mode/playbooks/`: New model, Metric change, Schema change, Backfill, Incident, and Cost issue. Each is a numbered list that names the skill doing each step (`requirements-grill`, `definition-grill`, `modeling-conventions`, `test-first-data`, `ingest-patterns`, `cost-check`, `schema-diff`, `lineage-impact`, `incident-triage`, `quality-watch`, `pipeline-ops`, `data-delivery`, and the principle leaves they cite), the evidence each step leaves, and where the work waits for the user under Autonomy (a production write, the real run of a backfill, a deploy, a billing or quota change). A closing line names the patterns of *Data Engineering Design Patterns* the playbook covers, linked to `references/book-pattern-map.md`, with no text from the book.
+- `de-mode` lists the six in its Playbooks index and says when the data playbook and when the code playbook applies. None of the inherited code playbooks (Feature, Bug fix, Perf issue, Refactoring) was removed: they still serve code outside the warehouse, `check-playbooks.mjs` lets a project playbook extend them, and other playbooks link to them. Incident and Cost issue take the place of Bug fix and Perf issue for a data model.
+- Added `cost-check/references/top-consumers.sql`, the ranking of bytes billed per user and statement over a window, which the Cost issue playbook uses to find consumers. Not yet run on BigQuery.
+- Backfill: the table snapshot and the schedule pause now come after the user's approval, and the log is opened before its first entry. README status updated.
+
 ## 0.13.0 - Erasure design and pseudonyms
 
 - `data-protection` gains section 8, "Design a table so one person is one delete", and section 9, "Anonymous or pseudonymous". Section 8 ranks three ways to make a person erasable: a vertical split (personal columns in a restricted table behind a surrogate key, so an erasure is one `delete`), crypto-shredding (one AEAD keyset per person, deleting the keyset row), and an in-place overwrite, with the conditions that must all hold before choosing the overwrite. Section 9 compares dropping or generalizing, a keyed hash, deterministic and random encryption, and a surrogate key with a lookup table by reversibility, linkability, joinability, and fit (analysis, sharing, test data), says when a field is still personal data, and lists key handling: keys apart from data, one key per purpose and recipient, rotation, and who may destroy a key.
