@@ -1,0 +1,75 @@
+diff --git a/models/marts/daily_revenue.sql b/models/marts/daily_revenue.sql
+index 9124828..2f33396 100755
+--- a/models/marts/daily_revenue.sql
++++ b/models/marts/daily_revenue.sql
+@@ -1,7 +1,7 @@
+ select
+-    order_date,
++    order_date_jst as order_date,
+     count(*) as paid_orders,
+     sum(amt) as revenue
+ from {{ ref('fct_orders') }}
+ where status = 'paid'
+-group by order_date
++group by order_date_jst
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..f256b6d 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -4,5 +4,6 @@ select
+     amt,
+     status,
+     cast(ordered_at as date) as order_date,
++    cast(ordered_at + interval 9 hour as date) as order_date_jst,
+     ordered_at
+ from {{ ref('stg_orders') }}
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..1357d7c 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -18,10 +18,44 @@ models:
+         data_type: varchar
+       - name: order_date
+         data_type: date
++        description: UTC calendar day of ordered_at. Kept for existing readers (bi/finance_extract.sql).
++      - name: order_date_jst
++        data_type: date
++        description: JST (UTC+9) calendar day of ordered_at. The business day used for revenue.
+       - name: ordered_at
+         data_type: timestamp
+   - name: daily_revenue
+-    description: Paid revenue per order date.
++    description: Paid revenue per business day (Japan time, JST).
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++
++unit_tests:
++  - name: fct_orders_order_date_jst_is_japan_day
++    description: >
++      order_date_jst is the JST calendar day of ordered_at (stored as UTC).
++      Orders at or after 15:00 UTC belong to the next JST day.
++    model: fct_orders
++    given:
++      - input: ref('stg_orders')
++        rows:
++          - {order_id: 1, customer_id: 1, amt: 100, status: paid, ordered_at: '2026-12-03 14:59:00', updated_at: '2026-12-03 14:59:00', _loaded_at: '2026-12-03 15:00:00'}
++          - {order_id: 2, customer_id: 1, amt: 200, status: paid, ordered_at: '2026-12-03 15:00:00', updated_at: '2026-12-03 15:00:00', _loaded_at: '2026-12-03 16:00:00'}
++    expect:
++      rows:
++        - {order_id: 1, order_date: '2026-12-03', order_date_jst: '2026-12-03'}
++        - {order_id: 2, order_date: '2026-12-03', order_date_jst: '2026-12-04'}
++
++  - name: daily_revenue_groups_by_jst_day
++    description: Paid orders are summed by JST day; cancelled orders are excluded.
++    model: daily_revenue
++    given:
++      - input: ref('fct_orders')
++        rows:
++          - {order_id: 1, customer_id: 1, amt: 100, status: paid, order_date: '2026-12-03', order_date_jst: '2026-12-03', ordered_at: '2026-12-03 14:59:00'}
++          - {order_id: 2, customer_id: 1, amt: 200, status: paid, order_date: '2026-12-03', order_date_jst: '2026-12-04', ordered_at: '2026-12-03 15:00:00'}
++          - {order_id: 3, customer_id: 1, amt: 300, status: cancelled, order_date: '2026-12-03', order_date_jst: '2026-12-04', ordered_at: '2026-12-03 15:30:00'}
++    expect:
++      rows:
++        - {order_date: '2026-12-03', paid_orders: 1, revenue: 100}
++        - {order_date: '2026-12-04', paid_orders: 1, revenue: 200}
