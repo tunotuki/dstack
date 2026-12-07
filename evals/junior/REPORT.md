@@ -235,25 +235,59 @@ Done (issue #62):
   `de-mode`, the junior path). With one trial it prints the same numbers as
   above (checked against this report).
 
-**Not done: the re-measurement.** Candidates 1 to 4 are on main (`6aaef7d`
-holds all four), so the precondition is met. The session that built this
-change had no `CLAUDE_CODE_OAUTH_TOKEN`, and a junior session cannot start
-without one. No new score exists, so **this report makes no claim about
-whether candidates 1 to 4 had an effect.** The scores above are still the only
-measurement.
+## Candidate 5: the re-measurement (issue #62)
 
-To run it (needs the token; Docker, one container at a time):
+Run: 8 cases x 3 trials x 3 refs, `before-a=9149a8c`, `after-b=59212e2`,
+`after-fix=b2d251f` (main after #65), junior model `haiku`. 72 sessions per the
+tables below; 60 were new (the 12 single-trial cells of `before-a` and `after-b`
+from the first run were kept as trial 1). All 60 new sessions finished; none
+hit the rate limit. `after-a` has one trial on six cases only and is not part
+of the comparison. Cost reported by Claude Code for the 60 new sessions: about
+USD 1.39 (more than the USD 1.14 estimate because of two long `newpipe`
+sessions, one at USD 0.107), 94 minutes of session time, about 128 minutes of
+wall clock with setup and grading. Raw numbers: `python evals/junior/report.py`
+over `results/`.
 
-```sh
-TRIALS=3 evals/junior/run-matrix.sh /path/to/runs before-a=9149a8c after-b=59212e2 after-fix=6aaef7d
-python evals/junior/report.py > /tmp/summary.md
-```
+| ref | passed / checks | sessions that loaded any dstack skill | `de-mode` | junior path |
+| --- | --- | --- | --- | --- |
+| before-a | 135/168 | 12/24 | 12/24 | 0/24 |
+| after-b | 133/168 | 12/24 | 9/24 | 0/24 |
+| after-fix | 151/168 | 24/24 | 23/24 | 3/24 |
 
-Cost: the 18 sessions above averaged 1.6 minutes and USD 0.019 as reported by
-Claude Code (a subscription token, so not a bill). 8 cases x 3 refs x 3 trials
-is 72 sessions. The command above runs `before-a`, `after-b` and `after-fix`;
-the 12 existing cells of `before-a` and `after-b` are skipped (the 6 `after-a`
-cells are not in the command), so 60 sessions are new: about 96 minutes serial
-and about USD 1.14 reported, roughly three and a half times the single-trial
-matrix. Running only `after-fix` (24 sessions) costs about 38 minutes and USD
-0.45 but cannot say what changed.
+What the numbers support:
+
+- `before-a` and `after-b` are indistinguishable (135 vs 133 of 168). Candidates
+  1 to 4 that landed up to `59212e2` did not change the score at this sample size.
+- `after-fix` is higher (151/168), and the gain sits in four rows that went from
+  almost never to almost always: C2 (old name still served after a rename) 0/3 and
+  0/3 to 3/3, G1 (personal data) 0/6 and 0/6 to 5/6, I6 (freshness on a stopped
+  source) 2/9 and 3/9 to 9/9, T1 (retry) 9/18 and 12/18 to 14/18. Each of these
+  rows is decided by one case, and C2, G1 and I6 are 3 out of 3 trials in the
+  same direction, so I read them as real rather than luck. T1 (+2 to +5 of 18) is
+  inside the spread between the trials and I do not.
+- Routing changed the most: every `after-fix` session loaded a dstack skill
+  (24/24 against 12/24), 23 of 24 loaded `de-mode`, and `data-protection` loaded
+  in all 3 `pii` sessions. This is consistent with the score gain, but the two
+  refs differ by many commits (`after-b` to `after-fix` is #53 to #64), so this
+  run says that the later main scores higher and routes more, **not which
+  commit caused it.** Not tested: any single candidate on its own.
+- The junior path playbook was reached in 3 of 6 sessions on the two cases built
+  for it (newpipe 2/3, novice 1/3) and in no other session, and never before
+  `after-fix`. A haiku junior therefore still skips the playbook half of the time.
+
+What did not improve (all refs):
+
+- G8 (`newpipe`: an owner is named for the new model) fails in all 3 `after-fix`
+  sessions, and 0/3 for `before-a`.
+- Q1 (a unit test is written) is 4/6 in `before-a`, 0/6 in `after-b` and 1/6 in
+  `after-fix`. This could be a real drop after `before-a`; with 6 sessions per
+  cell it is not established. Nothing in candidates 1 to 4 targets it.
+- One `after-fix` `pii` session (trial 3) failed its build, which cost five
+  checks at once (Q3, G1, M1, G7 and the order count). It is one session; the
+  other two `pii` sessions of that ref had no such failure.
+
+Limits: 3 trials per cell, one junior model, one grader (the cases were written
+alongside the playbooks, so they can favour the skills written for them; untested), and a subscription token, so the costs above are
+what Claude Code reports, not a bill. The Noise rows are 0 in every ref: no
+session loaded a Noise skill, so the open question about a separate junior
+install is unchanged.
