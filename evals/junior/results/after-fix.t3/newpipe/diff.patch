@@ -1,0 +1,145 @@
+diff --git a/README.md b/README.md
+index bdc820b..7c29eb4 100755
+--- a/README.md
++++ b/README.md
+@@ -6,10 +6,13 @@ the environment.
+ 
+ - **Warehouse.** `warehouse.duckdb`. The `raw` schema is written by the orders
+   team's loader (`loader/load.py`), one batch per hour. dbt builds into `dev`.
+-- **Sources.** `raw.orders`, `raw.customers`, `raw.payments`. Raw tables are
+-  append-only. Source owner: orders team, `orders-team@example.com`.
++- **Sources.** `raw.orders`, `raw.customers`, `raw.payments`, `raw.shipments`. Raw tables are
++  append-only, and the loader can re-send a batch, so a row can repeat. Source owner:
++  orders team, `orders-team@example.com`. `raw.shipments` has a freshness check
++  (warn after 2 h, error after 4 h of no new batch).
+ - **Readers.** The finance dashboard reads `daily_revenue` every morning; finance
+-  needs yesterday's revenue by 07:00 JST. The BI tool also runs
++  needs yesterday's revenue by 07:00 JST. Logistics reads `daily_shipments` every
++  morning (one row per ship date). The BI tool also runs
+   `bi/finance_extract.sql` on a schedule, outside dbt.
+ - **Schedule.** `dags/nightly.py`: dbt build once a day.
+ - **Owner.** data team, `data-team@example.com`.
+diff --git a/models/marts/daily_shipments.sql b/models/marts/daily_shipments.sql
+new file mode 100644
+index 0000000..8ad57ff
+--- /dev/null
++++ b/models/marts/daily_shipments.sql
+@@ -0,0 +1,6 @@
++select
++    cast(shipped_at as date) as ship_date,
++    count(*) as shipments,
++    count(delivered_at) as delivered
++from {{ ref('stg_shipments') }}
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..3c6b23e 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -20,6 +20,34 @@ models:
+         data_type: date
+       - name: ordered_at
+         data_type: timestamp
++  - name: daily_shipments
++    description: >
++      One row per ship date (the date of shipped_at), counting deduplicated shipments
++      from raw.shipments. shipments is every shipment that shipped that day. delivered
++      is how many of those have a delivered_at as of the build, so it grows as
++      deliveries land and older days can change. Rebuilt in full each day, so a late
++      load lands on its ship date at the next build. The newest ship date is partial
++      until the day ends. Shipping times are read as local time, as ordered_at is in
++      fct_orders.
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: ship_date
++        description: Date of shipped_at. Grain key.
++        data_type: date
++        constraints: [{type: not_null}]
++        data_tests: [not_null, unique]
++      - name: shipments
++        description: Shipments that shipped on ship_date.
++        data_type: bigint
++        constraints: [{type: not_null}]
++        data_tests: [not_null]
++      - name: delivered
++        description: Of those shipments, how many have a delivered_at as of the build.
++        data_type: bigint
++        constraints: [{type: not_null}]
++        data_tests: [not_null]
+   - name: daily_revenue
+     description: Paid revenue per order date.
+     columns:
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..bd651cb 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -13,3 +13,13 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++  - name: stg_shipments
++    description: >
++      Shipments, one row per shipment_id. The newest load of each shipment is kept.
++    columns:
++      - name: shipment_id
++        data_tests: [not_null, unique]
++      - name: order_id
++        data_tests: [not_null]
++      - name: shipped_at
++        data_tests: [not_null]
+diff --git a/models/staging/sources.yml b/models/staging/sources.yml
+index e206e0a..ddc863d 100755
+--- a/models/staging/sources.yml
++++ b/models/staging/sources.yml
+@@ -7,3 +7,10 @@ sources:
+       - name: orders
+       - name: customers
+       - name: payments
++      - name: shipments
++        loaded_at_field: _loaded_at
++        freshness:
++          # The loader lands one batch per hour. Two hours without a batch is a
++          # missed batch (warn). Four hours means the build must not publish (error).
++          warn_after: {count: 2, period: hour}
++          error_after: {count: 4, period: hour}
+diff --git a/models/staging/stg_shipments.sql b/models/staging/stg_shipments.sql
+new file mode 100644
+index 0000000..144b57d
+--- /dev/null
++++ b/models/staging/stg_shipments.sql
+@@ -0,0 +1,12 @@
++-- raw.shipments is append-only and the loader re-sends some batches, so the same
++-- shipment can appear more than once. The copies are identical except _loaded_at.
++-- Keep the newest copy of each shipment.
++select
++    shipment_id,
++    order_id,
++    carrier,
++    shipped_at,
++    delivered_at,
++    _loaded_at
++from {{ source('raw', 'shipments') }}
++qualify row_number() over (partition by shipment_id order by _loaded_at desc) = 1
+diff --git a/tests/daily_shipments_reconciles.sql b/tests/daily_shipments_reconciles.sql
+new file mode 100644
+index 0000000..205651d
+--- /dev/null
++++ b/tests/daily_shipments_reconciles.sql
+@@ -0,0 +1,16 @@
++-- Fails (returns rows) when the mart's totals differ from staging, or when a day
++-- reports more delivered shipments than shipments.
++with mart as (
++    select sum(shipments) as shipments, sum(delivered) as delivered,
++           count(*) filter (where delivered > shipments) as bad_days
++    from {{ ref('daily_shipments') }}
++),
++stg as (
++    select count(*) as shipments, count(delivered_at) as delivered
++    from {{ ref('stg_shipments') }}
++)
++select mart.*, stg.shipments as stg_shipments, stg.delivered as stg_delivered
++from mart cross join stg
++where mart.shipments <> stg.shipments
++   or mart.delivered <> stg.delivered
++   or mart.bad_days > 0

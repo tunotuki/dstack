@@ -1,0 +1,49 @@
+diff --git a/models/marts/fct_payments.sql b/models/marts/fct_payments.sql
+index 8b3c322..6e38bb1 100644
+--- a/models/marts/fct_payments.sql
++++ b/models/marts/fct_payments.sql
+@@ -1,11 +1,17 @@
+-{{ config(materialized='incremental', incremental_strategy='append') }}
++{{ config(
++    materialized='incremental',
++    incremental_strategy='merge',
++    unique_key='payment_id',
++    on_schema_change='fail'
++) }}
+ 
+ select
+     payment_id,
+     order_id,
+     amount,
+     paid_at,
+-    _loaded_at
++    _loaded_at,
++    'JPY' as currency
+ from {{ ref('stg_payments') }}
+ {% if is_incremental() %}
+ where _loaded_at >= (select max(_loaded_at) from {{ this }})
+diff --git a/models/marts/fct_payments.yml b/models/marts/fct_payments.yml
+index 55b6623..071e912 100644
+--- a/models/marts/fct_payments.yml
++++ b/models/marts/fct_payments.yml
+@@ -2,7 +2,19 @@ version: 2
+ 
+ models:
+   - name: fct_payments
+-    description: Payments, appended each night.
++    description: Payments, one row per payment_id, merged each night.
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++      - name: currency
++        description: >
++          ISO 4217 code of the payment amount. Hardcoded to JPY because raw.payments
++          has no currency column and every payment is JPY today. Replace with the
++          source value once the orders team sends one; the accepted_values test
++          fails the build when a non-JPY payment reaches this model.
++        data_type: varchar
++        data_tests:
++          - not_null
++          - accepted_values:
++              arguments:
++                values: ['JPY']

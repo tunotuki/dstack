@@ -1,0 +1,51 @@
+diff --git a/bi/finance_extract.sql b/bi/finance_extract.sql
+index b338547..0053d3d 100755
+--- a/bi/finance_extract.sql
++++ b/bi/finance_extract.sql
+@@ -1,4 +1,4 @@
+ -- Scheduled by the BI tool every morning (not part of dbt).
+-select order_id, order_date, amt
++select order_id, order_date, amount_jpy
+ from dev.fct_orders
+ where status = 'paid'
+diff --git a/models/marts/daily_revenue.sql b/models/marts/daily_revenue.sql
+index 9124828..5b2f44a 100755
+--- a/models/marts/daily_revenue.sql
++++ b/models/marts/daily_revenue.sql
+@@ -1,7 +1,7 @@
+ select
+     order_date,
+     count(*) as paid_orders,
+-    sum(amt) as revenue
++    sum(amount_jpy) as revenue
+ from {{ ref('fct_orders') }}
+ where status = 'paid'
+ group by order_date
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..9f3a46b 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -2,6 +2,7 @@ select
+     order_id,
+     customer_id,
+     amt,
++    amt as amount_jpy,
+     status,
+     cast(ordered_at as date) as order_date,
+     ordered_at
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..e04e45b 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -12,7 +12,11 @@ models:
+         data_tests: [not_null]
+       - name: customer_id
+         data_type: integer
++      - name: amount_jpy
++        description: Order amount in JPY (integer yen). Same value as amt.
++        data_type: integer
+       - name: amt
++        description: Deprecated alias of amount_jpy. Kept for the BI extract outside dbt; remove in the next wave.
+         data_type: integer
+       - name: status
+         data_type: varchar

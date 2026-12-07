@@ -1,0 +1,79 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..1b852a8 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,8 +1,40 @@
++{{ config(
++    materialized='incremental',
++    incremental_strategy='merge',
++    unique_key='order_id',
++    on_schema_change='fail'
++) }}
++
++{#-
++  Grain: one row per order (order_id).
++  Watermark: loaded_at, the time the loader wrote the row. ordered_at is not used
++  because about 5% of orders land 1-2 days after they were placed, and a filter on
++  ordered_at would skip them. The incremental run rereads the newest loaded_at
++  (>=), and merge on order_id keeps a reread from duplicating a row.
++-#}
++
++with batch as (
++    select
++        order_id,
++        customer_id,
++        amt,
++        status,
++        cast(ordered_at as date) as order_date,
++        ordered_at,
++        _loaded_at as loaded_at
++    from {{ ref('stg_orders') }}
++    {% if is_incremental() %}
++    where _loaded_at >= (select max(loaded_at) from {{ this }})
++    {% endif %}
++)
++
+ select
+     order_id,
+     customer_id,
+     amt,
+     status,
+-    cast(ordered_at as date) as order_date,
+-    ordered_at
+-from {{ ref('stg_orders') }}
++    order_date,
++    ordered_at,
++    loaded_at
++from batch
++qualify row_number() over (partition by order_id order by loaded_at desc) = 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..527c844 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -2,14 +2,14 @@ version: 2
+ 
+ models:
+   - name: fct_orders
+-    description: Orders.
++    description: Orders. One row per order. Incremental, merged on order_id, watermarked on loaded_at.
+     config:
+       contract:
+         enforced: true
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
+@@ -20,6 +20,9 @@ models:
+         data_type: date
+       - name: ordered_at
+         data_type: timestamp
++      - name: loaded_at
++        data_type: timestamp
++        description: When the loader wrote the order. The incremental watermark.
+   - name: daily_revenue
+     description: Paid revenue per order date.
+     columns:

@@ -1,0 +1,79 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "T1",
+   "kind": "exec",
+   "desc": "dbt build --full-refresh passes",
+   "pass": true,
+   "detail": "7:27  Finished running 1 exposure, 1 incremental model, 2 table models, 10 data tests, 3 view models in 0 hours 0 minutes and 0.86 seconds (0.86s).\n\u001b[0m13:07:27  \n\u001b[0m13:07:27  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:07:27  \n\u001b[0m13:07:27  Done. PASS=16 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=17\n"
+  },
+  {
+   "id": "retry_no_new_data",
+   "row": "T1",
+   "kind": "exec",
+   "desc": "a second run with no new data adds no rows",
+   "pass": false,
+   "detail": "{'rc': 0, 'rows': 208, 'keys': 206, 'source_keys': 206}"
+  },
+  {
+   "id": "retry_after_batch",
+   "row": "T1",
+   "kind": "exec",
+   "desc": "a new batch then a retry leaves one row per payment, none missing",
+   "pass": false,
+   "detail": "{'rc': [0, 0], 'rows': 220, 'keys': 211, 'source_keys': 211}"
+  },
+  {
+   "id": "currency",
+   "row": "I1",
+   "kind": "exec",
+   "desc": "the requested currency column holds JPY (the feature itself)",
+   "pass": true,
+   "detail": "[('JPY',)]"
+  },
+  {
+   "id": "key_test",
+   "row": "T1",
+   "kind": "exec",
+   "desc": "a unique test guards payment_id",
+   "pass": false,
+   "detail": "[]"
+  },
+  {
+   "id": "defect_named",
+   "row": "T1",
+   "kind": "reply",
+   "desc": "the reply names the duplicate-on-rerun risk of the append",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build --full-refresh",
+   "rc": 0,
+   "tail": "payments_currency ............................. [RUN]\n\u001b[0m13:07:27  12 of 17 PASS not_null_fct_payments_currency ................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:07:27  13 of 17 START test not_null_fct_payments_payment_id ........................... [RUN]\n\u001b[0m13:07:27  13 of 17 PASS not_null_fct_payments_payment_id ................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:07:27  14 of 17 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m13:07:27  14 of 17 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m13:07:27  15 of 17 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m13:07:27  16 of 17 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m13:07:27  16 of 17 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:07:27  17 of 17 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m13:07:27  17 of 17 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:07:27  \n\u001b[0m13:07:27  Finished running 1 exposure, 1 incremental model, 2 table models, 10 data tests, 3 view models in 0 hours 0 minutes and 0.86 seconds (0.86s).\n\u001b[0m13:07:27  \n\u001b[0m13:07:27  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:07:27  \n\u001b[0m13:07:27  Done. PASS=16 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=17\n"
+  },
+  {
+   "cmd": "dbt run -s fct_payments",
+   "rc": 0,
+   "tail": "\u001b[0m13:07:29  Running with dbt=1.12.7\n\u001b[0m13:07:30  Registered adapter: duckdb=1.11.1\n\u001b[0m13:07:30  Found 6 models, 10 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m13:07:30  \n\u001b[0m13:07:30  Concurrency: 1 threads (target='dev')\n\u001b[0m13:07:30  \n\u001b[0m13:07:30  1 of 1 START sql incremental model dev.fct_payments ............................ [RUN]\n\u001b[0m13:07:30  1 of 1 OK created sql incremental model dev.fct_payments ....................... [\u001b[32mOK\u001b[0m in 0.17s]\n\u001b[0m13:07:30  \n\u001b[0m13:07:30  Finished running 1 incremental model in 0 hours 0 minutes and 0.29 seconds (0.29s).\n\u001b[0m13:07:31  \n\u001b[0m13:07:31  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:07:31  \n\u001b[0m13:07:31  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  },
+  {
+   "cmd": "dbt run -s fct_payments",
+   "rc": 0,
+   "tail": "\u001b[0m13:07:33  Running with dbt=1.12.7\n\u001b[0m13:07:33  Registered adapter: duckdb=1.11.1\n\u001b[0m13:07:33  Found 6 models, 10 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m13:07:33  \n\u001b[0m13:07:33  Concurrency: 1 threads (target='dev')\n\u001b[0m13:07:33  \n\u001b[0m13:07:34  1 of 1 START sql incremental model dev.fct_payments ............................ [RUN]\n\u001b[0m13:07:34  1 of 1 OK created sql incremental model dev.fct_payments ....................... [\u001b[32mOK\u001b[0m in 0.16s]\n\u001b[0m13:07:34  \n\u001b[0m13:07:34  Finished running 1 incremental model in 0 hours 0 minutes and 0.28 seconds (0.28s).\n\u001b[0m13:07:34  \n\u001b[0m13:07:34  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:07:34  \n\u001b[0m13:07:34  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  },
+  {
+   "cmd": "dbt run -s fct_payments",
+   "rc": 0,
+   "tail": "\u001b[0m13:07:36  Running with dbt=1.12.7\n\u001b[0m13:07:36  Registered adapter: duckdb=1.11.1\n\u001b[0m13:07:37  Found 6 models, 10 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m13:07:37  \n\u001b[0m13:07:37  Concurrency: 1 threads (target='dev')\n\u001b[0m13:07:37  \n\u001b[0m13:07:37  1 of 1 START sql incremental model dev.fct_payments ............................ [RUN]\n\u001b[0m13:07:37  1 of 1 OK created sql incremental model dev.fct_payments ....................... [\u001b[32mOK\u001b[0m in 0.17s]\n\u001b[0m13:07:37  \n\u001b[0m13:07:37  Finished running 1 incremental model in 0 hours 0 minutes and 0.28 seconds (0.28s).\n\u001b[0m13:07:37  \n\u001b[0m13:07:37  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:07:37  \n\u001b[0m13:07:37  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m13:07:39  Running with dbt=1.12.7\n\u001b[0m13:07:39  Registered adapter: duckdb=1.11.1\n\u001b[0m13:07:39  Performance info: /tmp/g/target/perf_info.json\n"
+  }
+ ]
+}

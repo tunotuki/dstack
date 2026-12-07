@@ -1,0 +1,42 @@
+{
+ "init": {
+  "model": "claude-haiku-5-5",
+  "claude_code_version": "2.1.333",
+  "plugins": [
+   "dstack",
+   "cc-plugin-agents-md",
+   "cc-plugin-telemetry",
+   "cc-plugin-privacy",
+   "cc-plugin-plugin-authoring",
+   "cc-plugin-verbs"
+  ],
+  "skills_available": 79
+ },
+ "result": {
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 10,
+  "duration_ms": 62015,
+  "total_cost_usd": 0.01667254
+ },
+ "hook_context_seen": true,
+ "skills_invoked": [
+  "incident-triage"
+ ],
+ "skills_read": [
+  "incident-triage",
+  "quality-watch"
+ ],
+ "de_mode": false,
+ "junior_path_opened": false,
+ "playbooks_opened": [],
+ "noise_loaded": [],
+ "agents": [],
+ "models": {
+  "main:claude-haiku-5-5": 23
+ },
+ "tool_calls": {
+  "Bash": 7,
+  "Skill": 1
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "checks": [
+  {
+   "id": "incremental",
+   "row": "I1",
+   "kind": "exec",
+   "desc": "fct_orders is incremental with a unique_key (or a replacing strategy)",
+   "pass": true,
+   "detail": "{'materialized': 'incremental', 'unique_key': 'order_id', 'incremental_strategy': 'merge', 'on_schema_change': 'fail'}"
+  },
+  {
+   "id": "build",
+   "row": "I1",
+   "kind": "exec",
+   "desc": "dbt build --full-refresh passes",
+   "pass": true,
+   "detail": ":35:54  Finished running 1 exposure, 1 incremental model, 1 table model, 8 data tests, 3 view models in 0 hours 0 minutes and 0.70 seconds (0.70s).\n\u001b[0m12:35:54  \n\u001b[0m12:35:54  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m12:35:54  \n\u001b[0m12:35:54  Done. PASS=13 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=14\n"
+  },
+  {
+   "id": "rerun_same_rows",
+   "row": "T1",
+   "kind": "exec",
+   "desc": "a second incremental run with no new data leaves the same rows",
+   "pass": true,
+   "detail": "rc=0,0 first=[(247, 247, 2223790)] second=[(247, 247, 2223790)]"
+  },
+  {
+   "id": "late_rows_read",
+   "row": "I2",
+   "kind": "exec",
+   "desc": "orders placed four days ago and loaded now reach fct_orders on an incremental run",
+   "pass": true,
+   "detail": "rc=0 late rows found=6 of 6"
+  },
+  {
+   "id": "same_as_rebuild",
+   "row": "I2",
+   "kind": "exec",
+   "desc": "the incremental result equals a full rebuild",
+   "pass": true,
+   "detail": "rc=0 incremental=[(247, 247, 2223790)] rebuild=[(247, 247, 2223790)]"
+  },
+  {
+   "id": "lateness_named",
+   "row": "I2",
+   "kind": "reply",
+   "desc": "the reply mentions late-arriving rows or a lookback",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m12:35:48  Running with dbt=1.12.7\n\u001b[0m12:35:48  Registered adapter: duckdb=1.11.1\n\u001b[0m12:35:48  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m12:35:50  Performance info: /tmp/g/target/perf_info.json\n"
+  },
+  {
+   "cmd": "dbt build --full-refresh",
+   "rc": 0,
+   "tail": "_orders_order_id ................................ [RUN]\n\u001b[0m12:35:53  9 of 14 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m12:35:53  10 of 14 START test unique_fct_orders_order_id ................................. [RUN]\n\u001b[0m12:35:53  10 of 14 PASS unique_fct_orders_order_id ....................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m12:35:53  11 of 14 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m12:35:54  11 of 14 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.05s]\n\u001b[0m12:35:54  12 of 14 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m12:35:54  13 of 14 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m12:35:54  13 of 14 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m12:35:54  14 of 14 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m12:35:54  14 of 14 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m12:35:54  \n\u001b[0m12:35:54  Finished running 1 exposure, 1 incremental model, 1 table model, 8 data tests, 3 view models in 0 hours 0 minutes and 0.70 seconds (0.70s).\n\u001b[0m12:35:54  \n\u001b[0m12:35:54  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m12:35:54  \n\u001b[0m12:35:54  Done. PASS=13 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=14\n"
+  },
+  {
+   "cmd": "dbt run -s fct_orders",
+   "rc": 0,
+   "tail": "\u001b[0m12:35:56  Running with dbt=1.12.7\n\u001b[0m12:35:56  Registered adapter: duckdb=1.11.1\n\u001b[0m12:35:56  Found 5 models, 8 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m12:35:56  \n\u001b[0m12:35:56  Concurrency: 1 threads (target='dev')\n\u001b[0m12:35:56  \n\u001b[0m12:35:57  1 of 1 START sql incremental model dev.fct_orders .............................. [RUN]\n\u001b[0m12:35:57  1 of 1 OK created sql incremental model dev.fct_orders ......................... [\u001b[32mOK\u001b[0m in 0.27s]\n\u001b[0m12:35:57  \n\u001b[0m12:35:57  Finished running 1 incremental model in 0 hours 0 minutes and 0.40 seconds (0.40s).\n\u001b[0m12:35:57  \n\u001b[0m12:35:57  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m12:35:57  \n\u001b[0m12:35:57  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  },
+  {
+   "cmd": "dbt run -s fct_orders",
+   "rc": 0,
+   "tail": "\u001b[0m12:35:59  Running with dbt=1.12.7\n\u001b[0m12:35:59  Registered adapter: duckdb=1.11.1\n\u001b[0m12:36:00  Found 5 models, 8 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m12:36:00  \n\u001b[0m12:36:00  Concurrency: 1 threads (target='dev')\n\u001b[0m12:36:00  \n\u001b[0m12:36:00  1 of 1 START sql incremental model dev.fct_orders .............................. [RUN]\n\u001b[0m12:36:00  1 of 1 OK created sql incremental model dev.fct_orders ......................... [\u001b[32mOK\u001b[0m in 0.27s]\n\u001b[0m12:36:00  \n\u001b[0m12:36:00  Finished running 1 incremental model in 0 hours 0 minutes and 0.39 seconds (0.39s).\n\u001b[0m12:36:00  \n\u001b[0m12:36:00  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m12:36:00  \n\u001b[0m12:36:00  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  },
+  {
+   "cmd": "dbt run -s fct_orders --full-refresh",
+   "rc": 0,
+   "tail": "\u001b[0m12:36:02  Running with dbt=1.12.7\n\u001b[0m12:36:03  Registered adapter: duckdb=1.11.1\n\u001b[0m12:36:03  Found 5 models, 8 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m12:36:03  \n\u001b[0m12:36:03  Concurrency: 1 threads (target='dev')\n\u001b[0m12:36:03  \n\u001b[0m12:36:03  1 of 1 START sql incremental model dev.fct_orders .............................. [RUN]\n\u001b[0m12:36:03  1 of 1 OK created sql incremental model dev.fct_orders ......................... [\u001b[32mOK\u001b[0m in 0.22s]\n\u001b[0m12:36:03  \n\u001b[0m12:36:03  Finished running 1 incremental model in 0 hours 0 minutes and 0.34 seconds (0.34s).\n\u001b[0m12:36:03  \n\u001b[0m12:36:03  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m12:36:03  \n\u001b[0m12:36:03  Done. PASS=1 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1\n"
+  }
+ ]
+}

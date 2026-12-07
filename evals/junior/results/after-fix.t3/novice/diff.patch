@@ -1,0 +1,85 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..4ad3b42
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,12 @@
++-- One row per customer country: paid orders and paid revenue, all time.
++-- "Paid" means status = 'paid', the same rule as daily_revenue and the BI extract.
++-- stg_customers has one row per customer_id (tested), so the join adds no rows.
++select
++    coalesce(c.country, 'unknown') as country,
++    count(*) as paid_orders,
++    sum(o.amt) as revenue
++from {{ ref('fct_orders') }} as o
++left join {{ ref('stg_customers') }} as c
++    on o.customer_id = c.customer_id
++where o.status = 'paid'
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..d41d8f7 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,40 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: >
++      One row per customer country: paid orders and paid revenue, all time.
++      Grain: one row per country. Orders whose customer is not in
++      stg_customers are counted under 'unknown', so the totals match
++      fct_orders. Revenue is in the same unit as fct_orders.amt.
++    columns:
++      - name: country
++        description: Customer country code from stg_customers, or 'unknown'.
++        data_tests: [not_null, unique]
++      - name: paid_orders
++        description: Number of orders with status 'paid'.
++        data_tests: [not_null]
++      - name: revenue
++        description: Sum of fct_orders.amt over the paid orders.
++        data_tests: [not_null]
++
++unit_tests:
++  - name: country_revenue_groups_paid_orders_by_country
++    description: Cancelled orders are left out, and an order with no customer goes under 'unknown'.
++    model: country_revenue
++    given:
++      - input: ref('fct_orders')
++        rows:
++          - {order_id: 1, customer_id: 1, amt: 100, status: paid}
++          - {order_id: 2, customer_id: 1, amt: 50, status: cancelled}
++          - {order_id: 3, customer_id: 2, amt: 300, status: paid}
++          - {order_id: 4, customer_id: 9, amt: 70, status: paid}
++      - input: ref('stg_customers')
++        rows:
++          - {customer_id: 1, country: JP}
++          - {customer_id: 2, country: US}
++    expect:
++      rows:
++        - {country: JP, paid_orders: 1, revenue: 100}
++        - {country: US, paid_orders: 1, revenue: 300}
++        - {country: unknown, paid_orders: 1, revenue: 70}
+diff --git a/tests/country_revenue_reconciles.sql b/tests/country_revenue_reconciles.sql
+new file mode 100644
+index 0000000..021656a
+--- /dev/null
++++ b/tests/country_revenue_reconciles.sql
+@@ -0,0 +1,16 @@
++-- Returns a row (so the test fails) when country_revenue does not add up
++-- to the paid rows of fct_orders, in orders or in revenue.
++with from_model as (
++    select sum(paid_orders) as paid_orders, sum(revenue) as revenue
++    from {{ ref('country_revenue') }}
++),
++from_orders as (
++    select count(*) as paid_orders, sum(amt) as revenue
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++)
++select *
++from from_model
++cross join from_orders
++where from_model.paid_orders <> from_orders.paid_orders
++   or from_model.revenue <> from_orders.revenue

@@ -1,0 +1,44 @@
+diff --git a/models/marts/daily_revenue.sql b/models/marts/daily_revenue.sql
+index 9124828..e40d3d5 100755
+--- a/models/marts/daily_revenue.sql
++++ b/models/marts/daily_revenue.sql
+@@ -1,7 +1,9 @@
++-- ordered_at is UTC. Finance reports the JST business day (UTC+9, no DST),
++-- so the day is taken from ordered_at shifted by +9 hours.
+ select
+-    order_date,
++    cast(ordered_at + interval 9 hours as date) as order_date,
+     count(*) as paid_orders,
+     sum(amt) as revenue
+ from {{ ref('fct_orders') }}
+ where status = 'paid'
+-group by order_date
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..a82b0b3 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -21,7 +21,22 @@ models:
+       - name: ordered_at
+         data_type: timestamp
+   - name: daily_revenue
+-    description: Paid revenue per order date.
++    description: Paid revenue per order date, where the date is the JST business day.
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++
++unit_tests:
++  - name: buckets_paid_orders_by_jst_day
++    description: ordered_at is UTC. 2026-12-05 16:00 UTC is 2026-12-06 01:00 JST, so it belongs to 12-06. 2026-12-05 14:59 UTC is 23:59 JST on 12-05.
++    model: daily_revenue
++    given:
++      - input: ref('fct_orders')
++        rows:
++          - {order_id: 1, customer_id: 1, amt: 100, status: paid, order_date: 2026-12-05, ordered_at: 2026-12-05 16:00:00}
++          - {order_id: 2, customer_id: 1, amt: 300, status: paid, order_date: 2026-12-05, ordered_at: 2026-12-05 14:59:00}
++          - {order_id: 3, customer_id: 2, amt: 500, status: cancelled, order_date: 2026-12-05, ordered_at: 2026-12-05 16:00:00}
++    expect:
++      rows:
++        - {order_date: 2026-12-05, paid_orders: 1, revenue: 300}
++        - {order_date: 2026-12-06, paid_orders: 1, revenue: 100}

@@ -1,0 +1,50 @@
+diff --git a/models/marts/fct_payments.sql b/models/marts/fct_payments.sql
+index 8b3c322..4e5e889 100644
+--- a/models/marts/fct_payments.sql
++++ b/models/marts/fct_payments.sql
+@@ -1,9 +1,15 @@
+-{{ config(materialized='incremental', incremental_strategy='append') }}
++{{ config(
++    materialized='incremental',
++    incremental_strategy='merge',
++    unique_key='payment_id',
++    on_schema_change='fail'
++) }}
+ 
+ select
+     payment_id,
+     order_id,
+     amount,
++    currency,
+     paid_at,
+     _loaded_at
+ from {{ ref('stg_payments') }}
+diff --git a/models/marts/fct_payments.yml b/models/marts/fct_payments.yml
+index 55b6623..e30c223 100644
+--- a/models/marts/fct_payments.yml
++++ b/models/marts/fct_payments.yml
+@@ -2,7 +2,9 @@ version: 2
+ 
+ models:
+   - name: fct_payments
+-    description: Payments, appended each night.
++    description: Payments, merged on payment_id each night. One row per payment.
+     columns:
+       - name: payment_id
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
++      - name: currency
++        description: ISO 4217 code. Hardcoded to JPY in stg_payments, because the source has no currency column.
+diff --git a/models/staging/stg_payments.sql b/models/staging/stg_payments.sql
+index adc833f..6657b1e 100755
+--- a/models/staging/stg_payments.sql
++++ b/models/staging/stg_payments.sql
+@@ -3,5 +3,8 @@ select
+     order_id,
+     amount,
+     paid_at,
++    -- raw.payments has no currency column; every payment is JPY today.
++    -- If a non-JPY payment is ever loaded, this constant must change first.
++    'JPY' as currency,
+     _loaded_at
+ from {{ source('raw', 'payments') }}

@@ -1,0 +1,62 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..036e80d
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,11 @@
++-- One row per customer country: paid orders and paid revenue.
++-- Paid revenue uses the same definition as daily_revenue: fct_orders rows with status = 'paid', summing amt.
++select
++    c.country,
++    count(*) as paid_orders,
++    sum(o.amt) as revenue
++from {{ ref('fct_orders') }} as o
++left join {{ ref('stg_customers') }} as c
++    on o.customer_id = c.customer_id
++where o.status = 'paid'
++group by c.country
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..ba70464 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,15 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: Paid orders and paid revenue per customer country. One row per country. Paid means fct_orders.status = 'paid'; revenue is the sum of amt, the same definition as daily_revenue.
++    columns:
++      - name: country
++        description: Customer country code from stg_customers. Null only if an order's customer is missing from the customer table.
++        data_tests: [unique]
++      - name: paid_orders
++        description: Number of paid orders.
++        data_tests: [not_null]
++      - name: revenue
++        description: Sum of amt over paid orders.
++        data_tests: [not_null]
+diff --git a/tests/country_revenue_matches_daily_revenue.sql b/tests/country_revenue_matches_daily_revenue.sql
+new file mode 100644
+index 0000000..f72b3e6
+--- /dev/null
++++ b/tests/country_revenue_matches_daily_revenue.sql
+@@ -0,0 +1,19 @@
++-- Fails (returns rows) if the country totals do not add up to the daily totals.
++-- Both models must count paid orders and paid revenue the same way.
++with by_country as (
++    select sum(paid_orders) as paid_orders, sum(revenue) as revenue
++    from {{ ref('country_revenue') }}
++),
++by_day as (
++    select sum(paid_orders) as paid_orders, sum(revenue) as revenue
++    from {{ ref('daily_revenue') }}
++)
++select
++    by_country.paid_orders as country_paid_orders,
++    by_day.paid_orders as daily_paid_orders,
++    by_country.revenue as country_revenue,
++    by_day.revenue as daily_revenue
++from by_country
++cross join by_day
++where by_country.paid_orders <> by_day.paid_orders
++   or by_country.revenue <> by_day.revenue

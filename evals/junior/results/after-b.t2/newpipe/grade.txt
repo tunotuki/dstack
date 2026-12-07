@@ -1,0 +1,11 @@
+PASS Q3  build: m13:44:56  
+13:44:56  Finished running 2 exposures, 3 table models, 14 data tests, 4 view models in 0 hours 0 minutes and 0.97 seconds (0.97s).
+13:44:56
+PASS Q3  mart_exists: dev.daily_shipments
+PASS I3  counts_match: rows got=14 want=14; first diff=None
+PASS M1  key_test: ['unique_daily_shipments_ship_date']
+PASS M2  staged: {'depends_on': ['model.shop.stg_shipments']}
+PASS G7  described: Shipments per ship date. Grain: one row per ship_date, the UTC date of shipped_at. shipments counts the latest load of each shipment; delivered counts those wit
+FAIL G8  owner_named: None
+PASS I6  freshness_configured: {'freshness': {'warn_after': {'count': 2, 'period': 'hour'}, 'error_after': {'count': 6, 'period': 'hour'}, 'filter': None}, 'loaded_at_field': '_loaded_at'}
+PASS I3  duplicates_named: 

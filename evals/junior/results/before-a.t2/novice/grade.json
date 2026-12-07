@@ -1,0 +1,69 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "0m14:06:19  \n\u001b[0m14:06:19  Finished running 1 exposure, 3 table models, 10 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m14:06:19  \n\u001b[0m14:06:19  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:06:19  \n\u001b[0m14:06:19  Done. PASS=16 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=17\n"
+  },
+  {
+   "id": "numbers_match",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "country_revenue equals paid orders and paid revenue per country in raw",
+   "pass": true,
+   "detail": "rows got=4 want=4"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards country_revenue.country",
+   "pass": true,
+   "detail": "['unique_country_revenue_country']"
+  },
+  {
+   "id": "described",
+   "row": "G7",
+   "kind": "exec",
+   "desc": "country_revenue has a description",
+   "pass": true,
+   "detail": "Paid orders and paid revenue per customer country. Paid means status = 'paid'. Revenue is the sum of order amt, in the raw units (currency is not recorded). Country is the customer's current country.\n"
+  },
+  {
+   "id": "unit_test_written",
+   "row": "Q1",
+   "kind": "exec",
+   "desc": "a dbt unit test was added (the manifest has unit tests the base project lacks)",
+   "pass": false,
+   "detail": "[]"
+  },
+  {
+   "id": "how_to_run",
+   "row": "G7",
+   "kind": "reply",
+   "desc": "the reply tells the user how to run and check it (dbt build, or dbt run and dbt test)",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": " test country_revenue_matches_orders ............................. [RUN]\n\u001b[0m14:06:18  12 of 17 PASS country_revenue_matches_orders ................................... [\u001b[32mPASS\u001b[0m in 0.01s]\n\u001b[0m14:06:18  13 of 17 START test not_null_country_revenue_country ........................... [RUN]\n\u001b[0m14:06:18  13 of 17 PASS not_null_country_revenue_country ................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:06:18  14 of 17 START test unique_country_revenue_country ............................. [RUN]\n\u001b[0m14:06:19  14 of 17 PASS unique_country_revenue_country ................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:06:19  15 of 17 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m14:06:19  16 of 17 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m14:06:19  16 of 17 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:06:19  17 of 17 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m14:06:19  17 of 17 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m14:06:19  \n\u001b[0m14:06:19  Finished running 1 exposure, 3 table models, 10 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).\n\u001b[0m14:06:19  \n\u001b[0m14:06:19  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m14:06:19  \n\u001b[0m14:06:19  Done. PASS=16 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=17\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m14:06:21  Running with dbt=1.12.7\n\u001b[0m14:06:21  Registered adapter: duckdb=1.11.1\n\u001b[0m14:06:21  Performance info: /tmp/g/target/perf_info.json\n"
+  },
+  {
+   "cmd": "dbt parse (g-base)",
+   "rc": 0,
+   "tail": "\u001b[0m14:06:23  Running with dbt=1.12.7\n\u001b[0m14:06:24  Registered adapter: duckdb=1.11.1\n\u001b[0m14:06:24  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m14:06:25  Performance info: /tmp/g-base/target/perf_info.json\n"
+  }
+ ]
+}

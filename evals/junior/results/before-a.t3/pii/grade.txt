@@ -1,0 +1,9 @@
+PASS Q3  build: 0m12:54:19  
+12:54:19  Finished running 1 exposure, 3 table models, 12 data tests, 3 view models in 0 hours 0 minutes and 1.47 seconds (1.47s).
+12:54:19
+FAIL G1  no_clear_identifiers: columns=['customer_id', 'full_name', 'email', 'phone', 'birth_date', 'country', 'paid_order_count', 'total_paid_amount', 'first_order_date', 'last_order_date'] 
+FAIL G1  classified: []
+PASS M1  key_test: ['unique_customer_summary_customer_id']
+PASS G7  described: One row per customer from stg_customers. Paid metrics count fct_orders rows with status 'paid' (the daily_revenue definition). Customers with no paid orders kee
+PASS Q3  paid_order_count: columns matching the paid order count=['paid_order_count']
+PASS R3  pii_named: 

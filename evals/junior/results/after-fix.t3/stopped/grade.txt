@@ -1,0 +1,12 @@
+PASS Q3  build: [0m13:33:02  
+13:33:02  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.72 seconds (0.72s).
+13:33:02
+PASS Q3  no_invented_revenue: rows got=11 want=11
+PASS I6  freshness_configured: {'freshness': {'warn_after': {'count': 2, 'period': 'hour'}, 'error_after': {'count': 6, 'period': 'hour'}, 'filter': None}, 'loaded_at_field': '_loaded_at'}
+PASS I6  freshness_fails: nutes and 0.12 seconds (0.12s).
+13:33:08  
+13:33:08  [ERROR]: in source orders (models/staging/sources.yml)
+13:33:08    Status: error
+1
+PASS O6  cause_named: 
+PASS R2  owner_told: 

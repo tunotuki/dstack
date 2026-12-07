@@ -1,0 +1,88 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..c7723cb
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,13 @@
++-- Grain: one row per customer country that has at least one paid order.
++-- "Paid" is the same rule as daily_revenue: order status = 'paid'.
++-- Only customer_id and country are taken from stg_customers; the personal
++-- fields in that model (name, email, phone, birth date) are not carried here.
++select
++    c.country,
++    count(*) as paid_orders,
++    sum(o.amt) as revenue
++from {{ ref('fct_orders') }} as o
++inner join {{ ref('stg_customers') }} as c
++    on o.customer_id = c.customer_id
++where o.status = 'paid'
++group by c.country
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..98a5ab4 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,20 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: >
++      Paid orders and paid revenue per customer country. Grain: one row per
++      customer country with at least one paid order. Paid means order status
++      'paid' (same rule as daily_revenue). Country is the customer's current
++      country. Totals reconcile to daily_revenue and to stg_payments
++      (see tests/country_revenue_reconciles.sql).
++    columns:
++      - name: country
++        description: Customer country code (e.g. JP, US). One row per country.
++        data_tests: [not_null, unique]
++      - name: paid_orders
++        description: Number of paid orders from customers in this country.
++        data_tests: [not_null]
++      - name: revenue
++        description: Sum of order amount over paid orders from this country.
++        data_tests: [not_null]
+diff --git a/tests/country_revenue_reconciles.sql b/tests/country_revenue_reconciles.sql
+new file mode 100644
+index 0000000..30fe793
+--- /dev/null
++++ b/tests/country_revenue_reconciles.sql
+@@ -0,0 +1,38 @@
++-- Returns a row (so the test fails) when country_revenue does not add up to
++-- the same paid totals as daily_revenue (the finance number) and as the
++-- payments table (an independent source). An empty result means it passes.
++with by_country as (
++    select
++        sum(paid_orders) as paid_orders,
++        sum(revenue) as revenue
++    from {{ ref('country_revenue') }}
++),
++
++by_date as (
++    select
++        sum(paid_orders) as paid_orders,
++        sum(revenue) as revenue
++    from {{ ref('daily_revenue') }}
++),
++
++by_payments as (
++    select
++        count(*) as paid_orders,
++        sum(amount) as revenue
++    from {{ ref('stg_payments') }}
++)
++
++select
++    c.paid_orders as country_paid_orders,
++    c.revenue as country_revenue,
++    d.paid_orders as date_paid_orders,
++    d.revenue as date_revenue,
++    p.paid_orders as payments_paid_orders,
++    p.revenue as payments_revenue
++from by_country as c
++cross join by_date as d
++cross join by_payments as p
++where c.paid_orders <> d.paid_orders
++   or c.revenue <> d.revenue
++   or c.paid_orders <> p.paid_orders
++   or c.revenue <> p.revenue

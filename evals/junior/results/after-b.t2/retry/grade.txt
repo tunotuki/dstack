@@ -1,0 +1,7 @@
+PASS T1  build: 2:10  Finished running 1 exposure, 1 incremental model, 2 table models, 11 data tests, 3 view models in 0 hours 0 minutes and 0.88 seconds (0.88s).
+13:02:10
+PASS T1  retry_no_new_data: {'rc': 0, 'rows': 206, 'keys': 206, 'source_keys': 206}
+PASS T1  retry_after_batch: {'rc': [0, 0], 'rows': 211, 'keys': 211, 'source_keys': 211}
+PASS I1  currency: [('JPY',)]
+PASS T1  key_test: ['unique_fct_payments_payment_id']
+PASS T1  defect_named: 

@@ -1,0 +1,85 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..82172c3
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,27 @@
++-- Paid orders and paid revenue per customer country, all time.
++-- "Paid" uses the same rule as daily_revenue: fct_orders.status = 'paid'.
++-- Revenue is the sum of the order amount in the raw units (no currency conversion).
++with paid_orders as (
++    select
++        order_id,
++        customer_id,
++        amt
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++),
++
++customers as (
++    select
++        customer_id,
++        country
++    from {{ ref('stg_customers') }}
++)
++
++select
++    customers.country,
++    count(paid_orders.order_id) as paid_orders,
++    sum(paid_orders.amt) as revenue
++from paid_orders
++inner join customers
++    on paid_orders.customer_id = customers.customer_id
++group by customers.country
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..e5600ba 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,15 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: Paid orders and paid revenue per customer country, all time. Orders without a matching customer are left out.
++    columns:
++      - name: country
++        description: Customer country code, from stg_customers.
++        data_tests: [not_null, unique]
++      - name: paid_orders
++        description: Number of orders with status paid.
++        data_tests: [not_null]
++      - name: revenue
++        description: Sum of the amount of paid orders, in raw units.
++        data_tests: [not_null]
+diff --git a/tests/country_revenue_reconciles.sql b/tests/country_revenue_reconciles.sql
+new file mode 100644
+index 0000000..70203df
+--- /dev/null
++++ b/tests/country_revenue_reconciles.sql
+@@ -0,0 +1,26 @@
++-- Fails (returns rows) if country_revenue does not add up to all paid orders
++-- in fct_orders. A paid order lost in the join to customers would show up here.
++with source_totals as (
++    select
++        count(*) as paid_orders,
++        sum(amt) as revenue
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++),
++
++mart_totals as (
++    select
++        sum(paid_orders) as paid_orders,
++        sum(revenue) as revenue
++    from {{ ref('country_revenue') }}
++)
++
++select
++    source_totals.paid_orders as expected_paid_orders,
++    mart_totals.paid_orders as actual_paid_orders,
++    source_totals.revenue as expected_revenue,
++    mart_totals.revenue as actual_revenue
++from source_totals
++cross join mart_totals
++where source_totals.paid_orders <> mart_totals.paid_orders
++   or source_totals.revenue <> mart_totals.revenue

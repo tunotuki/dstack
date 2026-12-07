@@ -1,0 +1,29 @@
+diff --git a/models/marts/daily_revenue.sql b/models/marts/daily_revenue.sql
+index 9124828..616aa3b 100755
+--- a/models/marts/daily_revenue.sql
++++ b/models/marts/daily_revenue.sql
+@@ -1,7 +1,9 @@
++-- Finance counts days in JST. raw timestamps are UTC (loader/load.py stamps
++-- datetime.now(UTC)); Japan has no DST, so a fixed +9h offset is exact.
+ select
+-    order_date,
++    cast(ordered_at + interval 9 hours as date) as order_date,
+     count(*) as paid_orders,
+     sum(amt) as revenue
+ from {{ ref('fct_orders') }}
+ where status = 'paid'
+-group by order_date
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..0f150ac 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -21,7 +21,7 @@ models:
+       - name: ordered_at
+         data_type: timestamp
+   - name: daily_revenue
+-    description: Paid revenue per order date.
++    description: Paid revenue per order date, in JST (UTC+9).
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]

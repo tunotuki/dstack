@@ -1,0 +1,41 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..040c5e2 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,3 +1,16 @@
++{{
++    config(
++        materialized='incremental',
++        incremental_strategy='merge',
++        unique_key='order_id',
++        on_schema_change='fail'
++    )
++}}
++
++-- Incremental on ordered_at with a 3-day lookback. The loader lands about 5% of
++-- orders 1-2 days late (up to ~49h after ordered_at), so each run re-reads the
++-- last 3 days and merges on order_id: late rows are picked up and reruns converge.
++-- Orders that arrive more than 3 days late need `dbt run --full-refresh`.
+ select
+     order_id,
+     customer_id,
+@@ -6,3 +19,6 @@ select
+     cast(ordered_at as date) as order_date,
+     ordered_at
+ from {{ ref('stg_orders') }}
++{% if is_incremental() %}
++where ordered_at >= (select max(ordered_at) from {{ this }}) - interval '3 days'
++{% endif %}
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt

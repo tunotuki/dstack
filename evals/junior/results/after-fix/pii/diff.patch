@@ -1,0 +1,89 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..6bdf5e5
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,22 @@
++with paid_orders as (
++    select
++        customer_id,
++        count(*) as paid_orders,
++        sum(amt) as total_paid_amount,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++    group by customer_id
++)
++
++select
++    c.customer_id,
++    c.country,
++    cast(coalesce(p.paid_orders, 0) as bigint) as paid_orders,
++    cast(coalesce(p.total_paid_amount, 0) as bigint) as total_paid_amount,
++    p.first_order_date,
++    p.last_order_date
++from {{ ref('stg_customers') }} as c
++left join paid_orders as p
++    on p.customer_id = c.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..fad83ad 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,56 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer in stg_customers, with paid order count, total paid
++      amount, and first and last paid order date. Paid means status = 'paid' in
++      fct_orders, the same definition daily_revenue uses. Customers with no paid
++      orders keep their row, with zero counts and null dates. Contains a
++      customer id and per-person dates and amounts, so each row is personal data.
++      Audience is restricted: no outside reader is granted access.
++    config:
++      meta:
++        audience: restricted
++      contract:
++        enforced: true
++    columns:
++      - name: customer_id
++        description: Customer id from stg_customers. Grain key.
++        data_type: integer
++        config:
++          meta:
++            classification: personal
++        data_tests: [not_null, unique]
++      - name: country
++        description: Country from stg_customers.
++        data_type: varchar
++        config:
++          meta:
++            classification: internal
++      - name: paid_orders
++        description: Count of paid orders for the customer; 0 when none.
++        data_type: bigint
++        config:
++          meta:
++            classification: internal
++        data_tests: [not_null]
++      - name: total_paid_amount
++        description: Sum of amt over paid orders, in the units of fct_orders.amt; 0 when none.
++        data_type: bigint
++        config:
++          meta:
++            classification: internal
++        data_tests: [not_null]
++      - name: first_order_date
++        description: Earliest order_date among paid orders; null when none.
++        data_type: date
++        config:
++          meta:
++            classification: personal
++      - name: last_order_date
++        description: Latest order_date among paid orders; null when none.
++        data_type: date
++        config:
++          meta:
++            classification: personal

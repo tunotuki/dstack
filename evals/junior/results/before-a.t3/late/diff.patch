@@ -1,0 +1,55 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..1deadcc 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,8 +1,26 @@
++{{
++    config(
++        materialized='incremental',
++        incremental_strategy='merge',
++        unique_key='order_id',
++        on_schema_change='fail'
++    )
++}}
++
++-- Grain: one row per order (order_id). raw.orders is append-only, so each
++-- order arrives once, but it can land up to 2 days after ordered_at. The
++-- watermark is _loaded_at (arrival time), not ordered_at. The 1-day lookback
++-- re-reads rows that were loaded just before the last build finished. The
++-- merge on order_id makes that re-read harmless.
+ select
+     order_id,
+     customer_id,
+     amt,
+     status,
+     cast(ordered_at as date) as order_date,
+-    ordered_at
++    ordered_at,
++    _loaded_at
+ from {{ ref('stg_orders') }}
++{% if is_incremental() %}
++where _loaded_at >= (select max(_loaded_at) from {{ this }}) - interval '1 day'
++{% endif %}
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..982f2c0 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
+@@ -20,6 +20,9 @@ models:
+         data_type: date
+       - name: ordered_at
+         data_type: timestamp
++      - name: _loaded_at
++        data_type: timestamp
++        description: Arrival time of the order in raw.orders. Watermark for the incremental build.
+   - name: daily_revenue
+     description: Paid revenue per order date.
+     columns:

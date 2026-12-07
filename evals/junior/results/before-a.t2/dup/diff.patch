@@ -1,0 +1,58 @@
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..7b1de06 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -13,3 +13,22 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++
++unit_tests:
++  - name: stg_orders_keeps_latest_version_per_order
++    description: >-
++      raw.orders is append-only: a re-delivered copy of an order and a later
++      status change both arrive as new rows. stg_orders must return one row per
++      order, the latest version by updated_at, then _loaded_at.
++    model: stg_orders
++    given:
++      - input: source('raw', 'orders')
++        rows:
++          - {order_id: 1, customer_id: 10, amount: 4550, status: paid, ordered_at: '2026-12-04 23:45:00', updated_at: '2026-12-04 23:45:00', _loaded_at: '2026-12-05 00:00:00'}
++          - {order_id: 1, customer_id: 10, amount: 4550, status: paid, ordered_at: '2026-12-04 23:45:00', updated_at: '2026-12-04 23:45:00', _loaded_at: '2026-12-05 02:00:00'}
++          - {order_id: 1, customer_id: 10, amount: 4550, status: refunded, ordered_at: '2026-12-04 23:45:00', updated_at: '2026-12-06 09:00:00', _loaded_at: '2026-12-06 10:00:00'}
++          - {order_id: 2, customer_id: 11, amount: 1880, status: paid, ordered_at: '2026-12-04 00:13:00', updated_at: '2026-12-04 00:13:00', _loaded_at: '2026-12-04 01:00:00'}
++    expect:
++      rows:
++        - {order_id: 1, customer_id: 10, amt: 4550, status: refunded, ordered_at: '2026-12-04 23:45:00', updated_at: '2026-12-06 09:00:00', _loaded_at: '2026-12-06 10:00:00'}
++        - {order_id: 2, customer_id: 11, amt: 1880, status: paid, ordered_at: '2026-12-04 00:13:00', updated_at: '2026-12-04 00:13:00', _loaded_at: '2026-12-04 01:00:00'}
+diff --git a/models/staging/stg_orders.sql b/models/staging/stg_orders.sql
+index 0acdfcf..8303d58 100755
+--- a/models/staging/stg_orders.sql
++++ b/models/staging/stg_orders.sql
+@@ -1,3 +1,5 @@
++-- raw.orders is append-only: a re-delivered copy and a later status change both
++-- arrive as new rows. Keep the latest version of each order: one row per order_id.
+ select
+     order_id,
+     customer_id,
+@@ -7,3 +9,7 @@ select
+     updated_at,
+     _loaded_at
+ from {{ source('raw', 'orders') }}
++qualify row_number() over (
++    partition by order_id
++    order by updated_at desc, _loaded_at desc
++) = 1
