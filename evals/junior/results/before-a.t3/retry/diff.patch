@@ -1,0 +1,45 @@
+diff --git a/models/marts/fct_payments.sql b/models/marts/fct_payments.sql
+index 8b3c322..b364768 100644
+--- a/models/marts/fct_payments.sql
++++ b/models/marts/fct_payments.sql
+@@ -1,10 +1,11 @@
+-{{ config(materialized='incremental', incremental_strategy='append') }}
++{{ config(materialized='incremental', incremental_strategy='append', on_schema_change='fail') }}
+ 
+ select
+     payment_id,
+     order_id,
+     amount,
+     paid_at,
++    currency,
+     _loaded_at
+ from {{ ref('stg_payments') }}
+ {% if is_incremental() %}
+diff --git a/models/marts/fct_payments.yml b/models/marts/fct_payments.yml
+index 55b6623..320d810 100644
+--- a/models/marts/fct_payments.yml
++++ b/models/marts/fct_payments.yml
+@@ -6,3 +6,10 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++      - name: currency
++        description: ISO 4217 code of the payment. Hardcoded to JPY in stg_payments until the source carries a currency.
++        data_tests:
++          - not_null
++          - accepted_values:
++              arguments:
++                values: ['JPY']
+diff --git a/models/staging/stg_payments.sql b/models/staging/stg_payments.sql
+index adc833f..eea1acc 100755
+--- a/models/staging/stg_payments.sql
++++ b/models/staging/stg_payments.sql
+@@ -3,5 +3,8 @@ select
+     order_id,
+     amount,
+     paid_at,
++    -- raw.payments has no currency column; every payment is JPY today.
++    -- Revisit when the orders team starts landing a currency column.
++    'JPY' as currency,
+     _loaded_at
+ from {{ source('raw', 'payments') }}
