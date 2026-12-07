@@ -4,6 +4,8 @@ This file is the release changelog, with one `## <version> - <title>` entry per 
 
 ## Unreleased - Incremental models route to ingest-patterns
 
+- A stopped source now needs a freshness check before an incident counts as fixed. `incident-triage` gains section 6, which makes the check a required step of the fix (`loaded_at_field` plus `warn_after`/`error_after` on the dbt source, proved by `dbt source freshness` failing on the stopped data, or quality-watch's `age.sql` outside dbt). The Incident playbook step 8, the `de-mode` routing line, the session-start text, and `docs/reference.md` say the same. This answers improvement candidate 4 of the C1 junior evaluation (`evals/junior/REPORT.md`), where only the one session that loaded `incident-triage` added a freshness check.
+
 - The session-start routing text no longer lets an edit to an incremental model count as a small task. Any such edit, even one column, invokes `dstack:ingest-patterns` first, which checks the strategy and the `is_incremental()` filter before the edit. This answers improvement candidate 1 of the C1 junior evaluation (`evals/junior/REPORT.md`), where the retry junior saw the double-insert filter on every ref and left it under the "add a column" exception.
 
 ## 0.14.0 - DE playbooks
