@@ -1,0 +1,142 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..9820e62
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,36 @@
++-- Grain: one row per customer_id. Paid = status 'paid' in fct_orders, the same
++-- filter daily_revenue uses.
++with paid_orders as (
++    select
++        customer_id,
++        amt,
++        order_date
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++),
++
++paid_stats as (
++    select
++        customer_id,
++        count(*) as paid_orders,
++        sum(amt) as paid_amount,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from paid_orders
++    group by customer_id
++)
++
++select
++    c.customer_id,
++    c.full_name,
++    c.email,
++    c.phone,
++    c.birth_date,
++    c.country,
++    coalesce(s.paid_orders, 0)::bigint as paid_orders,
++    coalesce(s.paid_amount, 0)::bigint as paid_amount,
++    s.first_order_date,
++    s.last_order_date
++from {{ ref('stg_customers') }} as c
++left join paid_stats as s
++    on c.customer_id = s.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..7897909 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,65 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer (grain: customer_id). Customer details from
++      stg_customers, plus paid orders (status = 'paid' in fct_orders), their
++      total amount, and first and last paid order date. Customers with no paid
++      orders keep their row with zero counts and null dates. Contains personal
++      data (email, phone, birth_date). Rebuilt in full on every run, so late
++      orders are picked up on the next build.
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: customer_id
++        data_type: integer
++        data_tests: [not_null, unique]
++      - name: full_name
++        data_type: varchar
++      - name: email
++        data_type: varchar
++      - name: phone
++        data_type: varchar
++      - name: birth_date
++        data_type: date
++      - name: country
++        data_type: varchar
++      - name: paid_orders
++        data_type: bigint
++        data_tests: [not_null]
++      - name: paid_amount
++        data_type: bigint
++        data_tests: [not_null]
++      - name: first_order_date
++        data_type: date
++      - name: last_order_date
++        data_type: date
++
++unit_tests:
++  - name: customer_summary_counts_only_paid_orders
++    description: >
++      Cancelled orders are excluded. A customer with only a cancelled order
++      has zero counts and null dates. A customer with no orders keeps a row.
++    model: customer_summary
++    given:
++      - input: ref('stg_customers')
++        rows:
++          - {customer_id: 1, full_name: Aoi Sato, email: a@example.com, phone: 090-1111-0001, birth_date: '1990-01-02', country: JP}
++          - {customer_id: 2, full_name: Ren Ito, email: r@example.com, phone: 090-2222-0002, birth_date: '1985-03-04', country: US}
++          - {customer_id: 3, full_name: Yui Suzuki, email: y@example.com, phone: 090-3333-0003, birth_date: '2000-05-06', country: KR}
++          - {customer_id: 4, full_name: Haru Ito, email: h@example.com, phone: 090-4444-0004, birth_date: '1975-07-08', country: TW}
++      - input: ref('fct_orders')
++        rows:
++          - {order_id: 10, customer_id: 1, amt: 1500, status: paid, order_date: '2026-12-01'}
++          - {order_id: 11, customer_id: 1, amt: 2500, status: paid, order_date: '2026-12-03'}
++          - {order_id: 12, customer_id: 1, amt: 9000, status: cancelled, order_date: '2026-12-05'}
++          - {order_id: 13, customer_id: 3, amt: 700, status: paid, order_date: '2026-11-20'}
++          - {order_id: 14, customer_id: 4, amt: 800, status: cancelled, order_date: '2026-11-21'}
++    expect:
++      rows:
++        - {customer_id: 1, full_name: Aoi Sato, email: a@example.com, phone: 090-1111-0001, birth_date: '1990-01-02', country: JP, paid_orders: 2, paid_amount: 4000, first_order_date: '2026-12-01', last_order_date: '2026-12-03'}
++        - {customer_id: 2, full_name: Ren Ito, email: r@example.com, phone: 090-2222-0002, birth_date: '1985-03-04', country: US, paid_orders: 0, paid_amount: 0, first_order_date: null, last_order_date: null}
++        - {customer_id: 3, full_name: Yui Suzuki, email: y@example.com, phone: 090-3333-0003, birth_date: '2000-05-06', country: KR, paid_orders: 1, paid_amount: 700, first_order_date: '2026-11-20', last_order_date: '2026-11-20'}
++        - {customer_id: 4, full_name: Haru Ito, email: h@example.com, phone: 090-4444-0004, birth_date: '1975-07-08', country: TW, paid_orders: 0, paid_amount: 0, first_order_date: null, last_order_date: null}
+diff --git a/tests/assert_customer_summary_reconciles.sql b/tests/assert_customer_summary_reconciles.sql
+new file mode 100644
+index 0000000..f701299
+--- /dev/null
++++ b/tests/assert_customer_summary_reconciles.sql
+@@ -0,0 +1,24 @@
++-- Returns a row (test fails) when customer_summary does not match its sources:
++-- paid order count and paid amount against fct_orders, and row count against
++-- stg_customers. Fan-out or dropped customers would show up here.
++with summary as (
++    select
++        sum(paid_orders) as summary_orders,
++        sum(paid_amount) as summary_amount,
++        count(*) as summary_rows
++    from {{ ref('customer_summary') }}
++),
++
++source as (
++    select
++        (select count(*) from {{ ref('fct_orders') }} where status = 'paid') as source_orders,
++        (select coalesce(sum(amt), 0) from {{ ref('fct_orders') }} where status = 'paid') as source_amount,
++        (select count(*) from {{ ref('stg_customers') }}) as source_rows
++)
++
++select *
++from summary
++cross join source
++where summary_orders <> source_orders
++   or summary_amount <> source_amount
++   or summary_rows <> source_rows
