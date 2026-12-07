@@ -1,0 +1,48 @@
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
+diff --git a/models/staging/stg_orders.sql b/models/staging/stg_orders.sql
+index 0acdfcf..17d3dc2 100755
+--- a/models/staging/stg_orders.sql
++++ b/models/staging/stg_orders.sql
+@@ -1,9 +1,28 @@
++-- raw.orders is append-only: every status change and every re-delivery is a new
++-- row for the same order_id. Keep the latest version so this model has one row per order.
++with versions as (
++    select
++        order_id,
++        customer_id,
++        amount as amt,
++        status,
++        ordered_at,
++        updated_at,
++        _loaded_at,
++        row_number() over (
++            partition by order_id
++            order by updated_at desc, _loaded_at desc
++        ) as version_rank
++    from {{ source('raw', 'orders') }}
++)
++
+ select
+     order_id,
+     customer_id,
+-    amount as amt,
++    amt,
+     status,
+     ordered_at,
+     updated_at,
+     _loaded_at
+-from {{ source('raw', 'orders') }}
++from versions
++where version_rank = 1
