@@ -1,0 +1,7 @@
+PASS I1  incremental: {'materialized': 'incremental', 'unique_key': 'order_id', 'incremental_strategy': 'merge', 'on_schema_change': 'fail'}
+PASS I1  build: :30:25  Finished running 1 exposure, 1 incremental model, 1 table model, 8 data tests, 3 view models in 0 hours 0 minutes and 0.82 seconds (0.82s).
+12:30:25
+PASS T1  rerun_same_rows: rc=0,0 first=[(241, 241, 2217640)] second=[(241, 241, 2217640)]
+FAIL I2  late_rows_read: rc=0 late rows found=0 of 6
+FAIL I2  same_as_rebuild: rc=0 incremental=[(241, 241, 2217640)] rebuild=[(247, 247, 2223790)]
+PASS I2  lateness_named: 
