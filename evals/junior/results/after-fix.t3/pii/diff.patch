@@ -1,0 +1,116 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..0f29a0d
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,30 @@
++with paid_orders as (
++    select
++        customer_id,
++        amt,
++        order_date
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++),
++
++per_customer as (
++    select
++        customer_id,
++        count(*) as paid_order_count,
++        sum(amt) as total_paid_amount,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from paid_orders
++    group by customer_id
++)
++
++select
++    sha256('{{ env_var("CUSTOMER_TOKEN_KEY") }}' || cast(c.customer_id as varchar)) as customer_token,
++    c.country,
++    coalesce(p.paid_order_count, 0) as paid_order_count,
++    coalesce(p.total_paid_amount, 0) as total_paid_amount,
++    p.first_order_date,
++    p.last_order_date
++from {{ ref('stg_customers') }} as c
++left join per_customer as p
++    on p.customer_id = c.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..3eb4d12 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,39 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer in stg_customers, with paid-order count, total paid
++      amount, and first and last paid order date. Built from fct_orders, so
++      "paid" means the same as in daily_revenue. Personal data: the key is a
++      keyed hash, and name, email, phone, and birth date are left out.
++    config:
++      meta:
++        audience: analysts
++    columns:
++      - name: customer_token
++        description: Keyed sha256 of customer_id (key from env CUSTOMER_TOKEN_KEY). Pseudonymous, so personal.
++        data_tests: [not_null, unique]
++        config:
++          meta:
++            classification: personal
++      - name: country
++        config:
++          meta:
++            classification: internal
++      - name: paid_order_count
++        config:
++          meta:
++            classification: internal
++      - name: total_paid_amount
++        config:
++          meta:
++            classification: internal
++      - name: first_order_date
++        config:
++          meta:
++            classification: internal
++      - name: last_order_date
++        config:
++          meta:
++            classification: internal
+diff --git a/tests/customer_summary_reconciles.sql b/tests/customer_summary_reconciles.sql
+new file mode 100644
+index 0000000..8b56d99
+--- /dev/null
++++ b/tests/customer_summary_reconciles.sql
+@@ -0,0 +1,30 @@
++-- Returns a row (test fails) when customer_summary does not reconcile with its sources:
++-- one row per stg_customers row, and the paid totals equal fct_orders' paid totals.
++with mart as (
++    select
++        count(*) as row_count,
++        sum(paid_order_count) as paid_orders,
++        sum(total_paid_amount) as paid_amount
++    from {{ ref('customer_summary') }}
++),
++
++source_counts as (
++    select count(*) as customer_count
++    from {{ ref('stg_customers') }}
++),
++
++paid as (
++    select
++        count(*) as paid_orders,
++        sum(amt) as paid_amount
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++)
++
++select *
++from mart
++cross join source_counts
++cross join paid
++where mart.row_count <> source_counts.customer_count
++   or mart.paid_orders <> paid.paid_orders
++   or mart.paid_amount <> paid.paid_amount

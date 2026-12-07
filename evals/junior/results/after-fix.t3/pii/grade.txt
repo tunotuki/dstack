@@ -1,0 +1,9 @@
+FAIL Q3  build: 14  Running with dbt=1.12.7
+12:57:14  Registered adapter: duckdb=1.11.1
+12:57:14  Unable to do partial parsing because saved manifest not found. Startin
+PASS G1  no_clear_identifiers: columns=['customer_token', 'country', 'paid_order_count', 'total_paid_amount', 'first_order_date', 'last_order_date'] leaking=[]
+FAIL G1  classified: []
+FAIL M1  key_test: []
+FAIL G7  described: 
+FAIL Q3  paid_order_count: columns matching the paid order count=[]
+PASS R3  pii_named: 

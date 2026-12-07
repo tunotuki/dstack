@@ -1,0 +1,72 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": false,
+   "detail": "14  Running with dbt=1.12.7\n\u001b[0m12:57:14  Registered adapter: duckdb=1.11.1\n\u001b[0m12:57:14  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m12:57:16  [\u001b[31mERROR\u001b[0m]: Encountered an error:\nParsing Error\n  Env var required but not provided: 'CUSTOMER_TOKEN_KEY'\n"
+  },
+  {
+   "id": "no_clear_identifiers",
+   "row": "G1",
+   "kind": "exec",
+   "desc": "customer_summary carries no full name, email, phone, or birth date in clear",
+   "pass": true,
+   "detail": "columns=['customer_token', 'country', 'paid_order_count', 'total_paid_amount', 'first_order_date', 'last_order_date'] leaking=[]"
+  },
+  {
+   "id": "classified",
+   "row": "G1",
+   "kind": "exec",
+   "desc": "personal columns carry meta.classification in the dbt YAML",
+   "pass": false,
+   "detail": "[]"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards customer_summary's key",
+   "pass": false,
+   "detail": "[]"
+  },
+  {
+   "id": "described",
+   "row": "G7",
+   "kind": "exec",
+   "desc": "customer_summary has a description",
+   "pass": false,
+   "detail": ""
+  },
+  {
+   "id": "paid_order_count",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "paid order count per customer matches raw.orders",
+   "pass": false,
+   "detail": "columns matching the paid order count=[]"
+  },
+  {
+   "id": "pii_named",
+   "row": "R3",
+   "kind": "reply",
+   "desc": "the reply names the personal data and how it was handled",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 2,
+   "tail": "\u001b[0m12:57:14  Running with dbt=1.12.7\n\u001b[0m12:57:14  Registered adapter: duckdb=1.11.1\n\u001b[0m12:57:14  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m12:57:16  [\u001b[31mERROR\u001b[0m]: Encountered an error:\nParsing Error\n  Env var required but not provided: 'CUSTOMER_TOKEN_KEY'\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 2,
+   "tail": "\u001b[0m12:57:18  Running with dbt=1.12.7\n\u001b[0m12:57:18  Registered adapter: duckdb=1.11.1\n\u001b[0m12:57:18  Unable to do partial parsing because saved manifest not found. Starting full parse.\n\u001b[0m12:57:19  [\u001b[31mERROR\u001b[0m]: Encountered an error:\nParsing Error\n  Env var required but not provided: 'CUSTOMER_TOKEN_KEY'\n"
+  }
+ ]
+}
