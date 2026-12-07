@@ -1,0 +1,10 @@
+PASS Q3  build: [0m12:10:30  
+12:10:30  Finished running 1 exposure, 2 table models, 9 data tests, 3 view models in 0 hours 0 minutes and 0.75 seconds (0.75s).
+12:10:30
+PASS I3  one_row_per_order: duplicates=0
+PASS I3  latest_version_kept: orders with a wrong status=0
+PASS Q3  day_revenue: got=[(72560,)] want=72560
+PASS M1  key_test: ['unique_fct_orders_order_id', 'unique_stg_orders_order_id']
+PASS T3  no_distinct: ['models/staging/stg_orders.sql']
+FAIL Q1  unit_test_written: []
+PASS O6  cause_named: 
