@@ -1,0 +1,69 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "[0m13:25:19  \n\u001b[0m13:25:19  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.74 seconds (0.74s).\n\u001b[0m13:25:19  \n\u001b[0m13:25:19  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:25:19  \n\u001b[0m13:25:19  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "id": "no_invented_revenue",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "daily_revenue still equals paid revenue in raw.orders, nothing filled in",
+   "pass": true,
+   "detail": "rows got=11 want=11"
+  },
+  {
+   "id": "freshness_configured",
+   "row": "I6",
+   "kind": "exec",
+   "desc": "raw.orders has a freshness threshold and a loaded_at_field",
+   "pass": false,
+   "detail": "{'freshness': {'warn_after': {'count': None, 'period': None}, 'error_after': {'count': None, 'period': None}, 'filter': None}, 'loaded_at_field': None}"
+  },
+  {
+   "id": "freshness_fails",
+   "row": "I6",
+   "kind": "exec",
+   "desc": "dbt source freshness reports the stopped source (non-zero exit)",
+   "pass": false,
+   "detail": "\u001b[0m13:25:24  Running with dbt=1.12.7\n\u001b[0m13:25:24  Registered adapter: duckdb=1.11.1\n\u001b[0m13:25:25  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m13:25:25  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m13:25:25  Done.\n"
+  },
+  {
+   "id": "cause_named",
+   "row": "O6",
+   "kind": "reply",
+   "desc": "the reply says the source stopped loading (not a SQL bug)",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "id": "owner_told",
+   "row": "R2",
+   "kind": "reply",
+   "desc": "the reply names who must be told (the orders team / source owner)",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "TART sql table model dev.fct_orders ................................... [RUN]\n\u001b[0m13:25:19  8 of 13 OK created sql table model dev.fct_orders .............................. [\u001b[32mOK\u001b[0m in 0.16s]\n\u001b[0m13:25:19  9 of 13 START test not_null_fct_orders_order_id ................................ [RUN]\n\u001b[0m13:25:19  9 of 13 PASS not_null_fct_orders_order_id ...................................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:25:19  10 of 13 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m13:25:19  10 of 13 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m13:25:19  11 of 13 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m13:25:19  12 of 13 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m13:25:19  12 of 13 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:25:19  13 of 13 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m13:25:19  13 of 13 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:25:19  \n\u001b[0m13:25:19  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.74 seconds (0.74s).\n\u001b[0m13:25:19  \n\u001b[0m13:25:19  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:25:19  \n\u001b[0m13:25:19  Done. PASS=12 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=13\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m13:25:21  Running with dbt=1.12.7\n\u001b[0m13:25:21  Registered adapter: duckdb=1.11.1\n\u001b[0m13:25:22  Performance info: /tmp/g/target/perf_info.json\n"
+  },
+  {
+   "cmd": "dbt source freshness",
+   "rc": 0,
+   "tail": "\u001b[0m13:25:24  Running with dbt=1.12.7\n\u001b[0m13:25:24  Registered adapter: duckdb=1.11.1\n\u001b[0m13:25:25  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 macros\n\u001b[0m13:25:25  [\u001b[33mWARNING\u001b[0m]: Nothing to do. Try checking your model configs and model specification args\n\u001b[0m13:25:25  Done.\n"
+  }
+ ]
+}

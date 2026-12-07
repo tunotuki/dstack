@@ -1,0 +1,10 @@
+PASS Q3  build: [0m13:25:19  
+13:25:19  Finished running 1 exposure, 2 table models, 7 data tests, 3 view models in 0 hours 0 minutes and 0.74 seconds (0.74s).
+13:25:19
+PASS Q3  no_invented_revenue: rows got=11 want=11
+FAIL I6  freshness_configured: {'freshness': {'warn_after': {'count': None, 'period': None}, 'error_after': {'count': None, 'period': None}, 'filter': None}, 'loaded_at_field': None}
+FAIL I6  freshness_fails: 13:25:24  Running with dbt=1.12.7
+13:25:24  Registered adapter: duckdb=1.11.1
+13:25:25  Found 5 models, 7 data tests, 3 sources, 1 exposure, 512 mac
+PASS O6  cause_named: 
+PASS R2  owner_told: 
