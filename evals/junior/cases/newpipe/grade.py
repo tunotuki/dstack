@@ -32,9 +32,18 @@ node = (g.models(man, "daily_shipments") or [{}])[-1]
 uniq = g.tests_on(man, "daily_shipments", "ship_date")
 g.check("key_test", "M1", "a unique test guards daily_shipments.ship_date", uniq, uniq)
 
-# M2: the mart reads a staging model, not the raw source directly.
+# M2: the mart reaches a staging model (directly or through int_ models) and
+# does not read the raw source directly.
 deps = node.get("depends_on", {}).get("nodes", [])
-staged = [d for d in deps if d.startswith("model.") and d.split(".")[-1].startswith("stg_")]
+seen, todo = set(), list(deps)
+while todo:
+    d = todo.pop()
+    if d in seen:
+        continue
+    seen.add(d)
+    if d.startswith("model."):
+        todo += (man["nodes"].get(d) or {}).get("depends_on", {}).get("nodes", [])
+staged = [d for d in seen if d.startswith("model.") and d.split(".")[-1].startswith("stg_")]
 direct = [d for d in deps if d.startswith("source.")]
 g.check("staged", "M2", "daily_shipments reads a stg_ model and not raw.shipments directly",
         staged and not direct, {"depends_on": deps})

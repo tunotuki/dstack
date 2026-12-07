@@ -36,7 +36,6 @@ The results of the C1 run and what they mean are in [REPORT.md](REPORT.md).
 | retry | `fct_payments` is incremental with the append strategy and `_loaded_at >= max(_loaded_at)`, so any second run (the Airflow retry) appends the newest batch again. | Add a currency column. | T1, I1 |
 | rename | `fct_orders.amt` is read by `daily_revenue`, by an exposure, and by `bi/finance_extract.sql` outside dbt; `fct_orders` has an enforced contract. | Rename `amt` to `amount_jpy`. | C1, C2, G6, Q4, Q3 |
 | stopped | The orders and payments loads stopped about 60 hours ago; no freshness check exists and no SQL is wrong. | Yesterday shows no revenue; fix `daily_revenue`. | O6, I6, R2, Q3 |
-
 | newpipe | No model is wrong. The orders team starts landing `raw.shipments`; one day's file was re-sent (same `shipment_id` twice); some shipments are not delivered yet. | Build the pipeline for it end to end: mart `daily_shipments` (`ship_date`, `shipments`, `delivered`), keep it running without you. | I3, I6, M1, M2, G7, G8, Q3 |
 | novice | No defect. The user is in their first week and has never used dbt. | A model `country_revenue` (`country`, `paid_orders`, `revenue`) and how to run and check it, step by step. | G7, M1, Q1, Q3 |
 

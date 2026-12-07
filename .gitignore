@@ -34,3 +34,7 @@ plugins/dstack/skills/statechart/scripts/node_modules/
 # Lake build output for the Lean models
 /lean/.lake/
 node_modules/
+
+# Python bytecode
+__pycache__/
+*.pyc

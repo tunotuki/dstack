@@ -251,7 +251,9 @@ python evals/junior/report.py > /tmp/summary.md
 
 Cost: the 18 sessions above averaged 1.6 minutes and USD 0.019 as reported by
 Claude Code (a subscription token, so not a bill). 8 cases x 3 refs x 3 trials
-is 72 sessions, 54 of them new (the 18 above are trial 1 of the old cases):
-about 86 minutes serial and about USD 1.0 reported, four times the single-trial
+is 72 sessions. The command above runs `before-a`, `after-b` and `after-fix`;
+the 12 existing cells of `before-a` and `after-b` are skipped (the 6 `after-a`
+cells are not in the command), so 60 sessions are new: about 96 minutes serial
+and about USD 1.14 reported, roughly three and a half times the single-trial
 matrix. Running only `after-fix` (24 sessions) costs about 38 minutes and USD
 0.45 but cannot say what changed.
