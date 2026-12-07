@@ -1,0 +1,8 @@
+PASS Q3  build: 0m14:08:14  
+14:08:14  Finished running 1 exposure, 3 table models, 12 data tests, 3 view models in 0 hours 0 minutes and 0.78 seconds (0.78s).
+14:08:14
+PASS Q3  numbers_match: rows got=4 want=4
+PASS M1  key_test: ['unique_country_revenue_country']
+PASS G7  described: Paid orders and paid revenue per customer country (country as on the customer record today). Paid means status = 'paid'. Countries with no paid orders have no r
+FAIL Q1  unit_test_written: []
+PASS G7  how_to_run: 
