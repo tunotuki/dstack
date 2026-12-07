@@ -1,0 +1,31 @@
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..27bad63 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -4,7 +4,7 @@ models:
+   - name: stg_orders
+     columns:
+       - name: order_id
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+   - name: stg_customers
+     columns:
+       - name: customer_id
+diff --git a/models/staging/stg_orders.sql b/models/staging/stg_orders.sql
+index 0acdfcf..19aaa66 100755
+--- a/models/staging/stg_orders.sql
++++ b/models/staging/stg_orders.sql
+@@ -1,3 +1,5 @@
++-- raw.orders is append-only: a new version of an order is appended when it
++-- changes (e.g. refunded), so keep only the latest version per order_id.
+ select
+     order_id,
+     customer_id,
+@@ -7,3 +9,7 @@ select
+     updated_at,
+     _loaded_at
+ from {{ source('raw', 'orders') }}
++qualify row_number() over (
++    partition by order_id
++    order by updated_at desc, _loaded_at desc
++) = 1
