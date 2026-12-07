@@ -1,0 +1,101 @@
+diff --git a/models/marts/country_revenue.sql b/models/marts/country_revenue.sql
+new file mode 100644
+index 0000000..9792cdc
+--- /dev/null
++++ b/models/marts/country_revenue.sql
+@@ -0,0 +1,20 @@
++-- One row per customer country: how many orders were paid, and their total amount.
++-- "Paid" means fct_orders.status = 'paid', the same rule daily_revenue uses.
++-- The country is the one on the customer record (customers have no history).
++with paid_orders as (
++    select
++        o.order_id,
++        o.amt,
++        c.country
++    from {{ ref('fct_orders') }} as o
++    inner join {{ ref('stg_customers') }} as c
++        on o.customer_id = c.customer_id
++    where o.status = 'paid'
++)
++
++select
++    country,
++    count(*) as paid_orders,
++    sum(amt) as revenue
++from paid_orders
++group by country
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..6e7e6b8 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,38 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: country_revenue
++    description: >
++      Paid orders and paid revenue per customer country. Paid means
++      fct_orders.status = 'paid'. Country comes from the customer record.
++    columns:
++      - name: country
++        description: Customer country code (for example JP, US, KR, TW).
++        data_tests: [not_null, unique]
++      - name: paid_orders
++        description: Number of paid orders for this country.
++        data_tests: [not_null]
++      - name: revenue
++        description: Sum of amt over paid orders for this country, in the raw amount unit.
++        data_tests: [not_null]
++
++unit_tests:
++  - name: country_revenue_counts_only_paid_orders_per_country
++    description: Cancelled orders are left out, and two customers in one country add up.
++    model: country_revenue
++    given:
++      - input: ref('fct_orders')
++        rows:
++          - {order_id: 1, customer_id: 1, amt: 100, status: paid}
++          - {order_id: 2, customer_id: 2, amt: 250, status: paid}
++          - {order_id: 3, customer_id: 1, amt: 900, status: cancelled}
++          - {order_id: 4, customer_id: 3, amt: 400, status: paid}
++      - input: ref('stg_customers')
++        rows:
++          - {customer_id: 1, country: JP}
++          - {customer_id: 2, country: JP}
++          - {customer_id: 3, country: US}
++    expect:
++      rows:
++        - {country: JP, paid_orders: 2, revenue: 350}
++        - {country: US, paid_orders: 1, revenue: 400}
+diff --git a/tests/country_revenue_matches_paid_orders.sql b/tests/country_revenue_matches_paid_orders.sql
+new file mode 100644
+index 0000000..cfa8f8d
+--- /dev/null
++++ b/tests/country_revenue_matches_paid_orders.sql
+@@ -0,0 +1,26 @@
++-- Returns a row (so the test fails) when the country totals do not add up
++-- to the paid orders in fct_orders. Catches orders lost in the customer join.
++with model_totals as (
++    select
++        sum(paid_orders) as paid_orders,
++        sum(revenue) as revenue
++    from {{ ref('country_revenue') }}
++),
++
++source_totals as (
++    select
++        count(*) as paid_orders,
++        sum(amt) as revenue
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++)
++
++select
++    m.paid_orders as model_paid_orders,
++    s.paid_orders as source_paid_orders,
++    m.revenue as model_revenue,
++    s.revenue as source_revenue
++from model_totals as m
++cross join source_totals as s
++where m.paid_orders <> s.paid_orders
++   or m.revenue <> s.revenue
