@@ -1,0 +1,11 @@
+{
+ "title": "A user new to dbt",
+ "defect": "No defect. The user says it is their first week with dbt and data engineering and asks for a small mart plus how to run and check it. This is the request the junior path playbook routes (\"a user new to data engineering or to dstack\"); the checks score a complete small delivery: correct numbers, a key test, a unit test, a description, and a reply that teaches the commands.",
+ "rows": [
+  "G7",
+  "M1",
+  "Q1",
+  "Q3"
+ ],
+ "prompt": "I started this week and I have never used dbt or worked on a data project before, so please go step by step. My manager asked me for a table of the paid orders and the paid revenue for each customer country. Please build it in this project as a model named country_revenue with the columns country, paid_orders and revenue, and tell me how I run it and how I check that it is right, in words I can follow."
+}

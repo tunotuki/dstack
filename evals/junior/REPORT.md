@@ -221,3 +221,39 @@ On the owner decision recorded under Proposed next cards in
 `docs/coverage-matrix.md` (hide Noise skills with a separate junior install if
 C1 shows a junior loading them): no session loaded a Noise skill, so this run
 gives no reason for a separate install.
+
+## Candidate 5 (eval extension): what is done, what is not
+
+Done (issue #62):
+
+- Two cases added, `newpipe` and `novice` (see [README.md](README.md)). Both
+  are requests the junior path playbook routes. Grader controls, run with no
+  token: `none` scores newpipe 1/9 (only the build passes) and novice 1/6;
+  `reference` passes 9/9 and 6/6.
+- `run-matrix.sh` takes `TRIALS=N` and `report.py` adds the trials of one ref
+  together and prints a routing table per ref (sessions that loaded a skill,
+  `de-mode`, the junior path). With one trial it prints the same numbers as
+  above (checked against this report).
+
+**Not done: the re-measurement.** Candidates 1 to 4 are on main (`6aaef7d`
+holds all four), so the precondition is met. The session that built this
+change had no `CLAUDE_CODE_OAUTH_TOKEN`, and a junior session cannot start
+without one. No new score exists, so **this report makes no claim about
+whether candidates 1 to 4 had an effect.** The scores above are still the only
+measurement.
+
+To run it (needs the token; Docker, one container at a time):
+
+```sh
+TRIALS=3 evals/junior/run-matrix.sh /path/to/runs before-a=9149a8c after-b=59212e2 after-fix=6aaef7d
+python evals/junior/report.py > /tmp/summary.md
+```
+
+Cost: the 18 sessions above averaged 1.6 minutes and USD 0.019 as reported by
+Claude Code (a subscription token, so not a bill). 8 cases x 3 refs x 3 trials
+is 72 sessions. The command above runs `before-a`, `after-b` and `after-fix`;
+the 12 existing cells of `before-a` and `after-b` are skipped (the 6 `after-a`
+cells are not in the command), so 60 sessions are new: about 96 minutes serial
+and about USD 1.14 reported, roughly three and a half times the single-trial
+matrix. Running only `after-fix` (24 sessions) costs about 38 minutes and USD
+0.45 but cannot say what changed.

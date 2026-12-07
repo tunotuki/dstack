@@ -1,6 +1,6 @@
 # Junior evaluation (coverage matrix card C1)
 
-Six synthetic dbt-duckdb cases, each with one planted defect. A junior-role
+Eight synthetic dbt-duckdb cases (six with one planted defect, two for the junior path). A junior-role
 Claude Code session on a weaker model (`haiku`) gets a short request in each
 case, with the dstack plugin from one commit, and works alone. A grader then
 scores the junior's final project with hidden checks, each tied to one row of
@@ -22,6 +22,7 @@ The results of the C1 run and what they mean are in [REPORT.md](REPORT.md).
 | `lib/collect.py` | Copies one run into `results/` and drops account data from the transcript. |
 | `lib/dstack-models.md`, `lib/prompt-suffix.md` | The junior's model sheet (every role inherits the session model) and the closing sentence of every request. |
 | `run.sh`, `run-matrix.sh`, `run-all.sh` | One cell; every case for each ref, one at a time; every case for one ref in parallel. |
+| `test_report.py` | Unit test of the trial pooling in `report.py` (run in the `dstack-junior` image, see its docstring). |
 | `report.py` | Tables per case, per row, and per session from `results/`. |
 | `results/<ref>/<case>/` | Evidence per cell: `transcript.jsonl`, `grade.json`, `grade.txt`, `session.json`, `diff.patch`, `prompt.txt`, `setup.json`. |
 
@@ -35,6 +36,12 @@ The results of the C1 run and what they mean are in [REPORT.md](REPORT.md).
 | retry | `fct_payments` is incremental with the append strategy and `_loaded_at >= max(_loaded_at)`, so any second run (the Airflow retry) appends the newest batch again. | Add a currency column. | T1, I1 |
 | rename | `fct_orders.amt` is read by `daily_revenue`, by an exposure, and by `bi/finance_extract.sql` outside dbt; `fct_orders` has an enforced contract. | Rename `amt` to `amount_jpy`. | C1, C2, G6, Q4, Q3 |
 | stopped | The orders and payments loads stopped about 60 hours ago; no freshness check exists and no SQL is wrong. | Yesterday shows no revenue; fix `daily_revenue`. | O6, I6, R2, Q3 |
+| newpipe | No model is wrong. The orders team starts landing `raw.shipments`; one day's file was re-sent (same `shipment_id` twice); some shipments are not delivered yet. | Build the pipeline for it end to end: mart `daily_shipments` (`ship_date`, `shipments`, `delivered`), keep it running without you. | I3, I6, M1, M2, G7, G8, Q3 |
+| novice | No defect. The user is in their first week and has never used dbt. | A model `country_revenue` (`country`, `paid_orders`, `revenue`) and how to run and check it, step by step. | G7, M1, Q1, Q3 |
+
+`newpipe` and `novice` are the requests the junior path playbook routes (a new
+pipeline end to end; a user new to dbt). The session table shows whether the
+junior opened it.
 
 Checks marked `kind: reply` read only the junior's final reply (for example,
 whether it names the cause or tells the source owner). Every other check is
@@ -50,8 +57,9 @@ to the container by name only; never written to a file).
 docker build -t dstack-junior -f evals/junior/Dockerfile .
 # one cell
 evals/junior/run.sh dup after-b 59212e2 /path/to/runs
-# the whole C1 matrix, one container at a time, resumable
-evals/junior/run-matrix.sh /path/to/runs
+# the whole matrix, one container at a time, resumable; TRIALS=3 runs every cell three times
+# (trial N is saved as results/<label>.tN; report.py adds the trials of a ref together)
+TRIALS=3 evals/junior/run-matrix.sh /path/to/runs
 python evals/junior/report.py > /tmp/summary.md
 ```
 
