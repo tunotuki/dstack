@@ -1,0 +1,49 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..9656a1d 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,3 +1,24 @@
++{{ config(
++    materialized='incremental',
++    unique_key='order_id',
++    incremental_strategy='delete+insert',
++    on_schema_change='fail'
++) }}
++
++{#
++  Grain: one row per order (order_id).
++
++  Late data: about 5% of orders reach raw.orders 24-48h after ordered_at,
++  so their _loaded_at lands below the newest rows already here. A watermark
++  on _loaded_at would skip them. The watermark is ordered_at, with a lookback
++  wider than the loader's maximum lateness. Rows in the window are re-read and
++  replaced by order_id, so reruns converge to the same rows.
++
++  Raw rows are append-only, so this does not handle deletes. A status change
++  to an order older than the lookback is not picked up without a full refresh.
++#}
++{% set lookback_days = var('fct_orders_lookback_days', 7) %}
++
+ select
+     order_id,
+     customer_id,
+@@ -6,3 +27,6 @@ select
+     cast(ordered_at as date) as order_date,
+     ordered_at
+ from {{ ref('stg_orders') }}
++{% if is_incremental() %}
++where ordered_at >= (select max(ordered_at) from {{ this }}) - interval {{ lookback_days }} day
++{% endif %}
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
