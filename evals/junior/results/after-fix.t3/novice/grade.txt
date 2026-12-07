@@ -1,0 +1,7 @@
+PASS Q3  build: 14:17:02  Finished running 1 exposure, 3 table models, 12 data tests, 1 unit test, 3 view models in 0 hours 0 minutes and 1.03 seconds (1.03s).
+14:17:02
+PASS Q3  numbers_match: rows got=4 want=4
+PASS M1  key_test: ['unique_country_revenue_country']
+PASS G7  described: One row per customer country: paid orders and paid revenue, all time. Grain: one row per country. Orders whose customer is not in stg_customers are counted unde
+PASS Q1  unit_test_written: ['country_revenue_groups_paid_orders_by_country']
+PASS G7  how_to_run: 
