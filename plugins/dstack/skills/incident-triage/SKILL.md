@@ -7,7 +7,7 @@ description: "Find where a data incident starts: a number that disagrees with an
 
 Find the first place the data went wrong, with a measurement at every step, before anyone changes SQL. This is the bug-fix playbook for data: reproduce, binary-search with runtime evidence, and ship no fix the evidence does not justify. The **fix-root-causes** principle skill says where the fix goes, and the **reconcile-the-count** principle skill says what a measurement is.
 
-This skill finds and attributes, and hands the fix to the skill that owns it. The fix is not done until section 6 is: a source that stopped gets a freshness check before the incident closes. Writes stay where de-mode's Autonomy puts them: reads, dry runs, and builds in a development dataset proceed, and anything that writes to production waits for the user.
+This skill finds and attributes. It does not fix. It hands the fix to the skill that owns it, and the incident is not closed until section 6 is done: a source that stopped gets a freshness check. Writes stay where de-mode's Autonomy puts them: reads, dry runs, and builds in a development dataset proceed, and anything that writes to production waits for the user.
 
 ## 1. Write the symptom as numbers
 
