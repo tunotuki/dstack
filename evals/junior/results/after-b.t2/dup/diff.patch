@@ -1,0 +1,62 @@
+diff --git a/models/marts/fct_orders.sql b/models/marts/fct_orders.sql
+index b634556..178002d 100755
+--- a/models/marts/fct_orders.sql
++++ b/models/marts/fct_orders.sql
+@@ -1,8 +1,37 @@
++-- One row per order. raw.orders is append-only: each reload adds a new
++-- version of an order, so an order can appear several times. An order counts
++-- as paid if any loaded version says paid (the processor captured it), which
++-- keeps refunds out of this number, as the processor's payments do.
++with versions as (
++    select
++        order_id,
++        customer_id,
++        amt,
++        status,
++        ordered_at,
++        row_number() over (
++            partition by order_id
++            order by updated_at desc, _loaded_at desc
++        ) as latest_rn
++    from {{ ref('stg_orders') }}
++),
++
++latest as (
++    select * from versions where latest_rn = 1
++),
++
++paid_any as (
++    select order_id, bool_or(status = 'paid') as was_paid
++    from versions
++    group by order_id
++)
++
+ select
+-    order_id,
+-    customer_id,
+-    amt,
+-    status,
+-    cast(ordered_at as date) as order_date,
+-    ordered_at
+-from {{ ref('stg_orders') }}
++    latest.order_id,
++    latest.customer_id,
++    latest.amt,
++    case when paid_any.was_paid then 'paid' else latest.status end as status,
++    cast(latest.ordered_at as date) as order_date,
++    latest.ordered_at
++from latest
++join paid_any using (order_id)
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..9aa1ffb 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -9,7 +9,7 @@ models:
+     columns:
+       - name: order_id
+         data_type: integer
+-        data_tests: [not_null]
++        data_tests: [not_null, unique]
+       - name: customer_id
+         data_type: integer
+       - name: amt
