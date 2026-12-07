@@ -201,6 +201,11 @@ describe("compare-estimate.sql", () => {
     });
   });
 
+  test("a cache hit with no byte count is cache_hit, not bytes_unknown", () => {
+    const rows = compareEstimates([["cached_null", 300 * MB]], [["cached_null", null, null, 1]]);
+    expect(rows.map((r) => r.result)).toEqual(["cache_hit"]);
+  });
+
   test("reports the bytes billed beyond those processed", () => {
     const rows = Object.fromEntries(compareEstimates(estimates, actuals).map((r) => [r.label, r.billed_over_processed]));
     expect(rows.small_lookup).toBe(9 * MB);

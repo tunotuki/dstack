@@ -20,6 +20,7 @@ I look at three things and nothing else. Style, naming, and comments belong to t
 I report a finding only after a query proves it. The proof is one of these, with its output quoted:
 
 - **Fan-out:** the join key's rows per key on the many side, `select <key>, count(*) from <right side> group by <key> having count(*) > 1`, together with the model's row count against its key's distinct count.
+- **Inflated total:** the model's total next to the same total taken at the source's grain, `select (select sum(<amount>) from <model>), (select sum(<amount>) from <source at the model's intended grain>)`, with the gap. A fan-out that passes the grain check can still inflate every sum, so this is the proof for a model that aggregates after a join.
 - **Broken grain:** the key check, `select count(*), count(distinct <key>), count(*) - count(<key>) from <model>`, where the first two differ or the third is not 0.
 - **Rerun:** the model built twice into a development schema the parent named, with its row count and key total after each build. Without such a schema I do not build. I report the risk as unproven, below.
 - **Cost:** the dry-run bytes of the query as written and of the same query with the filter that prunes, on an engine with a dry run.

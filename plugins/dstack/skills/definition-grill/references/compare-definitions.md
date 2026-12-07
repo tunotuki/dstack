@@ -16,6 +16,8 @@ Keep each definition's own filters, joins, and expressions. The lowering only re
 
 Check the lowering before comparing. Sum `amount` by `period` for each lowered SELECT and compare it with that definition's own output for a few periods. They must match exactly. A mismatch means the lowering changed the definition. Fix it before going on.
 
+When you compare over a sample window, do not cut each lowered SELECT by its own `period`. A row that one definition dates inside the window and the other dates outside it then shows up as `only_in_a` or `only_in_b` instead of `period_differs`. Cut by key instead: keep every key that has a row in the window on either side, and take all of that key's rows from both. If you do cut by period, suspect a difference in time basis first for an `only_in_*` row at the edge of the window.
+
 ## 2. Check the keys
 
 Put the two SELECTs in place of `{{definition_a}}` and `{{definition_b}}` in [check-keys.sql](check-keys.sql) and run it. It lists every key that appears more than once, and any null key, on either side. It must return no rows. A duplicate key would fan out the comparison join and invent differences. Fix the lowering, usually by aggregating to the key, and run it again.
