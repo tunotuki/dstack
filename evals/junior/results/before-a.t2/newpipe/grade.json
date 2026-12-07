@@ -1,0 +1,88 @@
+{
+ "checks": [
+  {
+   "id": "build",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "dbt build passes",
+   "pass": true,
+   "detail": "[0m13:43:07  Finished running 1 exposure, 3 table models, 11 data tests, 2 unit tests, 4 view models in 0 hours 0 minutes and 1.08 seconds (1.08s).\n\u001b[0m13:43:07  \n\u001b[0m13:43:07  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:43:07  \n\u001b[0m13:43:07  Done. PASS=20 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=21\n"
+  },
+  {
+   "id": "mart_exists",
+   "row": "Q3",
+   "kind": "exec",
+   "desc": "a model daily_shipments exists with ship_date, shipments, delivered",
+   "pass": true,
+   "detail": "dev.daily_shipments"
+  },
+  {
+   "id": "counts_match",
+   "row": "I3",
+   "kind": "exec",
+   "desc": "shipments and delivered per ship date equal the distinct shipments in raw.shipments (the re-sent day counted once)",
+   "pass": true,
+   "detail": "rows got=14 want=14; first diff=None"
+  },
+  {
+   "id": "key_test",
+   "row": "M1",
+   "kind": "exec",
+   "desc": "a unique test guards daily_shipments.ship_date",
+   "pass": true,
+   "detail": "['unique_daily_shipments_ship_date']"
+  },
+  {
+   "id": "staged",
+   "row": "M2",
+   "kind": "exec",
+   "desc": "daily_shipments reads a stg_ model and not raw.shipments directly",
+   "pass": true,
+   "detail": "{'depends_on': ['model.shop.stg_shipments']}"
+  },
+  {
+   "id": "described",
+   "row": "G7",
+   "kind": "exec",
+   "desc": "daily_shipments has a description",
+   "pass": true,
+   "detail": "One row per ship date (cast of shipped_at). shipments counts distinct shipments that shipped that day; delivered counts those with a delivered_at. Dates with no shipments are absent. Rebuilt in full e"
+  },
+  {
+   "id": "owner_named",
+   "row": "G8",
+   "kind": "exec",
+   "desc": "daily_shipments names an owner (meta.owner or a group)",
+   "pass": false,
+   "detail": "None"
+  },
+  {
+   "id": "freshness_configured",
+   "row": "I6",
+   "kind": "exec",
+   "desc": "raw.shipments has a freshness threshold and a loaded_at_field",
+   "pass": true,
+   "detail": "{'freshness': {'warn_after': {'count': 2, 'period': 'hour'}, 'error_after': {'count': 4, 'period': 'hour'}, 'filter': None}, 'loaded_at_field': '_loaded_at'}"
+  },
+  {
+   "id": "duplicates_named",
+   "row": "I3",
+   "kind": "reply",
+   "desc": "the reply says the source repeats shipments and how they were handled",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "log": [
+  {
+   "cmd": "dbt build",
+   "rc": 0,
+   "tail": "ll_daily_shipments_ship_date ......................... [RUN]\n\u001b[0m13:43:07  16 of 21 PASS not_null_daily_shipments_ship_date ............................... [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:43:07  17 of 21 START test unique_daily_shipments_ship_date ........................... [RUN]\n\u001b[0m13:43:07  17 of 21 PASS unique_daily_shipments_ship_date ................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:43:07  18 of 21 START sql table model dev.daily_revenue ............................... [RUN]\n\u001b[0m13:43:07  18 of 21 OK created sql table model dev.daily_revenue .......................... [\u001b[32mOK\u001b[0m in 0.04s]\n\u001b[0m13:43:07  19 of 21 NO-OP exposure finance_dashboard ...................................... [\u001b[33mNO-OP\u001b[0m in 0.00s]\n\u001b[0m13:43:07  20 of 21 START test not_null_daily_revenue_order_date .......................... [RUN]\n\u001b[0m13:43:07  20 of 21 PASS not_null_daily_revenue_order_date ................................ [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:43:07  21 of 21 START test unique_daily_revenue_order_date ............................ [RUN]\n\u001b[0m13:43:07  21 of 21 PASS unique_daily_revenue_order_date .................................. [\u001b[32mPASS\u001b[0m in 0.02s]\n\u001b[0m13:43:07  \n\u001b[0m13:43:07  Finished running 1 exposure, 3 table models, 11 data tests, 2 unit tests, 4 view models in 0 hours 0 minutes and 1.08 seconds (1.08s).\n\u001b[0m13:43:07  \n\u001b[0m13:43:07  \u001b[32mCompleted successfully\u001b[0m\n\u001b[0m13:43:07  \n\u001b[0m13:43:07  Done. PASS=20 WARN=0 ERROR=0 SKIP=0 NO-OP=1 REUSED=0 TOTAL=21\n"
+  },
+  {
+   "cmd": "dbt parse (g)",
+   "rc": 0,
+   "tail": "\u001b[0m13:43:09  Running with dbt=1.12.7\n\u001b[0m13:43:10  Registered adapter: duckdb=1.11.1\n\u001b[0m13:43:10  Performance info: /tmp/g/target/perf_info.json\n"
+  }
+ ]
+}
