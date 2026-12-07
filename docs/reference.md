@@ -86,6 +86,8 @@ The plugin's `SessionStart` hook loads a short [routing instruction](../plugins/
 
 An edit to an incremental model is never a smaller task: the agent invokes `dstack:ingest-patterns` and reads the model's strategy and filter before the edit.
 
+When a number is wrong or late and the cause is a source that stopped, a freshness check on that source is a required step of the fix: the agent adds it and quotes `dbt source freshness` failing on the stopped data, before it calls the incident closed (`incident-triage` section 6).
+
 Other smaller tasks, such as one new column on a non-incremental model that nothing downstream reads, proceed directly. The full skill loads when invoked, and explicit user instructions take precedence.
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.

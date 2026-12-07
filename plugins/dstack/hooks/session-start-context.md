@@ -10,6 +10,8 @@ Invoke the `dstack:de-mode` skill and follow its instructions when a task meets 
 
 It routes to the right dstack skill from there. Any edit to an incremental model (`is_incremental()` or `materialized='incremental'`) is not a small task, even a single column or one line. Invoke `dstack:ingest-patterns` first, and read the model's strategy and filter before you edit: a rerun must not add the same rows twice.
 
+When a number is wrong or late and the cause is a source that stopped, adding a freshness check on that source (`loaded_at_field` and a threshold, proved with `dbt source freshness`) is a required step of the fix, not only of the diagnosis.
+
 For other smaller tasks, such as adding a column to one non-incremental model that nothing downstream reads, a question, or a one-line edit, work directly and verify on the real artifact.
 
 When the intent is already specific, enter that skill directly: `dstack:tdd`, `dstack:architect`, `dstack:how`, `dstack:why`, `dstack:arena`, `dstack:interrogate`.

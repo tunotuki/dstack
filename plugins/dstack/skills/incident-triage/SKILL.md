@@ -7,7 +7,7 @@ description: "Find where a data incident starts: a number that disagrees with an
 
 Find the first place the data went wrong, with a measurement at every step, before anyone changes SQL. This is the bug-fix playbook for data: reproduce, binary-search with runtime evidence, and ship no fix the evidence does not justify. The **fix-root-causes** principle skill says where the fix goes, and the **reconcile-the-count** principle skill says what a measurement is.
 
-This skill finds and attributes. It does not fix. Writes stay where de-mode's Autonomy puts them: reads, dry runs, and builds in a development dataset proceed, and anything that writes to production waits for the user.
+This skill finds and attributes. It does not fix. It hands the fix to the skill that owns it, and the incident is not closed until section 6 is done: a source that stopped gets a freshness check. Writes stay where de-mode's Autonomy puts them: reads, dry runs, and builds in a development dataset proceed, and anything that writes to production waits for the user.
 
 ## 1. Write the symptom as numbers
 
@@ -57,9 +57,22 @@ Name the rows and the mechanism, and confirm the mechanism by reading the layer'
 | definition | both numbers are right under different definitions | **definition-grill**. Nothing in the pipeline changes until the definition is settled. |
 | BI | the warehouse number is right and the tool's calculation or filter changes it | the dashboard owner, with both numbers |
 | permissions | the number differs by who reads it, or a job fails on access | the dataset's owner. Do not grant access yourself. |
-| freshness | a layer's newest period lags its source, or its job has not run | the schedule or the failing job |
+| freshness | a layer's newest period lags its source, or its job has not run | the schedule or the failing job, and the freshness check in section 6 |
 
 A fix in the layer where the number surfaced, such as a filter in the mart for rows a staging model should never have produced, is not a fix. Repairing the history after the fix is a backfill. It goes through the **backfill-on-purpose** principle skill and waits for the user before it writes.
+
+## 6. Close the gap that let it through
+
+Naming the cause is not the end of the incident. When the cause is a **source that stopped** (the newest row in an ingestion table is older than its promise, or the load job has not run), adding a freshness check on that source is a required step of the fix. Do not close the incident, report it fixed, or hand it back without it, even when the user asked only why the number is wrong.
+
+1. Find the load column that says when each row arrived (`loaded_at`, `_ingested_at`), and the longest age the readers can accept. Ask the user for the threshold when the schema and the docs do not state it.
+2. For dbt, declare it on the source: `loaded_at_field` plus `freshness: {warn_after: ..., error_after: ...}` under the source table in its `sources` YAML. Then run `dbt source freshness --select source:<source>.<table>` and quote the output. On the stopped data it must exit non-zero. A check you did not see fail on the stopped source is not proved.
+3. Outside dbt, or where the project already has a `verify-<pipeline>` or watch skill, add an age check with **quality-watch**'s [age.sql](../quality-watch/references/checks/age.sql) instead.
+4. Check every source, not only the one that stopped, when none has a freshness check. Say which you left alone.
+
+A freshness check between two layers does not count: it still passes when neither layer receives rows. The check goes on the source. When the user will not allow the edit, or the project has no place to put it, say so in the reply as an open item. Do not skip it silently.
+
+Other causes close their gap through **test-first-data** (a transform), **definition-grill** (a definition), or the owner you handed it to.
 
 ## Worked example
 
@@ -77,4 +90,4 @@ The comparison of `stg` and `fct_orders` per order for that day puts one order i
 
 ## Reply
 
-Give the symptom as two numbers with their sources, the layer path with each measurement, the first diverging boundary, the rows that moved and their mechanism, the cause with its evidence, and the skill or owner it went to. Name every layer you could not measure, such as a BI calculation you could not read, and say the divergence could sit there.
+Give the symptom as two numbers with their sources, the layer path with each measurement, the first diverging boundary, the rows that moved and their mechanism, the cause with its evidence, and the skill or owner it went to. For a stopped source, add the freshness check and the output showing it fail on the stopped data. Name every layer you could not measure, such as a BI calculation you could not read, and say the divergence could sit there.
