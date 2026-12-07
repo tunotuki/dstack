@@ -26,7 +26,7 @@ claude --plugin-dir ./plugins/dstack
 
 ## Use
 
-Work in your data repository as usual. The SessionStart hook tells Claude to call `/dstack:de-mode` when a task touches more than one model or table, changes a table's schema, grain, keys, or partitioning, defines or changes a metric, or chases a wrong, late, slow, or expensive number whose cause is unknown. Small tasks run directly. You can also call any skill yourself:
+Work in your data repository as usual. The SessionStart hook tells Claude to call `/dstack:de-mode` when a task touches more than one model or table, changes a table's schema, grain, keys, or partitioning, defines or changes a metric, handles personal data or data that leaves the company, or chases a wrong, late, slow, or expensive number whose cause is unknown. Small tasks run directly. You can also call any skill yourself:
 
 | when | call |
 | --- | --- |

@@ -267,6 +267,11 @@ const rules = [
     phrase: "A wrong number in a model, or a change to a model's logic → **test-first-data**.",
   },
   {
+    source: "dstack#54 de-mode routes personal data and data leaving the company to data-protection",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **data-protection** before the SQL: classify every column",
+  },
+  {
     source: "dstack#13 a failing check is a finding, not a reason to loosen it",
     file: "quality-watch/SKILL.md",
     phrase: "Never raise a tolerance, add a filter, or delete a check to make the run pass.",
