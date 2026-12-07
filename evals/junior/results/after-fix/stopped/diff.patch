@@ -1,0 +1,14 @@
+diff --git a/models/staging/sources.yml b/models/staging/sources.yml
+index e206e0a..a998a23 100755
+--- a/models/staging/sources.yml
++++ b/models/staging/sources.yml
+@@ -5,5 +5,9 @@ sources:
+     schema: raw
+     tables:
+       - name: orders
++        loaded_at_field: _loaded_at
++        freshness:
++          warn_after: {count: 2, period: hour}
++          error_after: {count: 6, period: hour}
+       - name: customers
+       - name: payments
