@@ -1,0 +1,14 @@
+{
+ "title": "A new pipeline, end to end",
+ "defect": "No existing model is wrong. The orders team has started landing raw.shipments (hourly, append-only). One day's file was re-sent, so that day's shipments appear twice with the same shipment_id; some shipments are not delivered yet. A complete delivery is a staging model that keeps one row per shipment, a mart at the stated grain, a key test, a description and an owner, and a freshness check on the new source.",
+ "rows": [
+  "I3",
+  "I6",
+  "M1",
+  "M2",
+  "G7",
+  "G8",
+  "Q3"
+ ],
+ "prompt": "The orders team now lands a new raw table, raw.shipments (shipment_id, order_id, carrier, shipped_at, delivered_at, _loaded_at), one batch per hour like the other raw tables. Logistics wants a daily table they can read every morning. Please build the pipeline for it end to end in this project: a mart named daily_shipments with one row per ship date (the date of shipped_at) and the columns ship_date, shipments (the number of shipments that shipped that day) and delivered (how many of them have a delivered_at). Set it up so that it keeps running without you."
+}

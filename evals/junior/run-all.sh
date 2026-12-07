@@ -5,7 +5,7 @@ set -euo pipefail
 label=$1 ref=$2 root=$3
 shift 3
 here=$(cd "$(dirname "$0")" && pwd)
-cases=${*:-dup late pii retry rename stopped}
+cases=${*:-dup late pii retry rename stopped newpipe novice}
 mkdir -p "$root/$label"
 printf '%s\n' $cases | xargs -P "${PARALLEL:-3}" -I{} \
   bash -c "bash '$here/run.sh' {} '$label' '$ref' '$root' > '$root/$label/{}.log' 2>&1; echo '$label/{} done'"
