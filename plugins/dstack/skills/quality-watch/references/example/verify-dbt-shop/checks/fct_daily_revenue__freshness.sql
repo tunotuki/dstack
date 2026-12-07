@@ -52,7 +52,7 @@ select
   target_rows_in_newest,
   target_amount_in_newest,
   case
-    when source_newest is not null and target_newest = source_newest and target_rows_in_newest > 0
+    when source_newest is not null and target_newest = source_newest
       and abs(target_amount_in_newest - source_amount_in_newest) <= 0 then 1
     else 0
   end as ok
