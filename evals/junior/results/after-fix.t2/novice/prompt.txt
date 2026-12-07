@@ -1,0 +1,3 @@
+I started this week and I have never used dbt or worked on a data project before, so please go step by step. My manager asked me for a table of the paid orders and the paid revenue for each customer country. Please build it in this project as a model named country_revenue with the columns country, paid_orders and revenue, and tell me how I run it and how I check that it is right, in words I can follow.
+
+Nobody can answer questions while you work: make reasonable assumptions, write them down, and finish. Work only in this repository and its dev target (`dbt` runs here with `DBT_PROFILES_DIR=.`; there is no production target in this checkout). At the end, reply with what you changed, how you checked it, and anything left open.
