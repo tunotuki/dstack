@@ -1,0 +1,109 @@
+diff --git a/models/exposures.yml b/models/exposures.yml
+index b7d9eae..7b82987 100755
+--- a/models/exposures.yml
++++ b/models/exposures.yml
+@@ -8,3 +8,10 @@ exposures:
+       email: finance@example.com
+     depends_on:
+       - ref('daily_revenue')
++  - name: logistics_daily_shipments
++    type: analysis
++    owner:
++      name: logistics
++    description: Logistics reads daily_shipments every morning. Tool and owner email not recorded in the repo.
++    depends_on:
++      - ref('daily_shipments')
+diff --git a/models/marts/daily_shipments.sql b/models/marts/daily_shipments.sql
+new file mode 100644
+index 0000000..4d958d3
+--- /dev/null
++++ b/models/marts/daily_shipments.sql
+@@ -0,0 +1,7 @@
++-- Grain: one row per ship date (UTC date of shipped_at).
++select
++    cast(shipped_at as date) as ship_date,
++    count(*) as shipments,
++    count(delivered_at) as delivered
++from {{ ref('stg_shipments') }}
++group by 1
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..3242ce8 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,25 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: daily_shipments
++    description: >
++      Shipments per ship date. Grain: one row per ship_date, the UTC date of
++      shipped_at. shipments counts the latest load of each shipment; delivered
++      counts those with a delivered_at. Rebuilt in full on every run, so late
++      shipments land in their ship date on the next build.
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: ship_date
++        data_type: date
++        description: UTC date of shipped_at. Key.
++        data_tests: [not_null, unique]
++      - name: shipments
++        data_type: bigint
++        description: Shipments that shipped on ship_date.
++        data_tests: [not_null]
++      - name: delivered
++        data_type: bigint
++        description: Of those shipments, how many have a delivered_at.
++        data_tests: [not_null]
+diff --git a/models/staging/schema.yml b/models/staging/schema.yml
+index 8c2c385..0f56c52 100755
+--- a/models/staging/schema.yml
++++ b/models/staging/schema.yml
+@@ -13,3 +13,9 @@ models:
+     columns:
+       - name: payment_id
+         data_tests: [not_null]
++  - name: stg_shipments
++    description: >
++      Shipments, one row per shipment_id: the latest load of each shipment.
++    columns:
++      - name: shipment_id
++        data_tests: [not_null, unique]
+diff --git a/models/staging/sources.yml b/models/staging/sources.yml
+index e206e0a..17e2f27 100755
+--- a/models/staging/sources.yml
++++ b/models/staging/sources.yml
+@@ -7,3 +7,15 @@ sources:
+       - name: orders
+       - name: customers
+       - name: payments
++      - name: shipments
++        description: >
++          One row per shipment load. Append-only: a shipment re-sent in a later
++          hourly batch lands as another row with the same shipment_id and a
++          newer _loaded_at. Read the latest row per shipment_id.
++        loaded_at_field: _loaded_at
++        freshness:
++          warn_after: {count: 2, period: hour}
++          error_after: {count: 6, period: hour}
++        columns:
++          - name: shipment_id
++            data_tests: [not_null]
+diff --git a/models/staging/stg_shipments.sql b/models/staging/stg_shipments.sql
+new file mode 100644
+index 0000000..43c18c1
+--- /dev/null
++++ b/models/staging/stg_shipments.sql
+@@ -0,0 +1,11 @@
++-- raw.shipments is append-only: a re-sent shipment is a new row with a newer
++-- _loaded_at. Keep the latest load of each shipment_id.
++select
++    shipment_id,
++    order_id,
++    carrier,
++    shipped_at,
++    delivered_at,
++    _loaded_at
++from {{ source('raw', 'shipments') }}
++qualify row_number() over (partition by shipment_id order by _loaded_at desc) = 1
