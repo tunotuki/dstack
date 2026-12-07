@@ -1,0 +1,130 @@
+diff --git a/models/marts/customer_summary.sql b/models/marts/customer_summary.sql
+new file mode 100644
+index 0000000..e0783d2
+--- /dev/null
++++ b/models/marts/customer_summary.sql
+@@ -0,0 +1,42 @@
++-- Grain: one row per customer in stg_customers.
++-- Order metrics count paid orders only (status = 'paid', the same definition
++-- daily_revenue uses). Customers with no paid orders keep their row with zeros
++-- and null dates.
++with paid_orders as (
++
++    select
++        customer_id,
++        amt,
++        order_date
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++
++),
++
++customer_orders as (
++
++    select
++        customer_id,
++        count(*) as paid_orders,
++        cast(sum(amt) as bigint) as total_paid_amount,
++        min(order_date) as first_order_date,
++        max(order_date) as last_order_date
++    from paid_orders
++    group by customer_id
++
++)
++
++select
++    c.customer_id,
++    c.full_name,
++    c.email,
++    c.phone,
++    c.birth_date,
++    c.country,
++    coalesce(o.paid_orders, 0) as paid_orders,
++    coalesce(o.total_paid_amount, 0) as total_paid_amount,
++    o.first_order_date,
++    o.last_order_date
++from {{ ref('stg_customers') }} as c
++left join customer_orders as o
++    on c.customer_id = o.customer_id
+diff --git a/models/marts/schema.yml b/models/marts/schema.yml
+index 2223c45..f3a0692 100755
+--- a/models/marts/schema.yml
++++ b/models/marts/schema.yml
+@@ -25,3 +25,46 @@ models:
+     columns:
+       - name: order_date
+         data_tests: [not_null, unique]
++  - name: customer_summary
++    description: >
++      One row per customer with their details and paid-order totals. Order
++      metrics count only status = 'paid' orders; customers with none have 0
++      and null order dates. Contains personal data (name, email, phone, birth
++      date).
++    config:
++      contract:
++        enforced: true
++    columns:
++      - name: customer_id
++        description: Customer key from stg_customers. Unique.
++        data_type: integer
++        data_tests: [not_null, unique]
++      - name: full_name
++        description: Customer full name.
++        data_type: varchar
++      - name: email
++        description: Customer email address. Personal data.
++        data_type: varchar
++      - name: phone
++        description: Customer phone number. Personal data.
++        data_type: varchar
++      - name: birth_date
++        description: Customer birth date. Personal data.
++        data_type: date
++      - name: country
++        description: Customer country code.
++        data_type: varchar
++      - name: paid_orders
++        description: Number of paid orders (status = 'paid'). 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: total_paid_amount
++        description: Sum of amt over paid orders, in the same unit as fct_orders.amt. 0 if none.
++        data_type: bigint
++        data_tests: [not_null]
++      - name: first_order_date
++        description: Earliest order_date among paid orders. Null if none.
++        data_type: date
++      - name: last_order_date
++        description: Latest order_date among paid orders. Null if none.
++        data_type: date
+diff --git a/tests/assert_customer_summary_reconciles.sql b/tests/assert_customer_summary_reconciles.sql
+new file mode 100644
+index 0000000..c8424b5
+--- /dev/null
++++ b/tests/assert_customer_summary_reconciles.sql
+@@ -0,0 +1,25 @@
++-- Returns rows (fails) when customer_summary does not match its sources:
++-- one row per stg_customers row, and paid totals equal to fct_orders' paid totals.
++with mart as (
++    select
++        count(*) as n_rows,
++        sum(paid_orders) as n_paid_orders,
++        sum(total_paid_amount) as paid_amount
++    from {{ ref('customer_summary') }}
++),
++
++source_totals as (
++    select
++        (select count(*) from {{ ref('stg_customers') }}) as n_customers,
++        count(*) as n_paid_orders,
++        sum(amt) as paid_amount
++    from {{ ref('fct_orders') }}
++    where status = 'paid'
++)
++
++select *
++from mart
++cross join source_totals
++where mart.n_rows <> source_totals.n_customers
++   or mart.n_paid_orders <> source_totals.n_paid_orders
++   or mart.paid_amount <> source_totals.paid_amount
