@@ -11,7 +11,7 @@
 7. Write the check for the new shape first with **test-first-data**: the contract, the key's `unique` and `not_null`, and a unit test for any logic that moved.
 8. A changed partition or clustering returns the same rows and changes the bytes. Run **cost-check** on the main readers, and note that `require_partition_filter` breaks every reader and test that has no partition filter.
 9. Make dbt's own check an error in CI: `dbt build --select state:modified+ --defer --state <before-manifest-dir> --warn-error-options '{"error": ["UnversionedBreakingChange"]}'`. Without the option, an unversioned model's break exits 0.
-10. Take a table snapshot with an expiration before any production write that rewrites a table, and write its name in the change (**data-delivery** section 7).
+10. Before any production write that rewrites a table, take a table snapshot with an expiration (**data-delivery** section 7) and write its name in the change. The production write and its snapshot wait for the user's approval.
 11. The contract step, the drop of the old column or table, and every deploy are production changes and wait for the user. Retire a replaced table with **data-delivery** section 8, because dbt never drops it.
 12. Run **Opening a PR**.
 

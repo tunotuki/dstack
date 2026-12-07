@@ -6,6 +6,8 @@ This file is the release changelog, with one `## <version> - <title>` entry per 
 
 - Added six data-engineering playbooks to `de-mode` under `de-mode/playbooks/`: New model, Metric change, Schema change, Backfill, Incident, and Cost issue. Each is a numbered list that names the skill doing each step (`requirements-grill`, `definition-grill`, `modeling-conventions`, `test-first-data`, `ingest-patterns`, `cost-check`, `schema-diff`, `lineage-impact`, `incident-triage`, `quality-watch`, `pipeline-ops`, `data-delivery`, and the principle leaves they cite), the evidence each step leaves, and where the work waits for the user under Autonomy (a production write, the real run of a backfill, a deploy, a billing or quota change). A closing line names the patterns of *Data Engineering Design Patterns* the playbook covers, linked to `references/book-pattern-map.md`, with no text from the book.
 - `de-mode` lists the six in its Playbooks index and says when the data playbook and when the code playbook applies. None of the inherited code playbooks (Feature, Bug fix, Perf issue, Refactoring) was removed: they still serve code outside the warehouse, `check-playbooks.mjs` lets a project playbook extend them, and other playbooks link to them. Incident and Cost issue take the place of Bug fix and Perf issue for a data model.
+- Added `cost-check/references/top-consumers.sql`, the ranking of bytes billed per user and statement over a window, which the Cost issue playbook uses to find consumers. Not yet run on BigQuery.
+- Backfill: the table snapshot and the schedule pause now come after the user's approval, and the log is opened before its first entry. README status updated.
 
 ## 0.13.0 - Erasure design and pseudonyms
 

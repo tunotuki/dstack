@@ -16,7 +16,7 @@ Price the scan before it runs, and explain the number after (the **price-the-sca
 
 ## After the run
 
-5. **Collect the actuals.** For a dbt build on BigQuery, `target/run_results.json` holds `adapter_response.bytes_processed` and `bytes_billed` per node (dbt-bigquery 1.12.4 source). For other jobs, read `total_bytes_processed`, `total_bytes_billed`, and `cache_hit` from `INFORMATION_SCHEMA.JOBS` with [bigquery-actuals.sql](references/bigquery-actuals.sql). On dbt-duckdb, `adapter_response` holds no bytes, only the message, code, and rows affected; rerun the query under `explain analyze` to measure it.
+5. **Collect the actuals.** For a dbt build on BigQuery, `target/run_results.json` holds `adapter_response.bytes_processed` and `bytes_billed` per node (dbt-bigquery 1.12.4 source). For other jobs, read `total_bytes_processed`, `total_bytes_billed`, and `cache_hit` from `INFORMATION_SCHEMA.JOBS` with [bigquery-actuals.sql](references/bigquery-actuals.sql). To find which jobs to read when you have no job ids, rank the window's bytes billed per user and statement with [top-consumers.sql](references/top-consumers.sql). On dbt-duckdb, `adapter_response` holds no bytes, only the message, code, and rows affected; rerun the query under `explain analyze` to measure it.
 6. **Compare.** Put the estimates and actuals into [compare-estimate.sql](references/compare-estimate.sql) with a tolerance (0.1 is a fair start) and run it. Every label lands in one class:
 
 | result | meaning | explain it by |

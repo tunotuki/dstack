@@ -10,7 +10,7 @@
 6. Name the cause and hand it over by the table in **incident-triage** section 5. A transform goes to **test-first-data**, which writes the check that fails on the rows you named, then the fix in that layer. A definition goes to **Metric change**. A source that already differs goes to the load's owner. Never fix it in the layer where it surfaced.
 7. Repair the history after the fix through **Backfill**. A table that must be restored first follows **data-delivery** section 7, and the restore waits for the user.
 8. Close the gap that let it through (**principle-encode-lessons-in-structure**). Add the check that would have caught it to the watch (**quality-watch** section 8), and add or fix the runbook's first step for that alert (**pipeline-ops** section 5).
-9. Write the account with **technical-writing** and **unslop**: the timeline, the numbers, the cause, the fix, and the check added.
+9. Write the account with **technical-writing** and **unslop**: the timeline, the numbers, the cause, the fix, and the check added. When the repair changes code or SQL, run **Opening a PR** for it, with the account linked.
 
 Patterns this playbook covers by name, from [`book-pattern-map.md`](../references/book-pattern-map.md): Flow Interruption Detector (notice that data stopped arriving), Lag Detector (measure how far the target is behind), Late Data Detector (recognize a row that arrived after its period closed), Filter Interceptor (count what a filter removes so silent loss shows).
 
