@@ -13,6 +13,7 @@ Run this list before the first edit, **also when no one can answer questions** (
 - Personal data (names, e-mail, phone, birth date, IDs) or data leaving the company → **data-protection**. Classify the columns first and keep personal ones out of anything an outside reader sees.
 - An incremental model, or a load that reruns, overlaps, or receives late rows → **ingest-patterns**.
 - A number that disagrees with another, or a wrong, late, or missing table → **incident-triage**, before you change any SQL.
+- The environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself → **Constrained environment** playbook. Take the inventory first and batch what needs approval; a limit names a substitute check and never removes one.
 
 The interviews below (**requirements-grill**, **definition-grill**, and the rest) are for when a user can answer. When none can, state the assumption you took in place of each answer instead of skipping the step.
 
