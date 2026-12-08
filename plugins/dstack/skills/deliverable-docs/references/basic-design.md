@@ -52,7 +52,7 @@ Copy this to `docs/deliverables/basic-design.md` and fill it. Keep the Japanese 
 | ソース | 提供元 | 取り込み方式 | 更新頻度 | 遅延の目安 | 取り込み列 | 担当者 |
 | --- | --- | --- | --- | --- | --- | --- |
 
-出典: 確定した要件 (requirements-grill) の五つのソース事実、ingest-patterns
+出典: `ingest-patterns` の五つのソース事実、確定した要件 (requirements-grill)
 
 ### 3.3 提供先
 
@@ -109,7 +109,7 @@ Copy this to `docs/deliverables/basic-design.md` and fill it. Keep the Japanese 
 | 項目 | 内容 |
 | --- | --- |
 | 所有者 | {チームの連絡先。個人名にしない} |
-| 実行スケジュール | {実行時刻、順序。詳細は詳細設計書 3 章} |
+| 実行スケジュール | {実行時刻、順序。詳細は詳細設計書 4 章} |
 | 鮮度の約束 | {測る列、しきい値、未達の定義、目標、誰に知らせるか} |
 | 監視と通知 | {重大度ごとの通知先} |
 | 障害時の対応 | {runbook の場所と、最初に行うこと} |
@@ -160,4 +160,4 @@ Copy this to `docs/deliverables/basic-design.md` and fill it. Keep the Japanese 
 
 - Section 4.1 and 4.2 are lists. Do not paste definitions into them: a duplicate definition drifts from its source (**principle-define-once**).
 - A row of 5.2 that grants write on production to a person, not to the deploy service account, is a finding: raise it before the hand-over.
-- In section 7, never fill the `合意` column from a guess. If the client has not stated a target, write `想定` and add a line to section 10.
+- In section 7, never mark a row `合意` from a guess. If the client has not stated a target, write `想定` and add a line to section 10.

@@ -265,7 +265,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 35, General 43, Noise 15, all 93 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, `data-protection`, `data-delivery`, and `modeling-conventions`).
+Totals: DE-core 35, General 43, Noise 15, all 93 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, `data-protection`, `data-delivery`, `modeling-conventions`, and `deliverable-docs`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step. Since 0.12.0, de-mode routes a new pipeline and a junior to the Guided path playbook (`de-mode/playbooks/guided-path.md`), which names only the skills its checks need and none of the Noise skills; `tools/generate.mjs` fails when it names one. The playbook list now has 23 entries and stays in de-mode for other work.
 

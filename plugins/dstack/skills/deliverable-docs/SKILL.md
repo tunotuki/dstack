@@ -28,14 +28,14 @@ The basic design fixes what the client agreed to. The detailed design says how t
 3. **One owner per fact.** A metric is defined in `METRICS.md`, a term in `GLOSSARY.md`, a hard-to-reverse choice in `docs/decisions/` (**data-modeling-docs**). The design documents list them and link to them. They do not restate definitions.
 4. **Say what was measured and what was not.** Next to each non-functional figure (availability, speed, retention) write whether it is a target agreed with the client, a measurement from a run (with the run), or an assumption. An unmeasured figure is `想定` (assumed), never a promise.
 5. **Keep open items visible.** A decision the client has not made, a check that did not run, a partial row of the guided path, and a known limit go in `未決事項` and `申し送り`, each with an owner and a date. Do not hide them in prose, and do not drop them to make the checklist look complete.
-6. **Keep each document current or date it.** Each carries a version, a date, the commit it describes, and a change log (`改訂履歴`). A document that describes no commit is not evidence.
+6. **Keep each document current or date it.** The two design documents each carry a version, a date, the commit they describe, and a change log (`改訂履歴`); the delivery checklist carries its delivery date and the commit. A document that describes no commit is not evidence.
 7. **No secrets, no real client data.** Write the name of a secret and where it is stored, never its value. Sample rows are synthetic. Write only the names the client has agreed to appear in the document.
 
 ## Steps
 
 1. **Find the sources.** List what exists: the confirmed spec (**requirements-grill**), `GLOSSARY.md`, `METRICS.md`, `docs/decisions/`, the dbt project and its generated docs, the classification and grants (**data-protection**), the schedule, watch, and runbook (**pipeline-ops**), the CI and deploy workflows (**data-delivery**), the `verify-<pipeline>` output (**quality-watch**). A missing source is a finding: report it, and do not write around it.
-2. **Write the basic design** from its template, in this order: 改訂履歴, 目的と範囲, 全体構成, データフロー, テーブル・指標一覧, 権限とセキュリティ, 運用概要, 非機能要件, 前提・制約, 未決事項. Show it to the requester before the detailed design: the basic design is what they sign off.
-3. **Write the detailed design** from its template once the models, schedule, and checks exist, in this order: 改訂履歴, テーブル定義, 変換ロジック, スケジュール, 品質チェック, リカバリ手順, 未決事項. Run the commands it names, and paste what they print.
+2. **Write the basic design** from its template, in this order: 改訂履歴, 目的と範囲, 全体構成, データフロー, テーブル・指標一覧, 権限とセキュリティ, 運用概要, 非機能要件, 前提・制約, 関連文書, 未決事項. Show it to the requester before the detailed design: the basic design is what they sign off.
+3. **Write the detailed design** from its template once the models, schedule, and checks exist, in this order: 改訂履歴, 構成と命名, テーブル定義, 変換ロジック, スケジュール, 品質チェック, リカバリ手順, 構成管理, 未決事項. Run the commands it names, and paste what they print.
 4. **Fill the delivery checklist** last. Tick an item only with a link or a quoted output beside it. An item that does not apply says `対象外` and the fact that makes it so. Leave the rest unticked.
 5. **Read it as the receiver.** For each section ask: could someone who was not in the project run, change, and recover this from the page alone? Fix the section where the answer is no, or move the gap to `未決事項`.
 
