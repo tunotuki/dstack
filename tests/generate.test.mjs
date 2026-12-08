@@ -402,7 +402,7 @@ describe("juniorPathGates", () => {
     const deployment = gates.find((g) => g.gate === "Deployment gate").rows;
     expect(deployment.at(-1)).toBe("D3");
     expect(deployment).toContain("G5");
-    expect(rows).toHaveLength(53);
+    expect(rows).toHaveLength(56);
     expect(noise).toHaveLength(15);
   });
 

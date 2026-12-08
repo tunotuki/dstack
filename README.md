@@ -31,6 +31,7 @@ Work in your data repository as usual. The SessionStart hook tells Claude to cal
 | when | call |
 | --- | --- |
 | A data request leaves its decision, grain, freshness, or history unstated | `/dstack:requirements-grill` |
+| The work is for another team and needs an approved scope, or a requester asks for more after approval | `/dstack:requirements-agreement` |
 | A metric is new or changed, or two reports disagree about what a term means | `/dstack:definition-grill`. It records the result in `GLOSSARY.md`, `METRICS.md`, and `docs/decisions/`. |
 | A model's logic changes, or a model returns a wrong number | `/dstack:test-first-data`. The failing dbt unit test, data test, or contract runs before the fix. |
 | A table's columns, types, or partitioning change | `/dstack:schema-diff`, then `/dstack:lineage-impact` for every reader, including the ones outside dbt |

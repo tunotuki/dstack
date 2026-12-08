@@ -50,6 +50,9 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | R4 | Metric definition, one place | Qual | DBT-SL, DAMA | `principle-define-once/SKILL.md:9-15`; `definition-grill/SKILL.md:21-36`; `data-modeling-docs/METRICS-FORMAT.md:29-40`; `de-mode/SKILL.md:27` | Full | Where the one implementation lives (a mart model or a semantic layer) is not discussed. |
 | R5 | Business glossary | Qual | DAMA | `data-modeling-docs/SKILL.md:12-18`, `GLOSSARY-FORMAT.md` | Full | None found. |
 | R6 | Cost budget agreed before build | Cost | BQ-COST | `requirements-grill/SKILL.md:28`; `cost-check/SKILL.md:15` | Full | None found. |
+| R7 | Requirements document the requester approves (purpose, scope, out of scope, terms, promises, acceptance criteria) | Chg | DAMA | `requirements-agreement/SKILL.md` section 1; `requirements-agreement/references/requirements-doc.md` | Full | Whether the acceptance criteria are strict enough is the requester's judgment; the skill requires each one to be a check that can fail, and no tool tests that. |
+| R8 | Approval gates (requirements, design, acceptance) with evidence on record | Chg | DAMA | `requirements-agreement/SKILL.md` section 2 | Full | The evidence is a link or a pasted reply in the document. No tool verifies that the approver wrote it. |
+| R9 | Scope change assessed, re-estimated, and approved before work starts | Chg | DAMA | `requirements-agreement/SKILL.md` section 3; `requirements-agreement/references/change-request.md` | Full | The effort figures are estimates the author marks as such. Whether a request is a change or a defect is a judgment the record must justify from the baseline line. |
 
 ### Modeling
 
@@ -142,7 +145,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | stage | Full | Partial | None |
 | --- | --- | --- | --- |
-| Requirements (R1-R6) | 6 | 0 | 0 |
+| Requirements (R1-R9) | 9 | 0 | 0 |
 | Modeling (M1-M6) | 6 | 0 | 0 |
 | Ingestion (I1-I6) | 5 | 1 | 0 |
 | Transformation (T1-T4) | 4 | 0 | 0 |
@@ -151,7 +154,7 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | Operations (O1-O8) | 7 | 1 | 0 |
 | Security and governance (G1-G8) | 8 | 0 | 0 |
 | Change and retirement (C1-C4) | 4 | 0 | 0 |
-| **Total (53)** | **50** | **3** | **0** |
+| **Total (56)** | **53** | **3** | **0** |
 
 dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards, since 0.9.0 access and data protection: classification, least privilege, row and column restrictions, audit, retention, and erasure, since 0.10.0 delivery: environments, CI, deploy and rollback, model versions, recovery, and retirement, and since 0.11.0 modeling conventions: layers, type 2 history, partitioning, conformed dimensions, and descriptions. What remains partial is infrastructure code beyond a starting template and the rows named Partial above.
 
@@ -191,6 +194,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `principle-state-the-freshness` | DE-core | Data principle. |
 | `principle-test-behavior-not-implementation` | DE-core | Expected rows come from the requirement (test-first-data/SKILL.md:19). |
 | `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks, and since 0.8.0 its production watch (age, volume, accepted range). |
+| `requirements-agreement` | DE-core | Turns the confirmed spec into an approvable requirements document, records approvals at three gates, and prices every scope change before work starts. |
 | `requirements-grill` | DE-core | Turns a request into a spec (grain, freshness, history, sensitive data, cost). |
 | `schema-diff` | DE-core | Built-schema diff with breaking-change classes. |
 | `sql-unslop` | DE-core | SQL readability rewrite proven to return the same rows. |
