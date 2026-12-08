@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 93 skill directories: 61 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
+The package includes 94 skill directories: 62 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -41,6 +41,7 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/data-delivery` | set up dev, ci, and prod targets with their own schemas and credentials, keep secrets out of the repository, a CI workflow that builds changed dbt models against production state and fails on contract breaks and failed verify checks, a deploy workflow with rollback, breaking changes through model versions and deprecation dates, infrastructure as code, recovery from a bad write, and retiring a table |
 | `/modeling-conventions` | lay out staging, intermediate, and marts and check what each layer reads, keep a dimension's history with a dbt snapshot and test it, choose a BigQuery partition column, granularity, clustering, and `require_partition_filter`, share conformed dimensions across marts, and hold every model and column to a description standard |
 | `/data-protection` | classify every field and handle it by class, least-privilege roles with dbt grants, row access policies, column restriction and keyed hashing, an access log, retention, and erasing one person from every layer, snapshot, and time-travel window |
+| `/source-landing` | pick how to extract from a source, land each delivery unchanged in an append-only raw table with a receipt and the evidence of its extraction, and check that every delivery arrived |
 | `/ingest-patterns` | build an incremental load that survives reruns, duplicates, late rows, deletes, and schema drift, and backfill the days it missed in bounded batches |
 | `/incident-triage` | find the first layer where a wrong, late, or missing number goes wrong, and hand the cause to the skill that fixes it |
 | `/in-your-own-words` | play back your goal and the problem before the agent starts |
