@@ -4,6 +4,8 @@ One route for building a pipeline from the request to its retirement, for any bu
 
 **How to pass a gate.** Copy the gates and their checks into the todolist. A check passes when its evidence is quoted from a real run or a real file: command output, a query's rows, a file path and the lines that matter. A check that does not apply passes with `n/a: <fact>`, where the fact is one you found, such as "the spec's History line says no backfill". A check without evidence keeps its gate open, and the next stage does not start. Passing a check never lifts a pause from de-mode's Autonomy section: writes to production, `terraform apply`, IAM changes, the real run of a backfill, and deploys still wait for the user.
 
+**In a client's environment.** When the permissions, the approvals, or the network are the client's, run **Constrained environment** first and keep its work trail through every gate. A gate's check that you cannot run there passes with its substitute and an `unverified:` line in the hand-over, never with `n/a`.
+
 **Skills on this path.** Each check names the skill that does the work. Those skills, the principle skills the checks name, and the skills de-mode's Non-negotiables route to are the whole path. Do not load another skill for this work. The playbooks this path uses are Opening a PR, Babysit, Session pickup, and Pause safely.
 
 **Partial rows.** Three rows are only partly covered by dstack (I5, D4, O1). Their checks say what is missing. Do what the check asks, and list the missing part as open in the hand-over, so nobody reads the gate as complete.
