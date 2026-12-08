@@ -222,6 +222,26 @@ const rules = [
     phrase: "This skill does not edit `GLOSSARY.md` or `METRICS.md`.",
   },
   {
+    source: "dstack#68 the agent never approves for the requester",
+    file: "requirements-agreement/SKILL.md",
+    phrase: "The agent never approves for the requester.",
+  },
+  {
+    source: "dstack#68 an acceptance criterion must be able to fail",
+    file: "requirements-agreement/SKILL.md",
+    phrase: 'Write each acceptance criterion so it can fail.',
+  },
+  {
+    source: "dstack#68 no work on a change before its approval",
+    file: "requirements-agreement/SKILL.md",
+    phrase: "Do not edit the model, the SQL, or the document for a change before the change is approved.",
+  },
+  {
+    source: "dstack#68 de-mode routes agreed scope and its changes to requirements-agreement",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **requirements-agreement**: the requirements document is approved before design",
+  },
+  {
     source: "dstack#9 de-mode routes a metric definition to definition-grill",
     file: "de-mode/SKILL.md",
     phrase: "Settle the definition with the user through **definition-grill**",

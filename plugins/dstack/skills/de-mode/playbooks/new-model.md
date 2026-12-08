@@ -2,7 +2,7 @@
 
 **You own the grain, the definition, and the numbers. Plan, review, verify.** Delegate the SQL, stay in the lead. This playbook builds one new table or model. A whole new pipeline from request to retirement goes to **Guided path**.
 
-1. Restate the goal and the smallest model that meets it. When the request leaves its decision, grain, freshness, or history unstated, run **requirements-grill** first and keep the spec it writes.
+1. Restate the goal and the smallest model that meets it. When the request leaves its decision, grain, freshness, or history unstated, run **requirements-grill** first and keep the spec it writes. When the model is for another team, turn the spec into an approved requirements document with **requirements-agreement** before the design.
 2. Name the grain and the key of every table the model reads and the one it builds, with **principle-declare-the-grain**. Write what one row is. A metric the model computes, new or changed, goes through **definition-grill** before the SQL, so it is defined once (**principle-define-once**). A metric that already exists in another model goes to **Metric change**.
 3. Settle the layer, folder, name, materialization, and partitioning with **modeling-conventions**. When two layouts are plausible, `architect` for both and pick on the numbers, not on taste.
 4. Classify every column the model carries with **data-protection** section 1. A personal or sensitive column changes who may read the model, so settle that before the build.
