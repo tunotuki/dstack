@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 92 skill directories: 60 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
+The package includes 93 skill directories: 61 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -27,6 +27,7 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/technical-writing` | write docs, RFCs, readmes, PR descriptions, and commit messages to one layered standard |
 | `/bro` | restate the last message in plain human language, no jargon |
 | `/requirements-grill` | turn a data request into a spec by interviewing for decision, grain, freshness, history, sensitive data, and failure impact |
+| `/requirements-agreement` | turn a confirmed spec into a requirements document the requester approves, record the approval at each gate, and price every scope change in a change request before any work starts |
 | `/definition-grill` | settle what a business term or metric means, compare conflicting definitions row by row, and record the result in GLOSSARY.md and METRICS.md |
 | `/data-modeling-docs` | keep GLOSSARY.md, METRICS.md, and docs/decisions/ current while the data model is discussed |
 | `/grilling` | stress-test a plan or decision with rounds of numbered questions, each with a recommended answer |
