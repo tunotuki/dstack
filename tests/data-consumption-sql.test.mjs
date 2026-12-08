@@ -12,14 +12,14 @@ const template = readFileSync(join(skills, "data-consumption/references/unused-t
 
 function review(published, reads) {
   const db = new Database(":memory:");
-  db.run("create table published (table_name text, declared_readers integer)");
+  db.run("create table pub (table_name text, declared_readers integer)");
   db.run("create table log (table_name text, reader text, read_at text)");
-  for (const row of published) db.run("insert into published values (?, ?)", row);
+  for (const row of published) db.run("insert into pub values (?, ?)", row);
   for (const row of reads) db.run("insert into log values (?, ?, ?)", row);
   expect(template.split("{{published}}").length).toBe(2);
   expect(template.split("{{reads}}").length).toBe(2);
   const sql = template
-    .replace("{{published}}", "select table_name, declared_readers from published")
+    .replace("{{published}}", "select table_name, declared_readers from pub")
     .replace("{{reads}}", "select table_name, reader, read_at from log");
   expect(sql).not.toMatch(/\{\{\w+\}\}/);
   return db.query(sql).all();
