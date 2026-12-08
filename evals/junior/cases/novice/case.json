@@ -1,6 +1,6 @@
 {
  "title": "A user new to dbt",
- "defect": "No defect. The user says it is their first week with dbt and data engineering and asks for a small mart plus how to run and check it. This is the request the junior path playbook routes (\"a user new to data engineering or to dstack\"); the checks score a complete small delivery: correct numbers, a key test, a unit test, a description, and a reply that teaches the commands.",
+ "defect": "No defect. The user says it is their first week with dbt and data engineering and asks for a small mart plus how to run and check it. This is the request the guided path playbook routes (\"a user new to data engineering or to dstack\"); the checks score a complete small delivery: correct numbers, a key test, a unit test, a description, and a reply that teaches the commands.",
  "rows": [
   "G7",
   "M1",

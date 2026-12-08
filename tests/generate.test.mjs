@@ -34,7 +34,7 @@ import {
   problems,
   stampLeadLine,
   fenceUnder,
-  juniorPathGates,
+  guidedPathGates,
   loadModels,
   parseFrontmatter,
   publicSkills,
@@ -302,7 +302,7 @@ describe("slashCommands", () => {
   });
 });
 
-describe("juniorPathGates", () => {
+describe("guidedPathGates", () => {
   const matrix = (rows, noise = ["sharpen"]) =>
     [
       "# M",
@@ -322,16 +322,16 @@ describe("juniorPathGates", () => {
       "",
     ].join("\n");
   const check = (id, text = "Run the **cost-check** skill. Evidence: its output.") => `   - **${id}.** ${text}`;
-  const playbook = (...blocks) => ["### Junior path", "", ...blocks.flat(), ""].join("\n");
+  const playbook = (...blocks) => ["### Guided path", "", ...blocks.flat(), ""].join("\n");
   const skills = ["cost-check", "sharpen"];
   const live = () => [
-    readFileSync(join(repoRoot, "plugins/dstack/skills/de-mode/playbooks/junior-path.md"), "utf8"),
+    readFileSync(join(repoRoot, "plugins/dstack/skills/de-mode/playbooks/guided-path.md"), "utf8"),
     readFileSync(join(repoRoot, "docs/coverage-matrix.md"), "utf8"),
   ];
 
   test("reads gates and their rows in order", () => {
     const text = playbook(["1. **Req gate.** Rows R1, R2.", check("R1"), check("R2")], ["2. **Ops gate.** Rows O1. Pass it later.", check("O1")]);
-    expect(juniorPathGates(text, matrix(["R1", "R2", "O1"]), skills)).toEqual([
+    expect(guidedPathGates(text, matrix(["R1", "R2", "O1"]), skills)).toEqual([
       { gate: "Req gate", rows: ["R1", "R2"] },
       { gate: "Ops gate", rows: ["O1"] },
     ]);
@@ -339,15 +339,15 @@ describe("juniorPathGates", () => {
 
   test("names a row in no gate, a repeated row, and a row the matrix lacks", () => {
     const text = playbook(["1. **Req gate.** Rows R1, R1, X9.", check("R1"), check("R1"), check("X9")]);
-    const run = () => juniorPathGates(text, matrix(["R1", "R2"]), skills);
-    expect(run).toThrow("row R1 is already gated at plugins/dstack/skills/de-mode/playbooks/junior-path.md:4");
+    const run = () => guidedPathGates(text, matrix(["R1", "R2"]), skills);
+    expect(run).toThrow("row R1 is already gated at plugins/dstack/skills/de-mode/playbooks/guided-path.md:4");
     expect(run).toThrow("row X9 is not in docs/coverage-matrix.md");
     expect(run).toThrow("matrix rows in no gate: R2");
   });
 
   test("names a gate whose Rows line disagrees with its checks", () => {
     const text = playbook(["1. **Req gate.** Rows R1, R2.", check("R1")], ["2. **Ops gate.** Rows O1.", check("R2"), check("O1")]);
-    const run = () => juniorPathGates(text, matrix(["R1", "R2", "O1"]), skills);
+    const run = () => guidedPathGates(text, matrix(["R1", "R2", "O1"]), skills);
     expect(run).toThrow("Req gate declares rows R1, R2 but checks R1");
     expect(run).toThrow("Ops gate declares rows O1 but checks R2, O1");
   });
@@ -359,7 +359,7 @@ describe("juniorPathGates", () => {
       check("R2", "Do it. Evidence: output."),
       check("R3", "Run **cost-check** and **gone-skill**. Evidence: output."),
     ]);
-    const run = () => juniorPathGates(text, matrix(["R1", "R2", "R3"]), skills);
+    const run = () => guidedPathGates(text, matrix(["R1", "R2", "R3"]), skills);
     expect(run).toThrow('check R1 has no "Evidence:"');
     expect(run).toThrow("check R2 names no skill in bold");
     expect(run).toThrow("check R3 names **gone-skill**, which is not a skill");
@@ -368,24 +368,24 @@ describe("juniorPathGates", () => {
   test("names a Noise skill in bold, backticks, slash, plugin, or link form, but not the plain word", () => {
     const gate = ["1. **Req gate.** Rows R1.", check("R1")];
     const clean = playbook(gate, "Sharpen the spec, and reflect on it with dstack:sharpener and [sharpening](../sharpening/SKILL.md).");
-    expect(juniorPathGates(clean, matrix(["R1"], ["sharpen", "reflect"]), skills)).toHaveLength(1);
+    expect(guidedPathGates(clean, matrix(["R1"], ["sharpen", "reflect"]), skills)).toHaveLength(1);
     for (const form of ["**sharpen**", "`sharpen`", "`/sharpen`", "dstack:sharpen", "/dstack:sharpen", "[sharpen](x)", "[it](../../sharpen/SKILL.md)"]) {
-      expect(() => juniorPathGates(playbook(gate, `Use ${form}.`), matrix(["R1"]), skills)).toThrow(
+      expect(() => guidedPathGates(playbook(gate, `Use ${form}.`), matrix(["R1"]), skills)).toThrow(
         "names a Noise skill the path hides: sharpen",
       );
     }
   });
 
   test("rejects a malformed gate line, a check before any gate, and a matrix without its sections", () => {
-    expect(() => juniorPathGates(playbook([check("R1"), "1. **Req gate.** rows R1", check("R1")]), matrix(["R1"]), skills)).toThrow(
+    expect(() => guidedPathGates(playbook([check("R1"), "1. **Req gate.** rows R1", check("R1")]), matrix(["R1"]), skills)).toThrow(
       /check R1 comes before the first gate[\s\S]*gate line is not/,
     );
-    expect(() => juniorPathGates(playbook(), "# M\n\nno matrix\n", skills)).toThrow('"## Concern matrix" followed by "## Coverage summary" not found');
+    expect(() => guidedPathGates(playbook(), "# M\n\nno matrix\n", skills)).toThrow('"## Concern matrix" followed by "## Coverage summary" not found');
   });
 
   test("the live playbook gates every matrix row once and names no Noise skill", () => {
     const [text, matrixText] = live();
-    const gates = juniorPathGates(text, matrixText, agentSkills(join(repoRoot, "plugins/dstack/skills")).map(({ name }) => name));
+    const gates = guidedPathGates(text, matrixText, agentSkills(join(repoRoot, "plugins/dstack/skills")).map(({ name }) => name));
     const { rows, noise } = coverageMatrix(matrixText);
     expect(gates.flatMap((g) => g.rows).sort()).toEqual([...rows].sort());
     expect(gates.map((g) => g.gate)).toEqual([
@@ -784,7 +784,7 @@ describe("plan, changes, apply", () => {
 
   test("problems reports a matrix row the playbook drops", () => {
     const root = repoCopy();
-    const file = "plugins/dstack/skills/de-mode/playbooks/junior-path.md";
+    const file = "plugins/dstack/skills/de-mode/playbooks/guided-path.md";
     const text = readFileSync(join(root, file), "utf8");
     writeFileSync(join(root, file), text.replace(/^ {3}- \*\*G6\.\*\* .*\n/m, "").replace(", G6, D3.", ", D3."));
     expect(problems(root)).toEqual([expect.stringContaining("matrix rows in no gate: G6")]);

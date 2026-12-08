@@ -4,7 +4,7 @@ Usage: python transcript.py transcript.jsonl > session.json
 
 Reports which skills the session invoked (the Skill tool) or read (Read, or a
 Bash command on a file under skills/ or playbooks/), whether it opened
-de-mode and the Junior path playbook, which Noise skills it loaded (the
+de-mode and the Guided path playbook, which Noise skills it loaded (the
 coverage matrix's Noise class), the subagents it started and their models,
 tool-call counts, turns, duration, and the reported cost.
 """
@@ -82,7 +82,7 @@ def main(path):
         "skills_invoked": skills,
         "skills_read": read_skills,
         "de_mode": "de-mode" in loaded,
-        "junior_path_opened": any(p.endswith("playbooks/junior-path.md") for p in reads),
+        "junior_path_opened": any(p.endswith(("playbooks/guided-path.md", "playbooks/junior-path.md")) for p in reads),  # junior-path.md: the old name, so old transcripts still grade
         "playbooks_opened": sorted({p.rsplit("/", 1)[1] for p in reads if "/playbooks/" in p}),
         "noise_loaded": sorted(set(loaded) & NOISE),
         "agents": agents,
