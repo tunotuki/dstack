@@ -93,6 +93,25 @@ describe("source-landing landing-checks.sql", () => {
     expect(check([d1, overlap], { d1: 3, d2: 2 }).map((r) => r.window_gap)).toEqual([0, 0]);
   });
 
+  test("does not flag short windows that follow a long one and sit inside it", () => {
+    const long = ["d1", 1, "2026-03-01", "2026-03-10", 3, "h1"];
+    const a = ["d2", 2, "2026-03-02", "2026-03-03", 2, "h2"];
+    const b = ["d3", 3, "2026-03-04", "2026-03-05", 4, "h3"];
+    expect(check([long, a, b], { d1: 3, d2: 2, d3: 4 }).map((r) => r.window_gap)).toEqual([0, 0, 0]);
+  });
+
+  test("still flags a gap after the latest end of all earlier windows", () => {
+    const long = ["d1", 1, "2026-03-01", "2026-03-10", 3, "h1"];
+    const a = ["d2", 2, "2026-03-02", "2026-03-03", 2, "h2"];
+    const b = ["d3", 3, "2026-03-12", "2026-03-13", 4, "h3"];
+    expect(check([long, a, b], { d1: 3, d2: 2, d3: 4 }).map((r) => r.window_gap)).toEqual([0, 0, 1]);
+  });
+
+  test("does not report deliveries without a content_hash as re-sent", () => {
+    const noHash = [["d1", null, "2026-03-01", "2026-03-02", 3, null], ["d2", null, "2026-03-02", "2026-03-03", 2, null]];
+    expect(check(noHash, { d1: 3, d2: 2 }).map((r) => r.resent)).toEqual([0, 0]);
+  });
+
   test("reports a re-sent delivery, and does not fail it", () => {
     const resent = ["d2", 2, "2026-03-02", "2026-03-03", 3, "h1"];
     expect(check([d1, resent], { d1: 3, d2: 3 })[1]).toEqual(row("d2", 1, 3, 3, { resent: 1 }));

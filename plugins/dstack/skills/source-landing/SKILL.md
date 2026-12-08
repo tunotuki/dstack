@@ -146,14 +146,14 @@ A raw table keeps what the source sent, as it sent it, with a trail of how it ar
 
 - `count_ok`: the rows in the raw table equal `expected_rows` from the receipt;
 - `seq_gap`: `seq` jumped by more than 1, so a delivery is missing or was never receipted;
-- `window_gap`: the window starts after the previous one ended, so source time was never extracted;
-- `resent`: an earlier delivery had the same `content_hash`. It is information, not a failure, because the raw table keeps both copies and ingest-patterns decides what a repeat does;
+- `window_gap`: the window starts after every earlier window ended (the latest end among all of them, so short windows inside a long one are no gap), so source time was never extracted;
+- `resent`: an earlier delivery had the same `content_hash` (a null hash is never resent). It is information, not a failure, because the raw table keeps both copies and ingest-patterns decides what a repeat does;
 - `receipt = 0`: the raw table holds rows of a delivery that has no receipt;
 - `ok`: a receipt exists, the count matches, and neither gap is set.
 
 An overlapping window is not a gap, since a lookback re-reads rows on purpose. A stream with no `seq` is checked on windows and counts only.
 
-*Measured* on SQLite, on synthetic deliveries, in `tests/source-landing-sql.test.mjs` (12 tests): a clean run passes; a delivery that landed 1 of 2 rows, or none, fails `count_ok`; an empty delivery the source reported as empty passes; a skipped sequence with contiguous windows sets `seq_gap` alone; a delivery that never arrived sets `seq_gap` and `window_gap` on the one after it; a window starting later than the previous end sets `window_gap`; an overlapping window sets neither; a delivery with a repeated `content_hash` shows `resent` and stays `ok`; five raw rows of a delivery with no receipt show `receipt` 0 and `ok` 0; and no rows on either side returns no row, which the file's header tells the reader to treat as a failure. The statement did not run on DuckDB or BigQuery. It uses window functions and `full outer join`, both of which the warehouses in this stack support (*confirm* the syntax on the warehouse in use).
+*Measured* on SQLite, on synthetic deliveries, in `tests/source-landing-sql.test.mjs` (15 tests): a clean run passes; a delivery that landed 1 of 2 rows, or none, fails `count_ok`; an empty delivery the source reported as empty passes; a skipped sequence with contiguous windows sets `seq_gap` alone; a delivery that never arrived sets `seq_gap` and `window_gap` on the one after it; a window starting later than the previous end sets `window_gap`; an overlapping window sets neither; short windows inside an earlier long one set no gap, while a window past the latest end of all earlier ones does; deliveries with a null `content_hash` are not `resent`; a `seq` that repeats or goes backwards is not caught (`seq_gap` is forward jumps only); a delivery with a repeated `content_hash` shows `resent` and stays `ok`; five raw rows of a delivery with no receipt show `receipt` 0 and `ok` 0; and no rows on either side returns no row, which the file's header tells the reader to treat as a failure. The statement did not run on DuckDB or BigQuery. It uses window functions and `full outer join`, both of which the warehouses in this stack support (*confirm* the syntax on the warehouse in use).
 
 Two limits the check does not remove:
 

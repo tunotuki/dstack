@@ -12,11 +12,14 @@
 -- that has no receipt), expected_rows, landed_rows, count_ok (1 when the two
 -- match), seq_gap (1 when seq jumped by more than 1 from the previous
 -- delivery), window_gap (1 when the window starts after the previous window
--- ended, so source time between them was never extracted), resent (1 when an
+-- ended, so source time between them was never extracted; "previous window" means the latest end among all earlier windows, so a long window followed by short ones inside it is no gap), resent (1 when an
 -- earlier delivery had the same content_hash), and ok. ok is 1 when a receipt
 -- exists, count_ok is 1, and neither gap is set. A resent delivery is
 -- reported, not failed: the raw table keeps it, and ingest-patterns decides
 -- what a repeat does to the model.
+-- A delivery with a null content_hash is never reported as resent (APIs and
+-- streams often carry no hash). seq_gap only catches a jump forward; a seq
+-- that repeats or goes backwards is out of scope here.
 -- An overlapping window is not a gap: a lookback re-extracts rows on purpose.
 -- No rows at all means the stream has no receipt and no raw row in the
 -- window. Treat that as a failure: a check over no rows proves nothing.
@@ -41,8 +44,8 @@ ordered as (
     window_start,
     expected_rows,
     lag(seq) over (order by window_start, delivery_id) as prev_seq,
-    lag(window_end) over (order by window_start, delivery_id) as prev_window_end,
-    row_number() over (partition by content_hash order by window_start, delivery_id) as copy_no
+    max(window_end) over (order by window_start, delivery_id rows between unbounded preceding and 1 preceding) as prev_window_end,
+    case when content_hash is null then null else row_number() over (partition by content_hash order by window_start, delivery_id) end as copy_no
   from receipts
 ),
 
