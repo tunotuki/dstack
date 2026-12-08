@@ -1,6 +1,6 @@
 ### New model
 
-**You own the grain, the definition, and the numbers. Plan, review, verify.** Delegate the SQL, stay in the lead. This playbook builds one new table or model. A whole new pipeline from request to retirement goes to **Junior path**.
+**You own the grain, the definition, and the numbers. Plan, review, verify.** Delegate the SQL, stay in the lead. This playbook builds one new table or model. A whole new pipeline from request to retirement goes to **Guided path**.
 
 1. Restate the goal and the smallest model that meets it. When the request leaves its decision, grain, freshness, or history unstated, run **requirements-grill** first and keep the spec it writes.
 2. Name the grain and the key of every table the model reads and the one it builds, with **principle-declare-the-grain**. Write what one row is. A metric the model computes, new or changed, goes through **definition-grill** before the SQL, so it is defined once (**principle-define-once**). A metric that already exists in another model goes to **Metric change**.
