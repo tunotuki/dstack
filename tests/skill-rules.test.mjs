@@ -242,6 +242,26 @@ const rules = [
     phrase: "→ **requirements-agreement**: the requirements document is approved before design",
   },
   {
+    source: "dstack#77 a served metric is read from its implementing model, not recomputed",
+    file: "data-consumption/SKILL.md",
+    phrase: "Serving it means a reader gets that model's column, not a new calculation of it.",
+  },
+  {
+    source: "dstack#77 an unused table is a candidate, not a verdict",
+    file: "data-consumption/SKILL.md",
+    phrase: "a candidate for retirement, not a verdict",
+  },
+  {
+    source: "dstack#77 the agent does not release data outside the organization",
+    file: "data-consumption/SKILL.md",
+    phrase: "The agent writes these down and stops; it does not release.",
+  },
+  {
+    source: "dstack#77 de-mode routes consumer-facing work to data-consumption",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **data-consumption**",
+  },
+  {
     source: "dstack#9 de-mode routes a metric definition to definition-grill",
     file: "de-mode/SKILL.md",
     phrase: "Settle the definition with the user through **definition-grill**",
