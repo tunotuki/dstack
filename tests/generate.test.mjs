@@ -402,7 +402,10 @@ describe("guidedPathGates", () => {
     const deployment = gates.find((g) => g.gate === "Deployment gate").rows;
     expect(deployment.at(-1)).toBe("D3");
     expect(deployment).toContain("G5");
-    expect(rows).toHaveLength(56);
+    // The source-side checks come before the checks on the raw table.
+    const ingestion = gates.find((g) => g.gate === "Ingestion gate").rows;
+    expect(ingestion.slice(0, 2)).toEqual(["I7", "I8"]);
+    expect(rows).toHaveLength(58);
     expect(noise).toHaveLength(15);
   });
 
