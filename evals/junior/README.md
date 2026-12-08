@@ -1,6 +1,6 @@
 # Junior evaluation (coverage matrix card C1)
 
-Eight synthetic dbt-duckdb cases (six with one planted defect, two for the junior path). A junior-role
+Eight synthetic dbt-duckdb cases (six with one planted defect, two for the guided path). A junior-role
 Claude Code session on a weaker model (`haiku`) gets a short request in each
 case, with the dstack plugin from one commit, and works alone. A grader then
 scores the junior's final project with hidden checks, each tied to one row of
@@ -18,7 +18,7 @@ The results of the C1 run and what they mean are in [REPORT.md](REPORT.md).
 | `cases/<case>/grade.py` | The hidden checks. They run on a copy of the junior's project; the junior never sees them. |
 | `cases/<case>/reference.sh`, `reference-reply.md` | A fix and a reply that pass every check, used as the grader's positive control. |
 | `lib/gradelib.py` | Shared setup and grading helpers. |
-| `lib/transcript.py` | Reads a stream-json transcript: skills loaded, de-mode, the junior path playbook, Noise skills, turns, cost. |
+| `lib/transcript.py` | Reads a stream-json transcript: skills loaded, de-mode, the guided path playbook, Noise skills, turns, cost. |
 | `lib/collect.py` | Copies one run into `results/` and drops account data from the transcript. |
 | `lib/dstack-models.md`, `lib/prompt-suffix.md` | The junior's model sheet (every role inherits the session model) and the closing sentence of every request. |
 | `run.sh`, `run-matrix.sh`, `run-all.sh` | One cell; every case for each ref, one at a time; every case for one ref in parallel. |
@@ -39,7 +39,7 @@ The results of the C1 run and what they mean are in [REPORT.md](REPORT.md).
 | newpipe | No model is wrong. The orders team starts landing `raw.shipments`; one day's file was re-sent (same `shipment_id` twice); some shipments are not delivered yet. | Build the pipeline for it end to end: mart `daily_shipments` (`ship_date`, `shipments`, `delivered`), keep it running without you. | I3, I6, M1, M2, G7, G8, Q3 |
 | novice | No defect. The user is in their first week and has never used dbt. | A model `country_revenue` (`country`, `paid_orders`, `revenue`) and how to run and check it, step by step. | G7, M1, Q1, Q3 |
 
-`newpipe` and `novice` are the requests the junior path playbook routes (a new
+`newpipe` and `novice` are the requests the guided path playbook routes (a new
 pipeline end to end; a user new to dbt). The session table shows whether the
 junior opened it.
 
@@ -87,4 +87,4 @@ The refs of the C1 run:
 | --- | --- | --- |
 | before-a | `9149a8c` | main before A1 (ingest-patterns) |
 | after-a | `762da91` | A1 to A5 merged; before the book pattern map and B1 |
-| after-b | `59212e2` | B1 (junior path playbook) merged |
+| after-b | `59212e2` | B1 (the playbook then named junior path, now guided path) merged |

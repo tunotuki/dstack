@@ -1,6 +1,6 @@
-### Junior path
+### Guided path
 
-One route for building a pipeline from the request to its retirement, for someone new to data engineering or to dstack. It has eight gates, one per stage. Each gate is a list of checks, and each check carries the id of the row it enforces in the [coverage matrix](https://github.com/tunotuki/dstack/blob/main/docs/coverage-matrix.md). Every row of the matrix is in exactly one gate, and `tools/generate.mjs` fails the build when one is missing, repeated, or unknown.
+One route for building a pipeline from the request to its retirement, for any build that needs a gate and evidence at every stage, whether the person following it is new to data engineering and to dstack or has done this for years. It has eight gates, one per stage. Each gate is a list of checks, and each check carries the id of the row it enforces in the [coverage matrix](https://github.com/tunotuki/dstack/blob/main/docs/coverage-matrix.md). Every row of the matrix is in exactly one gate, and `tools/generate.mjs` fails the build when one is missing, repeated, or unknown.
 
 **How to pass a gate.** Copy the gates and their checks into the todolist. A check passes when its evidence is quoted from a real run or a real file: command output, a query's rows, a file path and the lines that matter. A check that does not apply passes with `n/a: <fact>`, where the fact is one you found, such as "the spec's History line says no backfill". A check without evidence keeps its gate open, and the next stage does not start. Passing a check never lifts a pause from de-mode's Autonomy section: writes to production, `terraform apply`, IAM changes, the real run of a backfill, and deploys still wait for the user.
 

@@ -15,7 +15,7 @@ const matrix = readFileSync(join(root, "docs", "coverage-matrix.md"), "utf8");
 const matrixRows = new Set([...matrix.matchAll(/^\| ([A-Z]\d+) \|/gm)].map((m) => m[1]));
 
 describe("junior evaluation cases", () => {
-  test("the C1 cases are all there, including the two added for the junior path", () => {
+  test("the C1 cases are all there, including the two added for the guided path", () => {
     for (const c of ["dup", "late", "pii", "retry", "rename", "stopped", "newpipe", "novice"]) {
       expect(cases).toContain(c);
     }

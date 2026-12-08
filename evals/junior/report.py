@@ -7,8 +7,8 @@ TRIALS) counts every trial: scores add up over the trials, and a cell with
 more than one trial shows "(N trials)". Per case and ref: checks passed /
 total (executable checks and reply checks apart). Per matrix row and ref:
 checks passed / total over all cases and trials. Per ref: how many sessions
-loaded a dstack skill, de-mode, or the junior path. Per session: skills
-loaded, de-mode, the junior path, Noise skills, turns, time, and the
+loaded a dstack skill, de-mode, or the guided path. Per session: skills
+loaded, de-mode, the guided path, Noise skills, turns, time, and the
 reported cost.
 """
 import collections
@@ -99,7 +99,7 @@ def main(root):
                         out.append(f'| {r} | {trial} | {case} | {c["row"]} | `{c["id"]}`: {c["desc"]} |')
 
     out += ["", "### Routing per ref (sessions that did it / sessions)", "",
-            "| ref | any dstack skill | de-mode | junior path | Noise | sessions |",
+            "| ref | any dstack skill | de-mode | guided path | Noise | sessions |",
             "| --- | --- | --- | --- | --- | --- |"]
     for r in refs:
         sess = [s for (case, ref), trials in cells.items() if ref == r for _, _, s in trials]
@@ -108,7 +108,7 @@ def main(root):
                    f'{sum(bool(s.get("noise_loaded")) for s in sess)} | {len(sess)} |')
 
     out += ["", "### Sessions", "",
-            "| ref | trial | case | skills loaded | de-mode | junior path | Noise | turns | minutes | cost USD |",
+            "| ref | trial | case | skills loaded | de-mode | guided path | Noise | turns | minutes | cost USD |",
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in refs:
         for case in cases:
