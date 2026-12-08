@@ -292,6 +292,16 @@ const rules = [
     phrase: "→ **data-protection** before the SQL: classify every column",
   },
   {
+    source: "dstack#73 de-mode routes a client-controlled environment to Constrained environment",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **Constrained environment** playbook before the first edit. A limit is never a reason to skip a check",
+  },
+  {
+    source: "dstack#73 Constrained environment replaces a check it cannot run and never drops it",
+    file: "de-mode/playbooks/constrained-environment.md",
+    phrase: "Replace a check you cannot run with one that you can. Never drop it.",
+  },
+  {
     source: "dstack#13 a failing check is a finding, not a reason to loosen it",
     file: "quality-watch/SKILL.md",
     phrase: "Never raise a tolerance, add a filter, or delete a check to make the run pass.",
