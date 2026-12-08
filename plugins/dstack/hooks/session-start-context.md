@@ -8,6 +8,7 @@ Invoke the `dstack:de-mode` skill and follow its instructions when a task meets 
 - it adds or changes the definition of a metric
 - a number is wrong, late, slow, or expensive, and the cause is not yet known
 - it handles personal or sensitive data (names, e-mail, phone, birth date, identifiers), or data that leaves the company (a mart or table for an outside party, an export, a feed to another team's tool)
+- the environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself, or cannot see the real data
 
 It routes to the right dstack skill from there. Any edit to an incremental model (`is_incremental()` or `materialized='incremental'`) is not a small task, even a single column or one line. Invoke `dstack:ingest-patterns` first, and read the model's strategy and filter before you edit: a rerun must not add the same rows twice.
 

@@ -1,6 +1,6 @@
 ### Pause safely
 
-**You own a clean stop. Leave a checkpoint a cold-start agent can resume from.** This is explicit only. On "keep going", "going to bed, keep going", or "don't stop", do not pause.
+**You own a clean stop. Leave a checkpoint a cold-start agent can resume from.** This is explicit only. A pause for an approver in an environment you do not control uses the same checkpoint and also names each pending request, its owner, and the first command to run once it is approved (**Constrained environment**). On "keep going", "going to bed, keep going", or "don't stop", do not pause, with one exception: when the only work left waits for an approver you are not (the Free list in **Constrained environment** is empty), a session override does not release that approval, so pause with the named checkpoint and say so in the reply.
 
 1. Stop at a safe boundary. Finish the current atomic step or back out of it. Start nothing new, and cancel any nested subagents.
 2. Take no irreversible action to pause. No PR and no push unless you already had one out.
