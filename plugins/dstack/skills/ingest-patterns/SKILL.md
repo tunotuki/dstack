@@ -7,9 +7,13 @@ description: "Build an incremental load that survives reruns, duplicates, late r
 
 The principle skills say what a load must guarantee: **rerun-safely**, **backfill-on-purpose**, **contract-the-schema**, and **state-the-freshness**. This skill is how to build it with dbt incremental models, and how to check each guarantee with a query.
 
+**Where this skill starts.** It starts at the raw table: a table the loader wrote and this skill reads. How the data left the source, which extraction pattern fits, what the loader keeps between runs, and what the raw layer records about each delivery (receipts, extraction evidence, missing and repeated deliveries) belong to the **source-landing** skill, and its checks run before the model here is built. A hole in the raw table cannot be fixed by any filter in this skill.
+
 Every behavior marked *measured* ran on dbt Core 1.12.7 with dbt-duckdb 1.11.1 in `tests/dbt/ingest_scenarios.py`, on synthetic feeds, and the quoted output is what that run printed. The models are in [models.md](references/models.md). BigQuery statements come from Google's and dbt's documentation and are in [bigquery.md](references/bigquery.md); none of them ran on BigQuery.
 
 ## Before writing the model
+
+If the raw table has no receipts per delivery, or nobody can say how the source is extracted, stop and use the **source-landing** skill first. The five facts below are read from the raw table that skill sets up.
 
 Write down five facts about the source. Each one decides a step below.
 
@@ -126,7 +130,7 @@ Do not quarantine:
 
 ### Shape
 
-Land the feed with every column as text, so a bad value reaches the warehouse and can be kept as it came. One view holds the rules, so the clean model and the dead-letter model cannot disagree (the **define-once** principle). It keeps the original text, adds the parsed values, and names the **first** rule a row breaks:
+Land the feed with every column as text (the raw layer's other columns, `_delivery_id` and the rest, are in the **source-landing** skill's section 4), so a bad value reaches the warehouse and can be kept as it came. One view holds the rules, so the clean model and the dead-letter model cannot disagree (the **define-once** principle). It keeps the original text, adds the parsed values, and names the **first** rule a row breaks:
 
 - `record_id`: a hash of the original text, so the same content is the same record on every attempt.
 - the original columns, unchanged, and `_loaded_at`.

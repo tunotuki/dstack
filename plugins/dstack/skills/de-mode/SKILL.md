@@ -11,6 +11,7 @@ Run this list before the first edit, **also when no one can answer questions** (
 
 - Rename, retype, or remove a column, or replace a table others read → **principle-expand-then-contract**. Add the new name beside the old and keep the old name served until every reader has moved. Readers you cannot see (a BI extract, a scheduled query, another repo) count as readers, so the old name stays for one more wave. Never rename in place.
 - Personal data (names, e-mail, phone, birth date, IDs) or data leaving the company → **data-protection**. Classify the columns first and keep personal ones out of anything an outside reader sees.
+- A new source, the choice of how to extract from one, the raw layer, or a delivery that is missing, short, repeated, or skipped → **source-landing**.
 - An incremental model, or a load that reruns, overlaps, or receives late rows → **ingest-patterns**.
 - A number that disagrees with another, or a wrong, late, or missing table → **incident-triage**, before you change any SQL.
 
