@@ -61,6 +61,22 @@ describe("data-consumption unused-tables.sql", () => {
     expect(rows.map((r) => r.status)).toEqual(["unused", "declared_unread"]);
   });
 
+  test("a NULL declared_readers counts as no declared reader", () => {
+    const rows = review(
+      [["a", null], ["b", null]],
+      [["b", "a@example.com", "2026-12-01"]],
+    );
+    expect(rows).toEqual([
+      { table_name: "a", declared_readers: 0, readers: 0, reads: 0, last_read_at: null, status: "unused" },
+      { table_name: "b", declared_readers: 0, readers: 1, reads: 1, last_read_at: "2026-12-01", status: "undeclared_read" },
+    ]);
+  });
+
+  test("a table-name spelling that differs from the log matches nothing", () => {
+    const rows = review([["marts.fct_orders", 1]], [["fct_orders", "a@example.com", "2026-12-01"]]);
+    expect(rows[0]).toMatchObject({ reads: 0, status: "declared_unread" });
+  });
+
   test("counts a reader once however many times it reads", () => {
     const rows = review(
       [["fct_orders", 1]],

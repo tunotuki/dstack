@@ -7,7 +7,9 @@
 --   reads          table_name, reader, read_at
 --                  one row per read in the window, the pipeline's own accounts
 --                  already left out (BigQuery: bigquery-reads.sql)
--- table_name must be spelled the same in both. A read of a table that is not
+-- declared_readers NULL counts as 0.
+-- table_name must be spelled the same in both (<schema>.<alias>, the production
+-- schema); a mismatch matches nothing and marks every table unused. A read of a table that is not
 -- published is ignored.
 -- Returns one row per published table:
 --   unused           no read, no declared reader
@@ -37,14 +39,14 @@ usage as (
 
 select
   p.table_name,
-  p.declared_readers,
+  coalesce(p.declared_readers, 0) as declared_readers,
   coalesce(u.readers, 0) as readers,
   coalesce(u.reads, 0) as reads,
   u.last_read_at,
   case
-    when coalesce(u.reads, 0) = 0 and p.declared_readers = 0 then 'unused'
+    when coalesce(u.reads, 0) = 0 and coalesce(p.declared_readers, 0) = 0 then 'unused'
     when coalesce(u.reads, 0) = 0 then 'declared_unread'
-    when p.declared_readers = 0 then 'undeclared_read'
+    when coalesce(p.declared_readers, 0) = 0 then 'undeclared_read'
     else 'in_use'
   end as status
 from published as p

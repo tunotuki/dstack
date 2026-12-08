@@ -2,8 +2,15 @@
 -- in the shape unused-tables.sql expects as {{reads}}.
 -- Fill `region` (us, eu, asia-northeast1, ...), `project`, `datasets` (a list
 -- such as 'marts', 'serve'), `days` (at most 180, the view's retention), and
--- `pipeline_accounts` (the service accounts of the pipeline itself, whose reads
--- are not consumers).
+-- `pipeline_accounts` (every service account that belongs to the pipeline, whose
+-- reads are not consumers: the deploy account, the CI account that reads
+-- production through --defer, and the read-only watch account of
+-- pipeline-ops). Write it as quoted, comma-separated emails, for example
+--   'deploy@proj.iam.gserviceaccount.com', 'ci@proj.iam.gserviceaccount.com', 'watch@proj.iam.gserviceaccount.com'
+-- and the same quoting for `datasets` ('marts', 'serve'). An empty list is a
+-- syntax error in `not in ()`; if there is none, write a placeholder such as
+-- 'none' and say so in the review. A reader missing from the list is counted as
+-- a consumer and hides an unused table.
 -- Built from the same view and with the same limits as data-protection's
 -- table-access-log.sql: only completed query jobs of this project and region,
 -- no EXTRACT or COPY jobs, no reads that create no job (Storage Read API

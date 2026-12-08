@@ -21,7 +21,7 @@ One page per consumer group and published surface. Fill every field; write `none
 - <metric or term>: <link to its METRICS.md or GLOSSARY.md entry>; late data and restatement: <copied from the entry>
 
 ## Promises
-- **Freshness**: <load column, threshold, unit>, from the freshness promise in `<runbook path>`
+- **Freshness**: <load column, threshold, unit>, from the freshness promise (R2) in `<path of the promise>`
 - **Quality**: <the checks that run, by name, and where they run>
 - **Restatement**: <which past values can change, and for how long>
 - **If missed**: <who tells the consumer, by which route, within what time>
@@ -37,7 +37,7 @@ One page per consumer group and published surface. Fill every field; write `none
 - **Retirement**: <days> days before the table is set to expire
 
 ## Owners
-- **Producer owner**: <role>, as in the runbook
+- **Producer owner**: <role>, as named in the freshness promise (R2); the runbook repeats it at the Operations gate
 - **Consumer owner**: <role>
 
 ## Agreement
@@ -46,4 +46,4 @@ One page per consumer group and published surface. Fill every field; write `none
 |  |  |  | <link, or the reply pasted verbatim> |
 ```
 
-An empty Agreement row means the consumer has not confirmed. The promises still bind the producer's runbook; they are not yet an agreement with the consumer.
+An empty Agreement row means the consumer has not confirmed. The promises still bind the producer; they are not yet an agreement with the consumer.
