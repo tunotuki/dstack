@@ -395,14 +395,17 @@ describe("guidedPathGates", () => {
       "Transformation gate",
       "Testing gate",
       "Deployment gate",
+      "Consumption gate",
       "Operations gate",
       "Retirement gate",
     ]);
+    // Consumption (U1-U4) comes before Operations, so the runbook records the readers and the usage review.
+    expect(gates.find((g) => g.gate === "Consumption gate").rows).toEqual(["U1", "U2", "U3", "U4"]);
     // Retention (G5) is decided before the deploy, which closes its gate.
     const deployment = gates.find((g) => g.gate === "Deployment gate").rows;
     expect(deployment.at(-1)).toBe("D3");
     expect(deployment).toContain("G5");
-    expect(rows).toHaveLength(56);
+    expect(rows).toHaveLength(60);
     expect(noise).toHaveLength(15);
   });
 

@@ -170,7 +170,7 @@ DuckDB keeps no history; on BigQuery, recovery depends on time travel, and the w
 
 dbt never drops a relation, so retiring one is a checklist, not a deleted file:
 
-- [ ] **Readers.** **lineage-impact** for readers in dbt and outside it, and **data-protection**'s `table-access-log.sql` to show no reads over a window the owner agrees (30 days, or a full reporting cycle). *Measured*: deleting `fct_daily_revenue` while the `daily_revenue_dashboard` exposure depends on it failed to parse, naming both; remove the exposure only once its owner has moved.
+- [ ] **Readers.** **lineage-impact** for readers in dbt and outside it, and **data-protection**'s `table-access-log.sql` to show no reads over a window the owner agrees (30 days, or a full reporting cycle), or **data-consumption** section 4's `unused-tables.sql`, which also compares the reads with the readers declared in exposures and contracts, and tell the declared readers with the notice period of their contract. *Measured*: deleting `fct_daily_revenue` while the `daily_revenue_dashboard` exposure depends on it failed to parse, naming both; remove the exposure only once its owner has moved.
 - [ ] **Schedule.** Stop the schedule, sensors, and alerts that run or watch it, and remove its section from the runbook (**pipeline-ops**).
 - [ ] **Code.** Delete the model, its YAML, tests, and exposures, deploy, and confirm the deploy did not drop the table: *measured*, it stays.
 - [ ] **Grants and infrastructure.** Revoke its grants, and remove its datasets, service accounts, and scheduled queries from the infrastructure code.
