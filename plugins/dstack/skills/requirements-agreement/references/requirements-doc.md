@@ -13,7 +13,7 @@ Data owner(s): <name or role per source>
 
 <The artifacts the requester receives, each with its grain and key, its readers, and its sources.>
 
-- <artifact: what one row is; key; readers; sources>
+- <artifact: what one row is; key; readers; sources; dimensions and filters>
 
 ## Out of scope
 

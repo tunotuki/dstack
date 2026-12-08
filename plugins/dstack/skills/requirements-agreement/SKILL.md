@@ -7,7 +7,7 @@ description: "Turn a confirmed spec into a requirements document the requester a
 
 Work done for another team goes wrong in three ways: the requester never agreed to what was built, nobody can show what was agreed, and the scope drifts after the agreement without anyone pricing the drift. This skill closes those three. It starts where **requirements-grill** ends: the spec block is confirmed in conversation, and this skill makes it a document someone can approve, records who approved what, and holds every later change to the same standard.
 
-The agent never approves for the requester. An approval is the approver's own words in a place that outlives the conversation. When no approver can be reached, the gate stays open and the work that depends on it waits; stating an assumption (de-mode's Autonomy section) does not pass a gate.
+The agent never approves for the requester. An approval is the approver's own words in a place that outlives the conversation. When no approver can be reached, the gate stays open and the work that depends on it waits; stating an assumption and going on (de-mode's "Before you edit" section) does not pass a gate.
 
 Documents live in the repository so a reviewer can read them with the code: `docs/requirements/<slug>.md` for the requirements document and `docs/changes/NNNN-<slug>.md` for each change request, numbered like the decision records of **data-modeling-docs**. Create the directories when the first file is needed. Keep them free of secrets and of real personal data; refer to a source system by its role, not by a credential or a connection string.
 
@@ -45,7 +45,7 @@ When the requester and the data owner are one person, one approval can serve bot
 
 **Evidence.** An approval is recorded in the document's Approvals table: the gate, the approver's name or role, the date, what exactly was approved (the document's commit hash or version line), and where the approval can be read (a link to a ticket comment or message, or the approver's reply pasted verbatim). "Approved verbally" is not evidence; ask for the one-line reply and paste it. An approval of a different version than the one now in the repository is not an approval of this one. Edit an approved document only through section 3, so a version line always matches what was approved.
 
-**Withheld or partial approval.** A reply with conditions is recorded as the conditions, not as an approval. Silence is not approval; say when the question was sent and to whom, and keep the gate open. Do not start work on the parts that are agreed unless the requester said that part may start, and record that sentence.
+**Withheld or partial approval.** A reply with conditions is recorded as the conditions, not as an approval. `Approve with changes` on a change request is the one exception: the changes are written into the request, the approver confirms the written version, and that confirmation is the approval. Silence is not approval; say when the question was sent and to whom, and keep the gate open. Do not start work on the parts that are agreed unless the requester said that part may start, and record that sentence.
 
 ## 3. Change control
 
@@ -64,7 +64,7 @@ Do not edit the model, the SQL, or the document for a change before the change i
 4. **Re-estimate.** The new total against the baseline, and each point on which the estimate leans: a source not yet read, a definition not yet settled, a reader not yet found. State the cheapest alternative that meets the request, and what the request costs if it is split or postponed.
 5. **Decision.** Approve, approve with changes, defer, or reject, by the approver who holds A1, with the evidence of section 2. A deferred or rejected change stays in the file with its reason.
 
-Only after the decision is approved: raise the document's version line, apply the change to it, record the new A1 approval for that version, and run the playbook for the work. A change to something already past A3 is a new request with its own A1.
+Only after the decision is approved: raise the document's version line, apply the change to it, record the new A1 approval for that version, and run the playbook for the work. A raised version also voids the A2 approval of the older version: when the change touches the design (a source, the grain, a filter, a dimension), get A2 again for the version the build now follows. A change that leaves the design untouched keeps its A2, and the record says so. A change to something already past A3 is a new request with its own A1.
 
 Several small requests that arrive together are one change request per request unless the requester treats them as one; the count is part of the impact.
 

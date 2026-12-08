@@ -7,7 +7,7 @@ Baseline: `docs/requirements/<slug>.md` version <n>
 
 - Asked by: <name or role>, <date>
 - In their words: "<quote>"
-- Change or defect: <change | defect, with the baseline line that shows which>
+- Change or defect: <change | defect, with the baseline line that shows which; a defect is fixed under the playbook and needs no decision below, but still gets this file so the call is on record>
 
 ## Baseline lines touched
 
