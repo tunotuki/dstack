@@ -408,7 +408,7 @@ describe("guidedPathGates", () => {
     // The source-side checks come before the checks on the raw table.
     const ingestion = gates.find((g) => g.gate === "Ingestion gate").rows;
     expect(ingestion.slice(0, 2)).toEqual(["I7", "I8"]);
-    expect(rows).toHaveLength(62);
+    expect(rows).toHaveLength(65);
     expect(noise).toHaveLength(15);
   });
 

@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 95 skill directories: 63 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
+The package includes 96 skill directories: 64 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -39,6 +39,7 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/sql-unslop` | clean up SQL by numbered rules and prove the rewrite returns the same rows |
 | `/pipeline-ops` | prepare a pipeline for production: owner, freshness SLO, a read-only watch with severities and routes, a runbook per alert, retries and timeouts by failure class, and scheduled cost guards |
 | `/data-consumption` | connect a pipeline to its readers: serve each metric from its one implementation, hand BI and extracts a stable surface, agree freshness, quality, and change notice in a consumer contract, and review usage to retire unread tables |
+| `/deliverable-docs` | write the basic design (基本設計書), the detailed design (詳細設計書), and the delivery checklist (納品チェックリスト) a contracted pipeline is handed over with, each section filled from the project's real artifacts, with non-functional figures marked agreed, measured, or assumed, and open items and hand-off notes written down |
 | `/data-delivery` | set up dev, ci, and prod targets with their own schemas and credentials, keep secrets out of the repository, a CI workflow that builds changed dbt models against production state and fails on contract breaks and failed verify checks, a deploy workflow with rollback, breaking changes through model versions and deprecation dates, infrastructure as code, recovery from a bad write, and retiring a table |
 | `/modeling-conventions` | lay out staging, intermediate, and marts and check what each layer reads, keep a dimension's history with a dbt snapshot and test it, choose a BigQuery partition column, granularity, clustering, and `require_partition_filter`, share conformed dimensions across marts, and hold every model and column to a description standard |
 | `/data-protection` | classify every field and handle it by class, least-privilege roles with dbt grants, row access policies, column restriction and keyed hashing, an access log, retention, and erasing one person from every layer, snapshot, and time-travel window |
