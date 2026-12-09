@@ -2,7 +2,7 @@
 
 This page answers one question: if a junior engineer follows dstack, which concerns of a robust data pipeline does it cover, and which does it leave them to guess? It lists the concerns from public sources, maps each to the skill text that covers it, ranks the gaps, and proposes the next work. It adds and removes no skill.
 
-- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). Rows R3 and G1 to G5, the summary, and the classification were updated for `data-protection` (0.9.0, [#29](https://github.com/tunotuki/dstack/issues/29)). Rows D1 to D5, O7, C2, and C4, the summary, and the classification were updated for `data-delivery` (0.10.0, [#33](https://github.com/tunotuki/dstack/issues/33)). Rows M2 to M5 and G7, the summary, and the classification were updated for `modeling-conventions` (0.11.0, [#35](https://github.com/tunotuki/dstack/issues/35)). Card B1 is done: the Guided path playbook gates every row of the concern matrix, and the de-mode paragraph under the skill classification and the stage B row below were updated (0.12.0, [#37](https://github.com/tunotuki/dstack/issues/37)). Rows G1 and G5 were updated for sections 8 and 9 of `data-protection` (0.13.0, [#50](https://github.com/tunotuki/dstack/issues/50)). Rows H1 to H3, the summary, and the classification were added for `deliverable-docs` (unreleased, [#71](https://github.com/tunotuki/dstack/issues/71)). The gap ranking and the proposed cards below are kept as written at the snapshot.
+- **Updates.** Rows I1 to I5 and T2, the coverage summary, and the skill classification were updated for `ingest-patterns` (0.7.0, [#25](https://github.com/tunotuki/dstack/issues/25)). Rows R2, I6, Q5, Q6, O1 to O5, O8, and G8, the summary, and the classification were updated for `pipeline-ops` and `quality-watch`'s watch (0.8.0, [#27](https://github.com/tunotuki/dstack/issues/27)). Rows R3 and G1 to G5, the summary, and the classification were updated for `data-protection` (0.9.0, [#29](https://github.com/tunotuki/dstack/issues/29)). Rows D1 to D5, O7, C2, and C4, the summary, and the classification were updated for `data-delivery` (0.10.0, [#33](https://github.com/tunotuki/dstack/issues/33)). Rows M2 to M5 and G7, the summary, and the classification were updated for `modeling-conventions` (0.11.0, [#35](https://github.com/tunotuki/dstack/issues/35)). Card B1 is done: the Guided path playbook gates every row of the concern matrix, and the de-mode paragraph under the skill classification and the stage B row below were updated (0.12.0, [#37](https://github.com/tunotuki/dstack/issues/37)). Rows G1 and G5 were updated for sections 8 and 9 of `data-protection` (0.13.0, [#50](https://github.com/tunotuki/dstack/issues/50)). Rows I7 and I8, the summary, and the classification were added for `source-landing` (unreleased, [#74](https://github.com/tunotuki/dstack/issues/74)). Rows U1 to U4, the summary, and the classification were added for `data-consumption` ([#77](https://github.com/tunotuki/dstack/issues/77)). Rows H1 to H3, the summary, and the classification were added for `deliverable-docs` (unreleased, [#71](https://github.com/tunotuki/dstack/issues/71)). The gap ranking and the proposed cards below are kept as written at the snapshot.
 - **Snapshot.** `main` at `1f0f9a6`. Every `file:line` is relative to `plugins/dstack/skills/` unless it starts with `plugins/`. Open PRs #18, #20, and #22 edit some cited files (`sql-unslop`, `schema-diff`, `cost-check`, `quality-watch`, `test-first-data/references/dbt.md`, `principle-declare-the-grain`), so line numbers there can move after they merge. No cited claim depends on their changes.
 - **Coverage.** **Full**: the skill says what to do and how to check it. **Partial**: the concern is named, but a step, a template, or a check is missing. **None**: no skill text addresses it.
 - **Rule for the population.** A concern is in the table only when a source below names it. Where a source names a concern but dstack does not, the row stays, marked None.
@@ -39,7 +39,7 @@ This page answers one question: if a junior engineer follows dstack, which conce
 
 ## Concern matrix
 
-Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion, **Xform** transformation, **Test** testing, **Deploy** deployment, **Ops** operations, **Retire** retirement. Cross-cutting area: **Sec** security and governance, **Qual** quality, **Cost**, **Rel** reliability and operations, **Chg** change management.
+Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion, **Xform** transformation, **Test** testing, **Deploy** deployment, **Use** consumption, **Ops** operations, **Retire** retirement. Cross-cutting area: **Sec** security and governance, **Qual** quality, **Cost**, **Rel** reliability and operations, **Chg** change management.
 
 ### Requirements
 
@@ -51,6 +51,9 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | R4 | Metric definition, one place | Qual | DBT-SL, DAMA | `principle-define-once/SKILL.md:9-15`; `definition-grill/SKILL.md:21-36`; `data-modeling-docs/METRICS-FORMAT.md:29-40`; `de-mode/SKILL.md:27` | Full | Where the one implementation lives (a mart model or a semantic layer) is not discussed. |
 | R5 | Business glossary | Qual | DAMA | `data-modeling-docs/SKILL.md:12-18`, `GLOSSARY-FORMAT.md` | Full | None found. |
 | R6 | Cost budget agreed before build | Cost | BQ-COST | `requirements-grill/SKILL.md:28`; `cost-check/SKILL.md:15` | Full | None found. |
+| R7 | Requirements document the requester approves (purpose, scope, out of scope, terms, promises, acceptance criteria) | Chg | DAMA | `requirements-agreement/SKILL.md` section 1; `requirements-agreement/references/requirements-doc.md` | Full | Whether the acceptance criteria are strict enough is the requester's judgment; the skill requires each one to be a check that can fail, and no tool tests that. |
+| R8 | Approval gates (requirements, design, acceptance) with evidence on record | Chg | DAMA | `requirements-agreement/SKILL.md` section 2 | Full | The evidence is a link or a pasted reply in the document. No tool verifies that the approver wrote it. |
+| R9 | Scope change assessed, re-estimated, and approved before work starts | Chg | DAMA | `requirements-agreement/SKILL.md` section 3; `requirements-agreement/references/change-request.md` | Full | The effort figures are estimates the author marks as such. Whether a request is a change or a defect is a judgment the record must justify from the baseline line. |
 
 ### Modeling
 
@@ -73,6 +76,8 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | I4 | Change data capture (inserts, updates, deletes, ordering) | Rel | BQ-ING | `ingest-patterns/SKILL.md` "Apply a change feed" (sequence order, stale changes, tombstones); `ingest-patterns/references/bigquery.md` (BigQuery CDC ingestion, not run) | Full | Purging old tombstones is stated as a rule, not given as a job. |
 | I5 | Source contract and upstream schema drift | Chg | ODCS, DBT-CON, DBT-INC | `ingest-patterns/SKILL.md` "Set on_schema_change"; `principle-contract-the-schema/SKILL.md:9-15`; `test-first-data/SKILL.md:16` | Partial | The `on_schema_change` rule is written and measured. There is still no contract artifact agreed with the producer. |
 | I6 | Source freshness check | Rel | DBT-FRESH | `pipeline-ops/SKILL.md` "Watch production" (`dbt source freshness` as the build's gate, the age check on every source); `quality-watch/references/checks/age.sql`; `pipeline-ops/references/bigquery.md` (metadata versus `loaded_at_field`) | Full | Measured on dbt-duckdb and, for metadata versus `loaded_at_field` freshness and `age.sql`, on BigQuery. |
+| I7 | Extraction pattern per source: change feed, API pull, file drop, SaaS export, stream, with its cursor, order, duplicate, delete, and schema-change handling | Rel | BQ-ING, ODCS | `source-landing/SKILL.md` sections 1 to 3 (five questions to the source, the pattern table, per-pattern rules for the cursor, order, duplicates, deletes, and the first run) | Partial | Every rule is a design rule: no pattern ran against a real source or a warehouse, and where a rule depends on a source's behavior the skill says to confirm it in that source's documentation. |
+| I8 | Raw landing contract: append-only raw layer, a receipt per delivery, evidence of when and how it was extracted, and detection of a missing, short, repeated, or skipped delivery | Rel | DAMA, DBT-INC | `source-landing/SKILL.md` sections 4 to 6 (raw table naming and grain, the underscore columns, the receipt, extraction evidence, a re-extraction as a new delivery); `source-landing/references/landing-checks.sql` | Full | `landing-checks.sql` ran on SQLite on synthetic deliveries (`tests/source-landing-sql.test.mjs`), not on DuckDB or BigQuery. The layout is a design rule. The check trusts the source-side count in the receipt, and it cannot see a run that never started; the skill pairs it with a freshness check on the receipts. |
 
 ### Transformation
 
@@ -103,6 +108,15 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 | D3 | Deploy to production (order, after-merge run, rollback) | Rel | DBT-ENV, GCP-WAF | `data-delivery/SKILL.md` "Deploy after the merge, and roll back", "Break a contract with model versions"; `data-delivery/references/dbt-deploy.yml` (publishes the manifest only after a successful build) | Full | A revert restores table models (measured); incremental models and snapshots need the data restored first (section 7). Blue-green deploys (build aside, then swap) are not covered. |
 | D4 | Infrastructure as code (datasets, IAM, schedules) | Chg | IAC | `data-delivery/SKILL.md` "Infrastructure as code"; `data-delivery/references/iac.tf` (datasets, CI and deploy service accounts, Workload Identity Federation, the state bucket); `de-mode/SKILL.md:102` pauses `terraform apply` | Partial | `iac.tf` passed `terraform validate` and was never applied. Schedulers, scheduled queries, and alert routes are named but not templated. |
 | D5 | Secrets and credentials | Sec | IAM, AF | `data-delivery/SKILL.md` "Keep secrets out of the repository" (no keys, `method: oauth` with Workload Identity Federation, `DBT_ENV_SECRET_` only in credential fields, measured) | Full | Loaders and DAG code outside dbt get the rule, not a worked Secret Manager example. |
+
+### Consumption
+
+| id | concern | area | sources | dstack coverage (file:line) | coverage | where a junior gets stuck |
+| --- | --- | --- | --- | --- | --- | --- |
+| U1 | Defined metrics and terms served to consumers from one place, with no second definition | Qual | DBT-SL, DAMA | `data-consumption/SKILL.md` section 1 (serving surface ladder: a column of the implementing mart, a semantic layer, a consumer-side field only for a number outside `METRICS.md`; the compare proof); `definition-grill/references/compare-definitions.sql` | Full | Adding a semantic layer to a project that has none is left to the user. Definitions kept in a consumer's own workbooks are found by the search and listed with their owners, not edited. |
+| U2 | Stable surface for BI and extracts (published marts, enforced contract, exposure, deprecation notice) and the handover checks | Chg | DBT-CON, DBT-DOC | `data-consumption/SKILL.md` section 2; `data-delivery/SKILL.md` section 5 (model versions); `lineage-impact/references/dbt.md` (exposures) | Full | dbt enforces `access` on `ref` only, so a reader in the warehouse is bounded by grants alone. No tool checks that a BI tool points at the published datasets. |
+| U3 | Consumer contract (who, for what, freshness and quality, terms, personal data, change notice, owners, agreement) | Chg | ODCS, DAMA, BQ-SEC | `data-consumption/SKILL.md` section 3; `data-consumption/references/consumer-contract.md`; `data-protection/SKILL.md` sections 1 and 9 | Full | The template is Markdown, not an ODCS file, and nothing validates it. The consumer's agreement is a pasted reply or link, which no tool verifies. A release outside the organization stops for the user. |
+| U4 | Usage feedback: who reads what, unread tables, and the decision to fix or retire | Rel | DAMA, BQ-SEC | `data-consumption/SKILL.md` section 4; `data-consumption/references/unused-tables.sql` (ran on SQLite, `tests/data-consumption-sql.test.mjs`); `data-consumption/references/bigquery-reads.sql` (not run) | Full | The BigQuery job history misses reads that create no job, other projects, and cached results, so `unused` is a candidate. The read extraction is not run on BigQuery. |
 
 ### Operations
 
@@ -151,17 +165,18 @@ Lifecycle stage: **Req** requirements, **Model** modeling, **Ingest** ingestion,
 
 | stage | Full | Partial | None |
 | --- | --- | --- | --- |
-| Requirements (R1-R6) | 6 | 0 | 0 |
+| Requirements (R1-R9) | 9 | 0 | 0 |
 | Modeling (M1-M6) | 6 | 0 | 0 |
-| Ingestion (I1-I6) | 5 | 1 | 0 |
+| Ingestion (I1-I8) | 6 | 2 | 0 |
 | Transformation (T1-T4) | 4 | 0 | 0 |
 | Testing (Q1-Q6) | 6 | 0 | 0 |
 | Deployment (D1-D5) | 4 | 1 | 0 |
+| Consumption (U1-U4) | 4 | 0 | 0 |
 | Operations (O1-O8) | 7 | 1 | 0 |
 | Security and governance (G1-G8) | 8 | 0 | 0 |
 | Change and retirement (C1-C4) | 4 | 0 | 0 |
 | Deliverables (H1-H3) | 3 | 0 | 0 |
-| **Total (56)** | **53** | **3** | **0** |
+| **Total (65)** | **61** | **4** | **0** |
 
 dstack is strong where the work is a change to SQL in a repository: grain, tests, reconciliation, schema change, lineage, metric definitions, scan cost, and, since 0.7.0, incremental loads. Since 0.8.0 it also covers running a pipeline in production: the watch, the freshness promise, alerts, runbooks, retries, and cost guards, since 0.9.0 access and data protection: classification, least privilege, row and column restrictions, audit, retention, and erasure, since 0.10.0 delivery: environments, CI, deploy and rollback, model versions, recovery, and retirement, since 0.11.0 modeling conventions: layers, type 2 history, partitioning, conformed dimensions, and descriptions, and in the next release the documents a contracted pipeline is handed over with (rows H1 to H3). What remains partial is infrastructure code beyond a starting template and the rows named Partial above.
 
@@ -179,9 +194,11 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `definition-grill` | DE-core | Settles a metric or term with rows, writes METRICS.md. |
 | `grilling` | DE-core | Interview engine both grills call (requirements-grill/SKILL.md:8, definition-grill/SKILL.md:8). |
 | `incident-triage` | DE-core | Layer bisect for wrong, late, failed, or missing data. |
+| `data-consumption` | DE-core | Serves defined metrics from one place, hands BI and extracts a stable surface, writes the consumer contract, and reviews usage to fix or retire tables (added after 0.14.0). |
 | `deliverable-docs` | DE-core | Basic design, detailed design, and delivery checklist templates in the Japanese delivery convention, each section filled from the artifacts of the other skills. |
 | `data-delivery` | DE-core | Environments and credentials, secrets, CI and deploy workflows, model versions and deprecation, IaC, recovery from a bad write, retirement (added in 0.10.0). |
 | `data-protection` | DE-core | Field classification and its check, least privilege with dbt grants, row access policies, column restriction and keyed hashing, access log, retention, erasure (added in 0.9.0). |
+| `source-landing` | DE-core | Extraction pattern per source, the raw landing contract (append-only raw table, a receipt per delivery, extraction evidence), and the check for a missing, short, repeated, or skipped delivery (added after 0.14.0). |
 | `ingest-patterns` | DE-core | Incremental strategy and filter, de-duplication, late rows, CDC, schema drift, bounded backfill (added in 0.7.0). |
 | `lineage-impact` | DE-core | Readers beyond dbt, proved with a query. |
 | `modeling-conventions` | DE-core | Layers and their checker, type 2 dimensions with dbt snapshots, BigQuery partitioning, conformed dimensions, description standard (added in 0.11.0). |
@@ -202,6 +219,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `principle-state-the-freshness` | DE-core | Data principle. |
 | `principle-test-behavior-not-implementation` | DE-core | Expected rows come from the requirement (test-first-data/SKILL.md:19). |
 | `quality-watch` | DE-core | Generates `verify-<pipeline>` with grain, null-rate, reconcile, freshness checks, and since 0.8.0 its production watch (age, volume, accepted range). |
+| `requirements-agreement` | DE-core | Turns the confirmed spec into an approvable requirements document, records approvals at three gates, and prices every scope change before work starts. |
 | `requirements-grill` | DE-core | Turns a request into a spec (grain, freshness, history, sensitive data, cost). |
 | `schema-diff` | DE-core | Built-schema diff with breaking-change classes. |
 | `sql-unslop` | DE-core | SQL readability rewrite proven to return the same rows. |
@@ -265,7 +283,7 @@ Every skill directory under `plugins/dstack/skills/` appears once. **DE-core**: 
 | `typescript-best-practices` | Noise | TypeScript only; data pipelines here are SQL and Python. |
 | `what-did-i-get-done` | Noise | Commit summary over a period; reporting, not building. |
 
-Totals: DE-core 35, General 43, Noise 15, all 93 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, `data-protection`, `data-delivery`, `modeling-conventions`, and `deliverable-docs`).
+Totals: DE-core 38, General 43, Noise 15, all 96 (the directory count on `1f0f9a6`, plus `ingest-patterns`, `pipeline-ops`, `data-protection`, `data-delivery`, `modeling-conventions`, `requirements-agreement`, `source-landing`, `data-consumption`, and `deliverable-docs`).
 
 The de-mode index carries the same mix. Its playbook list (`de-mode/SKILL.md:134`) names 22 playbooks, of which Visual parity, Trace forensics, Runtime forensics, Hillclimb, and Eval come from application work, and its non-negotiables route UI shipping and managed-platform deploys (`de-mode/SKILL.md:36,40`). A junior reads all of it before the first data step. Since 0.12.0, de-mode routes a new pipeline and a junior to the Guided path playbook (`de-mode/playbooks/guided-path.md`), which names only the skills its checks need and none of the Noise skills; `tools/generate.mjs` fails when it names one. The playbook list now has 23 entries and stays in de-mode for other work.
 

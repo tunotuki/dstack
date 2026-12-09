@@ -4,7 +4,7 @@ Start with the [README](../README.md) for installation and your first task. The 
 
 ## Slash commands
 
-The package includes 93 skill directories: 61 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
+The package includes 96 skill directories: 64 public skills and 32 `principle-*` references. Claude Code uses `/dstack:<name>`.
 
 Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 
@@ -27,6 +27,7 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/technical-writing` | write docs, RFCs, readmes, PR descriptions, and commit messages to one layered standard |
 | `/bro` | restate the last message in plain human language, no jargon |
 | `/requirements-grill` | turn a data request into a spec by interviewing for decision, grain, freshness, history, sensitive data, and failure impact |
+| `/requirements-agreement` | turn a confirmed spec into a requirements document the requester approves, record the approval at each gate, and price every scope change in a change request before any work starts |
 | `/definition-grill` | settle what a business term or metric means, compare conflicting definitions row by row, and record the result in GLOSSARY.md and METRICS.md |
 | `/data-modeling-docs` | keep GLOSSARY.md, METRICS.md, and docs/decisions/ current while the data model is discussed |
 | `/grilling` | stress-test a plan or decision with rounds of numbered questions, each with a recommended answer |
@@ -37,10 +38,12 @@ Find each skill's instructions in the [skills tree](../plugins/dstack/skills/).
 | `/quality-watch` | generate a project `verify-<pipeline>` skill that builds the pipeline into scratch and proves its tables with grain, null-rate, reconciliation, and freshness checks, and a read-only production watch |
 | `/sql-unslop` | clean up SQL by numbered rules and prove the rewrite returns the same rows |
 | `/pipeline-ops` | prepare a pipeline for production: owner, freshness SLO, a read-only watch with severities and routes, a runbook per alert, retries and timeouts by failure class, and scheduled cost guards |
+| `/data-consumption` | connect a pipeline to its readers: serve each metric from its one implementation, hand BI and extracts a stable surface, agree freshness, quality, and change notice in a consumer contract, and review usage to retire unread tables |
 | `/deliverable-docs` | write the basic design (基本設計書), the detailed design (詳細設計書), and the delivery checklist (納品チェックリスト) a contracted pipeline is handed over with, each section filled from the project's real artifacts, with non-functional figures marked agreed, measured, or assumed, and open items and hand-off notes written down |
 | `/data-delivery` | set up dev, ci, and prod targets with their own schemas and credentials, keep secrets out of the repository, a CI workflow that builds changed dbt models against production state and fails on contract breaks and failed verify checks, a deploy workflow with rollback, breaking changes through model versions and deprecation dates, infrastructure as code, recovery from a bad write, and retiring a table |
 | `/modeling-conventions` | lay out staging, intermediate, and marts and check what each layer reads, keep a dimension's history with a dbt snapshot and test it, choose a BigQuery partition column, granularity, clustering, and `require_partition_filter`, share conformed dimensions across marts, and hold every model and column to a description standard |
 | `/data-protection` | classify every field and handle it by class, least-privilege roles with dbt grants, row access policies, column restriction and keyed hashing, an access log, retention, and erasing one person from every layer, snapshot, and time-travel window |
+| `/source-landing` | pick how to extract from a source, land each delivery unchanged in an append-only raw table with a receipt and the evidence of its extraction, and check that every delivery arrived |
 | `/ingest-patterns` | build an incremental load that survives reruns, duplicates, late rows, deletes, and schema drift, and backfill the days it missed in bounded batches |
 | `/incident-triage` | find the first layer where a wrong, late, or missing number goes wrong, and hand the cause to the skill that fixes it |
 | `/in-your-own-words` | play back your goal and the problem before the agent starts |

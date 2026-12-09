@@ -7,7 +7,7 @@ description: "Write the documents a contracted data pipeline is handed over with
 
 A contracted pipeline is accepted on its documents as well as its tables. The other dstack skills leave the content behind: a spec, a glossary, a metric ledger, a runbook, a classification in the YAML, a CI run. This skill assembles that content into three documents in a fixed shape, so the reader finds each fact in the same place on every project and the writer cannot forget a section.
 
-The documents are written in Japanese, with the headings of the templates below, because that is what the receiving side files and reviews. This skill's own text is English. If the client asks for another language or its own template, keep the sections and their order, and translate the headings.
+The documents are written in Japanese, with the headings of the templates below, because the templates are for commissioned work delivered in Japan (日本の受託納品), where the receiving side files and reviews them in Japanese. This skill's own text is English. If the client asks for another language or its own template, keep the sections and their order, and translate the headings.
 
 This skill writes documents. It changes no table, schedule, grant, or workflow. For the writing itself (sentences, lists, headings) follow **technical-writing**.
 

@@ -222,6 +222,46 @@ const rules = [
     phrase: "This skill does not edit `GLOSSARY.md` or `METRICS.md`.",
   },
   {
+    source: "dstack#68 the agent never approves for the requester",
+    file: "requirements-agreement/SKILL.md",
+    phrase: "The agent never approves for the requester.",
+  },
+  {
+    source: "dstack#68 an acceptance criterion must be able to fail",
+    file: "requirements-agreement/SKILL.md",
+    phrase: 'Write each acceptance criterion so it can fail.',
+  },
+  {
+    source: "dstack#68 no work on a change before its approval",
+    file: "requirements-agreement/SKILL.md",
+    phrase: "Do not edit the model, the SQL, or the document for a change before the change is approved.",
+  },
+  {
+    source: "dstack#68 de-mode routes agreed scope and its changes to requirements-agreement",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **requirements-agreement**: the requirements document is approved before design",
+  },
+  {
+    source: "dstack#77 a served metric is read from its implementing model, not recomputed",
+    file: "data-consumption/SKILL.md",
+    phrase: "Serving it means a reader gets that model's column, not a new calculation of it.",
+  },
+  {
+    source: "dstack#77 an unused table is a candidate, not a verdict",
+    file: "data-consumption/SKILL.md",
+    phrase: "a candidate for retirement, not a verdict",
+  },
+  {
+    source: "dstack#77 the agent does not release data outside the organization",
+    file: "data-consumption/SKILL.md",
+    phrase: "The agent writes these down and stops; it does not release.",
+  },
+  {
+    source: "dstack#77 de-mode routes consumer-facing work to data-consumption",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **data-consumption**",
+  },
+  {
     source: "dstack#9 de-mode routes a metric definition to definition-grill",
     file: "de-mode/SKILL.md",
     phrase: "Settle the definition with the user through **definition-grill**",
@@ -270,6 +310,16 @@ const rules = [
     source: "dstack#54 de-mode routes personal data and data leaving the company to data-protection",
     file: "de-mode/SKILL.md",
     phrase: "→ **data-protection** before the SQL: classify every column",
+  },
+  {
+    source: "dstack#73 de-mode routes a client-controlled environment to Constrained environment",
+    file: "de-mode/SKILL.md",
+    phrase: "→ **Constrained environment** playbook before the first edit. A limit is never a reason to skip a check",
+  },
+  {
+    source: "dstack#73 Constrained environment replaces a check it cannot run and never drops it",
+    file: "de-mode/playbooks/constrained-environment.md",
+    phrase: "Replace a check you cannot run with one that you can. Never drop it.",
   },
   {
     source: "dstack#13 a failing check is a finding, not a reason to loosen it",

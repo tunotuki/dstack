@@ -11,8 +11,10 @@ Run this list before the first edit, **also when no one can answer questions** (
 
 - Rename, retype, or remove a column, or replace a table others read → **principle-expand-then-contract**. Add the new name beside the old and keep the old name served until every reader has moved. Readers you cannot see (a BI extract, a scheduled query, another repo) count as readers, so the old name stays for one more wave. Never rename in place.
 - Personal data (names, e-mail, phone, birth date, IDs) or data leaving the company → **data-protection**. Classify the columns first and keep personal ones out of anything an outside reader sees.
+- A new source, the choice of how to extract from one, the raw layer, or a delivery that is missing, short, repeated, or skipped → **source-landing**.
 - An incremental model, or a load that reruns, overlaps, or receives late rows → **ingest-patterns**.
 - A number that disagrees with another, or a wrong, late, or missing table → **incident-triage**, before you change any SQL.
+- The environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself → **Constrained environment** playbook. Take the inventory first and batch what needs approval; a limit names a substitute check and never removes one.
 
 The interviews below (**requirements-grill**, **definition-grill**, and the rest) are for when a user can answer. When none can, state the assumption you took in place of each answer instead of skipping the step.
 
@@ -37,7 +39,9 @@ The remaining triggers live only here:
 - Personal or sensitive data (names, e-mail, phone, birth date, identifiers), or data that leaves the company (a mart or table for an outside party, an export, a feed to another team's tool) → **data-protection** before the SQL: classify every column, keep the personal ones out of what leaves or give them a handling for their class, and write the grants down for the user to apply. A small edit does not skip this.
 - A wrong number in a model, or a change to a model's logic → **test-first-data**. The failing check runs before the fix.
 - A metric, new or changed → find every existing definition of that name first, then write the definition (grain, formula, time basis, what is included and excluded, the one model that implements it) before the SQL. Two definitions that disagree → run both and report which rows differ and by how much. Never settle the difference by preference. Settle the definition with the user through **definition-grill**, which records it in `METRICS.md`.
+- A metric or table about to be read by a dashboard, an extract, or another team, two reports that show different numbers for one metric, or a table nobody may read any more → **data-consumption**: each metric is served from its one implementation, the readers get a stable surface and a contract, and a usage review decides what to fix or retire.
 - A data request that leaves its decision, grain, freshness, or history unstated → **requirements-grill** before design.
+- Data work for another team or department, or a request that adds to or changes a scope the requester already approved → **requirements-agreement**: the requirements document is approved before design, and a change is written up with its impact and approved before any work on it starts.
 - A query against a warehouse table → dry run it first and read the bytes it will scan. A scan far larger than the rows you need → fix the filter or the partition pruning before you run it. A large or scheduled scan, or bytes that surprise someone → **cost-check**.
 - Done for a data change → the numbers reconcile across the layer boundary: row counts, key uniqueness, and totals, quoted from a real run in a development dataset. A green build is not that evidence. When the repository has a `verify-<pipeline>` skill under `.claude/skills/`, run it and quote its check rows. A pipeline with none → **quality-watch** generates one.
 - A number that disagrees with another, a late table, a failed run, or missing rows, with the cause unknown → **incident-triage** finds the first layer where it goes wrong before anyone changes SQL. A cause that is a stopped source is not fixed until a freshness check sits on that source (**incident-triage** section 6).
@@ -52,6 +56,7 @@ The remaining triggers live only here:
 - Deploying to a managed platform (Railway, Fly, Vercel, Heroku, and the like) → load that platform's skill, project-local or installed, before running its CLI, the same way Shipping step 1 resolves the forge before the first PR operation.
 - A defect found mid-task → severity decides its artifact, not where it turned up. A correctness or data gap gets a tracked issue even when it surfaces while writing a closure doc; a cosmetic margin can stay in the doc.
 - Long or unattended work → **show-me-your-work**.
+- The environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself, or cannot see the real data → **Constrained environment** playbook before the first edit. A limit is never a reason to skip a check: it names the substitute.
 
 ## Principles
 
@@ -113,6 +118,8 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Always pause** for irreversible or shared writes: any write to a production dataset, `DROP`, `TRUNCATE`, or `DELETE`, overwriting a partition, the real run of a backfill (its dry run and a sample range in development proceed), IAM changes and `terraform apply`, publishing a dashboard, changing a metric definition that another team reads, force-push to shared branches, deploys, and customer messages. When you cannot tell whether a target is production, treat it as production.
 
+**When the approver is not you.** In a client's environment the pauses above wait for their approver, and a session override never lifts them. Batch the requests, keep working on what needs no approval, and run **Pause safely** when nothing is left: the **Constrained environment** playbook.
+
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
@@ -143,7 +150,9 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist tool first. A step you choose not to do stays in the list with a one-line `skip: <reason>`. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill. A new pipeline built end to end, or a user new to data engineering or to dstack, routes to **Guided path**: one gate per stage from requirements to retirement, each check naming the skill that does it and the evidence that passes it.
 
-Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR, Guided path, New model, Metric change, Schema change, Backfill, Incident, Cost issue.
+Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR, Guided path, Constrained environment, New model, Metric change, Schema change, Backfill, Incident, Cost issue.
+
+**Constrained environment.** The environment is the client's, not yours: someone else holds the permissions, approves each apply, IAM change, and production release, or restricts the network, the tools, or what data may leave. Run **Constrained environment** beside the playbook that fits the work, before the first edit. It takes the inventory of permissions, approvals, and limits, batches what needs approval and separates it from what can proceed while you wait, leaves a work trail of every operation in their environment, and replaces a check you cannot run with one you can.
 
 **Data playbooks.** Work on a warehouse table, a metric, a schema, history, a wrong number, or a bill takes the data playbook before the code one: **New model** for a table or model that does not exist yet, **Metric change** for a new or changed definition, **Schema change** for columns, types, grain, keys, or layout of a table others read, **Backfill** for rewriting history, **Incident** for a wrong, late, or missing number with the cause unknown, and **Cost issue** for bytes scanned. The code playbooks stay for work on code outside the warehouse (DAG and loader code, scripts, tooling): Feature, Bug fix, Perf issue, and Refactoring. Incident takes the place of Bug fix, and Cost issue of Perf issue, for a defect or a slow query in a data model; a task that is both runs the data playbook first and hands the code part to the code one. The data playbooks hand off to each other (an Incident that ends in a restated history runs Backfill), and none of them replaces a code playbook outright, so no pstack playbook was removed.
 
