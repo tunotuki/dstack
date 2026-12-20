@@ -74,6 +74,17 @@ claude plugin validate ./plugins/dstack
 - **A workflow file that fails `actionlint`.**
 - **A failing Windows job.** The session hook and the worktree audit are tested on a Windows runner.
 
+## SQL templates under `references/`
+
+The first scenarios you write for a SQL template are the ones that broke earlier ones, before the happy path:
+
+- a `NULL` in each column the query compares, joins, or sums;
+- the first run, where every row is new (a "compare to previous" query must not flag them all);
+- the same input sent twice, and an older version sent after a newer one;
+- an empty period (no rows in the window), which must return zero rows or a zero count, not an error;
+- a column or alias that is a reserved word in the target engine (BigQuery reserves `GROUPS`, for one). Run the SQL on the
+  engine, or say `not run` for that engine.
+
 ## Releasing
 
 Plugin auto-update installs **by version number**, not by tracking `main`. A skill fix merged without a version bump is inert on every installed copy.
