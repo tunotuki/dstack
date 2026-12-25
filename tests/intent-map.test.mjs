@@ -92,6 +92,12 @@ describe("Japanese troubleshooting map", () => {
     expect([...b].filter((n) => !a.has(n))).toEqual([]);
   });
 
+  test("each Japanese row names the same skills and playbooks as the English row at its line", () => {
+    const names = (route) => [...tokens(route), ...[...route.matchAll(/\*\*([A-Z][A-Za-z ]+)\*\*/g)].map((m) => m[1])].sort();
+    const jaNames = (route) => [...tokens(route), ...["Incident", "New model", "Metric change", "Schema change", "Backfill", "Cost issue", "Constrained environment", "Guided path", "Babysit"].filter((p) => route.includes(p))].sort();
+    mapRows.forEach((r, i) => expect(jaNames(jaRows[i][2])).toEqual(names(r[2])));
+  });
+
   test("names the same playbooks as the English map", () => {
     const playbooks = mapRows.flatMap((r) => [...r[2].matchAll(/\*\*([A-Z][A-Za-z ]+)\*\*/g)].map((m) => m[1]));
     const jaRefs = jaRows.map((r) => r[2]).join("\n");
@@ -104,6 +110,14 @@ describe("Japanese troubleshooting map", () => {
 });
 
 describe("entry points use the map", () => {
+  test("the session-start text sends every kind of data request to de-mode, not only the six listed kinds, and draws the small-task line", () => {
+    for (const word of ["table, mart, report, source, load, pipeline, schedule, or hand-over document", "is not a small task, even when it is one short sentence", "The line between the two is the request, not its length."]) {
+      expect(mandate).toContain(word);
+    }
+    expect(mandate).toContain("I need a table of X");
+    expect(deMode.slice(0, deMode.indexOf("# DE mode"))).toContain("plain words in any language");
+  });
+
   test("the session-start text takes everyday words as the request and never asks for a skill name", () => {
     expect(mandate).toContain("The user does not have to name a skill.");
     expect(mandate).toContain("Never ask the user to pick or name a skill.");

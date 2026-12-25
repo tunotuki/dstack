@@ -1,6 +1,6 @@
 ---
 name: de-mode
-description: Router for data engineering work on pipelines, warehouse models, schemas, metrics, and data incidents. Routes to the right dstack skill and playbook, with deliberate subagents, unslopped prose, and verified numbers. Use for /de-mode, or for a data-platform task that meets the session routing criteria.
+description: Router for data engineering work on pipelines, warehouse models, schemas, metrics, and data incidents. Routes to the right dstack skill and playbook, with deliberate subagents, unslopped prose, and verified numbers. Use for /de-mode, when the user describes data work or a data trouble in plain words in any language (a table, source, metric, schedule, or hand-over document to build or change, a wrong or late number, a bill, permissions, how dstack asks), or for a data-platform task that meets the session routing criteria.
 ---
 
 # DE mode
@@ -124,7 +124,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Always pause** for irreversible or shared writes: any write to a production dataset, `DROP`, `TRUNCATE`, or `DELETE`, overwriting a partition, the real run of a backfill (its dry run and a sample range in development proceed), IAM changes and `terraform apply`, publishing a dashboard, changing a metric definition that another team reads, force-push to shared branches, deploys, and customer messages. When you cannot tell whether a target is production, treat it as production.
 
-**Over the scan budget.** A query or build whose dry-run estimate is over the scan budget, or any scan when no budget exists yet, waits for the user (**cost-check** section 4).
+**Over the scan budget.** A query or build whose dry-run estimate is over the scan budget, or any scan when no budget exists yet, waits for the user (**cost-check** section 4). This holds in an unattended run as well: record the request, run nothing over budget, and pause.
 
 **When the approver is not you.** In a client's environment the pauses above wait for their approver, and a session override never lifts them. Batch the requests, keep working on what needs no approval, and run **Pause safely** when nothing is left: the **Constrained environment** playbook.
 
@@ -134,7 +134,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Approval mode
 
-Two modes decide how often you ask. `judgment-only` is the default: ask only at a stop point and where only a human can decide (a definition, a scope, a threshold); proceed on reads, dry runs, development and scratch builds, tests, edits, and generated documents. `confirm-each` also asks before each skill, each playbook step, and each Guided path gate. Both modes keep every stop point, and a confirmation never stands in for one. The mode comes from the user's words in this session, then `DSTACK_APPROVAL_MODE`, then the first `approval mode:` line of `dstack-models.md`, then the default; any value other than `judgment-only` or `confirm-each` counts as `confirm-each`. The session hook injects the resolved mode. When the hook is off, resolve it yourself in that order. The stop points, the user-only answers, the per-skill table, and the reasoning for the default are in [approval-modes.md](references/approval-modes.md). Passing a Guided path check never changes the mode or lifts a stop point.
+Two modes decide how often you ask. `judgment-only` is the default: ask only at a stop point and where only a human can decide (a definition, a scope, a threshold); proceed on reads, dry runs, development and scratch builds, tests, edits, and generated documents. `confirm-each` also asks before each skill, each playbook step, and each Guided path gate. Both modes keep every stop point, and a confirmation never stands in for one. The mode comes from the user's words in this session, then `DSTACK_APPROVAL_MODE`, then the first `approval mode:` line of `dstack-models.md` (found in any letter case, and `approval-mode` or a space before the colon still counts), then the default; any value other than `judgment-only` or `confirm-each` counts as `confirm-each`, and so does a line that names the key but is not exactly `approval mode: judgment-only`. The session hook injects the resolved mode. When the hook is off, resolve it yourself in that order. The stop points, the user-only answers, the per-skill table, and the reasoning for the default are in [approval-modes.md](references/approval-modes.md). Passing a Guided path check never changes the mode or lifts a stop point.
 
 ## Subagents
 

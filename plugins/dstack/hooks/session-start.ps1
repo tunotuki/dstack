@@ -50,16 +50,32 @@ if ('off'.Equals($env:DSTACK_SESSION_HOOK, [System.StringComparison]::Ordinal) -
 }
 
 # The approval mode, as in session-start.sh: DSTACK_APPROVAL_MODE when it is
-# not empty, else the sheet's first line that starts with `approval mode:`,
-# else judgment-only. Only the exact value `judgment-only` selects it; any
-# other value selects confirm-each, the stricter mode.
+# not empty, else the sheet's first line whose key names the approval mode
+# (`approval`, spaces, `-`, or `_`, then `mode`, in any letter case, even
+# indented or with no colon), else judgment-only. Only the exact line
+# `approval mode: judgment-only` (key in any letter case, value as written)
+# selects it; any other value selects confirm-each, the stricter mode.
+# Letters are lowered by ASCII range only, as tr does in sh, so the culture
+# never changes a match.
+function AsciiLower([string] $text) {
+    [regex]::Replace($text, '[A-Z]', { param($m) [string][char]([int][char]$m.Value + 32) })
+}
 $mode = $env:DSTACK_APPROVAL_MODE
 if (-not $mode) {
     $line = $null
     if ($null -ne $sheetLines) {
-        $line = $sheetLines | Where-Object { $_.StartsWith('approval mode:', [System.StringComparison]::Ordinal) } | Select-Object -First 1
+        $line = $sheetLines | Where-Object { (AsciiLower $_) -cmatch '^[ \t\v\f\r]*approval[ \t\v\f\r_-]*mode' } | Select-Object -First 1
     }
-    $mode = if ($null -eq $line -or 'approval mode: judgment-only'.Equals($line, [System.StringComparison]::Ordinal)) { 'judgment-only' } else { 'confirm-each' }
+    $mode = 'judgment-only'
+    if ($null -ne $line) {
+        $mode = 'confirm-each'
+        $colon = $line.IndexOf(':')
+        if ($colon -ge 0) {
+            $key = AsciiLower $line.Substring(0, $colon)
+            $value = $line.Substring($colon + 1)
+            if ($key -cmatch '^approval[ -]mode *$' -and ('judgment-only'.Equals($value, [System.StringComparison]::Ordinal) -or ' judgment-only'.Equals($value, [System.StringComparison]::Ordinal))) { $mode = 'judgment-only' }
+        }
+    }
 }
 $modeFile = if ('judgment-only'.Equals($mode, [System.StringComparison]::Ordinal)) { 'approval-judgment-only.md' } else { 'approval-confirm-each.md' }
 

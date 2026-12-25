@@ -4,7 +4,7 @@
 // out none that stop.
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,12 +77,15 @@ describe("what the injected mode text promises", () => {
     expect(modeText["confirm-each"]).toContain("never stands in for one of them");
   });
 
-  test("the mode texts name only skills that exist", () => {
-    const skills = new Set(publicSkills(skillsDir));
+  // The mode texts name no skill. What they point at must exist: the reference
+  // file, and the Autonomy section whose stop points they promise to keep.
+  test("the files and sections the mode texts point at exist", () => {
     for (const text of Object.values(modeText)) {
-      const named = [...text.matchAll(/(?:dstack:|`\/)([a-z0-9-]+)/g)].map((m) => m[1]);
-      expect(named.filter((name) => !skills.has(name))).toEqual([]);
+      expect(text).toContain("`references/approval-modes.md`");
+      expect(text).toContain("Autonomy section");
     }
+    expect(existsSync(join(skillsDir, "de-mode/references/approval-modes.md"))).toBe(true);
+    expect(read(skillsDir, "de-mode/SKILL.md")).toContain("\n## Autonomy\n");
   });
 });
 
@@ -192,6 +195,13 @@ describe("de-mode and setup-dstack carry the modes", () => {
 
   test("a session override never lifts an Always pause item", () => {
     expect(deMode).toContain("It never lifts an **Always pause** item, a run over the scan budget, or an answer only the user can give.");
+  });
+
+  test("a run over the scan budget pauses in every place that lists the pauses, as cost-check says", () => {
+    // De-mode's Autonomy, the pause playbook, and the worker rules must agree.
+    expect(read(skillsDir, "de-mode/playbooks/pause-safely.md")).toContain("over the scan budget");
+    expect(read(skillsDir, "de-mode/worker.md")).toContain("over the scan budget");
+    expect(read(pluginRoot, "hooks/approval-judgment-only.md")).toContain("over the scan budget");
   });
 
   test("a run over the scan budget waits for the user, as cost-check says", () => {

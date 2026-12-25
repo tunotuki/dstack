@@ -10,7 +10,7 @@ Invoke the `dstack:de-mode` skill and follow its instructions when a task meets 
 - it handles personal or sensitive data (names, e-mail, phone, birth date, identifiers), or data that leaves the company (a mart or table for an outside party, an export, a feed to another team's tool)
 - the environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself, or cannot see the real data
 
-The user does not have to name a skill. They state a goal or a trouble in everyday words, in any language ("the numbers do not match", "数字が合わない", "I need a table of X"). Take the words as the request, and when they describe data work of the kinds above, invoke `dstack:de-mode`, which maps the words to the skill. Never ask the user to pick or name a skill.
+The user does not have to name a skill. They state a goal or a trouble in everyday words, in any language ("the numbers do not match", "数字が合わない", "I need a table of X"). Take the words as the request. Invoke `dstack:de-mode`, which maps the words to the skill, when they describe any of the kinds above, and also when they ask to build or change a table, mart, report, source, load, pipeline, schedule, or hand-over document, to settle a requirement or a definition, to change who may read or write data or the environments it runs in, to bring a bill down, or to change how dstack itself behaves, and when they report a trouble with any of these (a wrong, late, missing, or costly number). A request of that kind is not a small task, even when it is one short sentence. Never ask the user to pick or name a skill.
 
 It routes to the right dstack skill from there. Any edit to an incremental model (`is_incremental()` or `materialized='incremental'`) is not a small task, even a single column or one line. Invoke `dstack:ingest-patterns` first, and read the model's strategy and filter before you edit: a rerun must not add the same rows twice.
 
@@ -18,7 +18,7 @@ When a number is wrong or late and the cause is a source that stopped, adding a 
 
 Personal or sensitive data, and data that leaves the company (a mart for an outside party, an export), is not a small task either: invoke `dstack:data-protection` before any SQL.
 
-For other smaller tasks, such as adding a column to one non-incremental model that nothing downstream reads and that holds no personal data, a question, or a one-line edit, work directly and verify on the real artifact.
+The line between the two is the request, not its length. Work directly, and verify on the real artifact, only when the task is a question, a one-line edit, or adding a column to one non-incremental model that nothing downstream reads and that holds no personal data. Everything above, and any request that creates a table or a pipeline, goes through `dstack:de-mode`.
 
 When the intent is already specific, enter that skill directly: `dstack:tdd`, `dstack:architect`, `dstack:how`, `dstack:why`, `dstack:arena`, `dstack:interrogate`.
 
