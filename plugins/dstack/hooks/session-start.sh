@@ -40,7 +40,7 @@ fi
 # mode, so a mistake never asks for less than the user meant.
 mode="${DSTACK_APPROVAL_MODE:-}"
 if [ -z "$mode" ]; then
-  n=$(printf '%s\n' "$normalized" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C grep -n '^[[:space:]]*approval[[:space:]_-]*mode' | head -n 1 | cut -d: -f1 || true)
+  n=$(printf '%s\n' "$normalized" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C grep -n '^[[:space:]]*approval[[:space:]_-]*mode' | head -n 1 | cut -d: -f1 || true)
   if [ -z "$n" ]; then
     mode=judgment-only
   else
@@ -49,7 +49,7 @@ if [ -z "$mode" ]; then
       *:*) key=${line%%:*}; value=${line#*:} ;;
       *) key=; value= ;;
     esac
-    key=$(printf '%s' "$key" | LC_ALL=C tr 'A-Z' 'a-z')
+    key=$(printf '%s' "$key" | LC_ALL=C tr '[:upper:]' '[:lower:]')
     mode=confirm-each
     if printf '%s' "$key" | LC_ALL=C grep -Eq '^approval[ -]mode *$'; then
       case $value in
