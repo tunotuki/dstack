@@ -51,7 +51,7 @@ dstack が「やってよいですか」と聞く頻度は2段階から選べま
 2. 環境変数 `DSTACK_APPROVAL_MODE`（`judgment-only` か `confirm-each`）
 3. `dstack-models.md` の `approval mode: judgment-only` または `approval mode: confirm-each` の行（`/dstack:setup-dstack` でも書けます）
 
-指定が空ならば `judgment-only` です。この2つ以外の値（綴りの間違いなど）は、確認が増える側の `confirm-each` として扱います。
+指定が空ならば `judgment-only` です。この2つ以外の値（綴りの間違いなど）は、確認が増える側の `confirm-each` として扱います。キー名は大文字小文字を区別せず（`Approval mode:` や `approval-mode:` も拾います）、`approval mode: judgment-only` と一字一句同じ行だけが `judgment-only` になります。行頭に空白がある、コロンがない、などキー名を書いたのに形が違う行も `confirm-each` です。
 
 各スキルがモードごとにどう動くかの一覧は [approval-modes.md](../../plugins/dstack/skills/de-mode/references/approval-modes.md) にあります。
 
