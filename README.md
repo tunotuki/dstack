@@ -2,9 +2,13 @@
 
 A skill stack for data engineers, for [Claude Code](https://code.claude.com). dstack is a fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (Michael Denyer), which ports [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (poteto) to Claude Code.
 
-**Status: 0.14.0.** The fork is cut down to Claude Code and renamed, with the `de-mode` router, nine data-engineering principles, the grilling skills for requirements and metric definitions, the skills that make a data change safe before it ships (`test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`), the skills that watch and repair it after (`quality-watch`, `sql-unslop`, `incident-triage`, and the `sql-reviewer` agent), how a source is extracted and landed in the raw layer (`source-landing`), incremental loads (`ingest-patterns`), running a pipeline in production (`pipeline-ops`), access and data protection (`data-protection`), how changes reach production (`data-delivery`), the modeling conventions a project is laid out by (`modeling-conventions`), and the design documents and delivery checklist of a contracted pipeline (`deliverable-docs`). `de-mode`'s Guided path playbook takes a pipeline through every stage with one gate per stage, checked against the coverage matrix. Six data-engineering playbooks sit beside it (New model, Metric change, Schema change, Backfill, Incident, Cost issue); the inherited code playbooks stay for code outside the warehouse.
+Tell Claude what you want to do with your data, or what is wrong, in your own words. dstack works out which of its workflows fits, runs it, and asks you only where a person has to decide. You do not need to know the names of its skills.
 
-Tell `de-mode` your goal and it invokes the workflow that fits: reproduce and root-cause a bug, sketch a design with `architect`, race candidates in `arena`, review a diff with `interrogate`, cut prose with `unslop`.
+> 「昨日から売上の数字がレポートによって違う。原因を調べて」
+> "I need a table of orders per customer per month. Where do I start?"
+> 「このカラムを消したいけど、何に影響する？」
+
+Each of these starts the right workflow without a skill name: finding the layer where the number first goes wrong, interviewing you about what the table is for, listing every reader of the column. The [Japanese troubleshooting map](docs/ja/troubleshooting-map.md) (困りごとからの逆引き) lists more everyday phrasings and what happens for each.
 
 ## Install
 
@@ -26,7 +30,24 @@ claude --plugin-dir ./plugins/dstack
 
 ## Use
 
-Work in your data repository as usual. The SessionStart hook tells Claude to call `/dstack:de-mode` when a task touches more than one model or table, changes a table's schema, grain, keys, or partitioning, defines or changes a metric, handles personal data or data that leaves the company, or chases a wrong, late, slow, or expensive number whose cause is unknown. Small tasks run directly. You can also call any skill yourself:
+Work in your data repository as usual and describe what you want. The SessionStart hook makes Claude call `/dstack:de-mode` when a task touches more than one model or table, changes a table's schema, grain, keys, or partitioning, defines or changes a metric, handles personal data or data that leaves the company, or chases a wrong, late, slow, or expensive number whose cause is unknown. `de-mode` matches your words to a workflow with [its map from plain words to skills](plugins/dstack/skills/de-mode/references/intent-map.md) and tells you in one sentence what it is about to do. Small tasks run directly.
+
+### How often it asks
+
+Two approval modes decide how often dstack asks before it acts.
+
+| mode | asks | for whom |
+| --- | --- | --- |
+| `judgment-only` (default) | only at a stop point or where only a person can decide: a production write, a `DROP` or `DELETE`, a backfill's real run, an IAM change, a deploy, a run over the scan budget, a settled metric definition, a change of scope | most people. Reads, dry runs, builds in a development or scratch target, tests, edits, and generated documents proceed |
+| `confirm-each` | also before each skill, each playbook step, and each Guided path gate | people who want to watch every step |
+
+Both modes keep every stop point. Neither lets the agent act where it had to ask before. Set the mode with `approval mode: confirm-each` (or `judgment-only`) in `dstack-models.md`, with `DSTACK_APPROVAL_MODE`, or by saying so in a session; `/dstack:setup-dstack` writes the line. The environment variable beats the sheet, and your words in a session beat both. An unrecognized value counts as `confirm-each`. The full table of what each skill does in each mode is in [approval-modes.md](plugins/dstack/skills/de-mode/references/approval-modes.md).
+
+Turn the routing hook off with `session hook: off` in `dstack-models.md` or `DSTACK_SESSION_HOOK=off`.
+
+## Skills, by situation
+
+Everything above works without this table. It is the reference for when you want to call a skill yourself. Every skill that touches a warehouse reads and dry-runs freely, builds only into a development or scratch target, and stops before a production write, a `DROP` or `DELETE`, a backfill's real run, or an IAM change.
 
 | when | call |
 | --- | --- |
@@ -49,7 +70,9 @@ Work in your data repository as usual. The SessionStart hook tells Claude to cal
 | SQL you wrote needs cleaning without changing its result | `/dstack:sql-unslop` |
 | A SQL diff needs review | Ask for the `dstack:sql-reviewer` agent on the diff, or let `de-mode` spawn it. It reports only findings it proved with a query. |
 
-Every skill that touches a warehouse reads and dry-runs freely, builds only into a development or scratch target, and stops before a production write, a `DROP` or `DELETE`, a backfill's real run, or an IAM change. Turn the routing hook off with `session hook: off` in `dstack-models.md` or `DSTACK_SESSION_HOOK=off`.
+## Status
+
+**0.14.0.** The fork is cut down to Claude Code and renamed, with the `de-mode` router, nine data-engineering principles, the grilling skills for requirements and metric definitions, the skills that make a data change safe before it ships (`test-first-data`, `schema-diff`, `lineage-impact`, `cost-check`), the skills that watch and repair it after (`quality-watch`, `sql-unslop`, `incident-triage`, and the `sql-reviewer` agent), how a source is extracted and landed in the raw layer (`source-landing`), incremental loads (`ingest-patterns`), running a pipeline in production (`pipeline-ops`), access and data protection (`data-protection`), how changes reach production (`data-delivery`), the modeling conventions a project is laid out by (`modeling-conventions`), and the design documents and delivery checklist of a contracted pipeline (`deliverable-docs`). `de-mode`'s Guided path playbook takes a pipeline through every stage with one gate per stage, checked against the coverage matrix. Six data-engineering playbooks sit beside it (New model, Metric change, Schema change, Backfill, Incident, Cost issue); the inherited code playbooks stay for code outside the warehouse.
 
 ## Develop
 
@@ -90,6 +113,7 @@ These are open as of 0.12.0. Each skill marks the statements it was not able to 
 - **data-delivery outside the test project.** The CI and deploy workflow templates ran step by step in the dbt test image, not on GitHub Actions: checkout, Python setup, Workload Identity Federation, and Cloud Storage were skipped or stood in for. On BigQuery, recovery from a bad write and the CI build with `--defer` and its schema drop ran in a fourth sandbox run; a CI service account that can only read production was not tried (one principal), and `iac.tf` passed `terraform validate` but was never applied.
 - **modeling-conventions on BigQuery.** `require_partition_filter`, pruning by filter shape, partition counts, `persist_docs`, and a snapshot with `scd2-checks.sql` ran in a fifth sandbox run (2026-12-06) on a 20,000-row table. Clustering's block pruning (the table is too small to show it), `hard_deletes` and the check strategy on BigQuery, and `persist_docs` on views were not tried.
 - **Guided path.** The Guided path playbook (0.12.0) was checked by `tools/generate.mjs` against the coverage matrix and by reading each check against the skill it cites. No junior-role agent has followed it yet; that is card C1 in `docs/coverage-matrix.md`.
+- **Plain-words entry and approval modes.** The map from everyday wording to skills (`intent-map.md`), the Japanese troubleshooting map, and the two approval modes were checked by tests: the hook resolves the mode from the environment and the sheet in `sh` and PowerShell, both modes keep every stop point, and every skill the maps name exists. No agent has followed either mode in a live session, and no real project has used them. Whether the agent picks the right skill from a phrase in the map is untested.
 - **DE playbooks.** The six playbooks added in 0.14.0 were checked by `tools/generate.mjs` and by confirming that every skill they name exists. No agent has followed one from start to finish. `cost-check`'s `top-consumers.sql` has not been run on BigQuery.
 - **deliverable-docs.** The three templates were written from the other skills' artifacts and checked only for consistency among themselves (chapter numbers, sources, headings). None was used on a real contract; the non-functional targets are the client's to decide.
 - **Dataform.** `test-first-data`'s Dataform unit tests and assertions, and a `verify-<pipeline>` skill for a Dataform repository, are written from the Dataform documentation only.

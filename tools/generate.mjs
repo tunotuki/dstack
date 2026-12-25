@@ -689,9 +689,12 @@ function overrideSheetBlock(models) {
     "`default effort` sets the level for a value without one; `session` starts from the parent session's effort. " +
     "`session hook: off` stops dstack's routing hook from injecting the de-mode mandate; " +
     "any other value, or no line, leaves it on. " +
-    "Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.\n\n" +
+    "Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off. " +
+    "`approval mode: judgment-only` (the default) asks only at a stop point and where only a human can decide; " +
+    "`approval mode: confirm-each` also asks before each skill, each playbook step, and each Guided path gate. " +
+    "Any other value counts as `confirm-each`, and `DSTACK_APPROVAL_MODE` in the environment takes its place.\n\n" +
     rows +
-    `\n\ndefault effort: ${models.defaultEffort}\nsession hook: on`
+    `\n\ndefault effort: ${models.defaultEffort}\nsession hook: on\napproval mode: judgment-only`
   );
 }
 

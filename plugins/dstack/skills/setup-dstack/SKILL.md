@@ -1,6 +1,6 @@
 ---
 name: setup-dstack
-description: Configure which models dstack uses per role. Detects available models and writes the override sheet. Use for /setup-dstack, "configure dstack models", changing dstack's model choices, or turning the SessionStart hook on or off.
+description: Configure which models dstack uses per role. Detects available models and writes the override sheet. Use for /setup-dstack, "configure dstack models", changing dstack's model choices, changing how often dstack asks (the approval mode), or turning the SessionStart hook on or off.
 ---
 
 # Setup dstack
@@ -33,9 +33,11 @@ Show every role with its current model, marking any real slug not in the detecte
 
 Then ask for the default reasoning effort, the `default effort` line. It is `session`, which keeps the parent session's effort, or one of the levels in [Models](#models). Start from the default listed there. Every role value without a suffix runs at it. Then ask whether any role should run at another level. A role value may carry one after its slug, as in `<slug> @xhigh`; panel entries take their own, as in `<slug> @xhigh, <slug> @max`. Each level is passed as the dispatch's effort, so the choice holds without changing the session. Leave the suffix off for the default effort.
 
-### 4. Choose whether the session hook routes tasks
+### 4. Choose whether the session hook routes tasks, and how often dstack asks
 
 The plugin's `SessionStart` hook injects the de-mode mandate on startup, resume, clear, and compact. Ask whether to keep the hook. The default is on. The answer is the `session hook` line in the sheet: `on` or `off`. With no sheet or no line, the hook injects. An environment that sets `DSTACK_SESSION_HOOK=off` keeps the hook off whatever the sheet says. A Claude Code cloud session (`CLAUDE_CODE_REMOTE=true`) starts with an empty home, so a user sheet written there does not reach the next session. To keep the hook off there, tell the user to set `DSTACK_SESSION_HOOK=off` in the cloud environment's settings or to commit a project sheet.
+
+Then ask how often dstack asks before it acts, the `approval mode` line. Offer `judgment-only` (the default: ask only at a stop point and where only a human can decide) and `confirm-each` (also ask before each skill, each playbook step, and each Guided path gate). Recommend `judgment-only` and say that both keep every stop point. `DSTACK_APPROVAL_MODE` in the environment takes the place of the sheet's line, and the user's own words in a session take the place of both. With no line the default is `judgment-only`, and any value other than the two names counts as `confirm-each`. The table of what each mode asks is in [approval-modes.md](../de-mode/references/approval-modes.md). The hook reads the line only while it is on; with the hook off, de-mode reads it itself.
 
 ### 5. Validate
 
@@ -48,7 +50,7 @@ Write the sheet with the shape below. Overwrite the whole file so re-runs stay i
 ```markdown
 # dstack model configuration
 
-Per-role model overrides for dstack skills. Each dstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` starts from the parent session's effort. `session hook: off` stops dstack's routing hook from injecting the de-mode mandate; any other value, or no line, leaves it on. Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off.
+Per-role model overrides for dstack skills. Each dstack SKILL.md names its defaults in a Models section; the values here override those defaults. Delete a line to fall back to the skill default. A value of `inherit-parent` or `auto` runs that role on the parent session's model (the `Agent` call omits `model`); an alias entry in a panel list still counts toward that panel's fan-out. A model may carry a reasoning effort, as in `opus @xhigh` (levels: low, medium, high, xhigh, max); the role's subagent then runs at that level, each entry of a panel list on its own. `default effort` sets the level for a value without one; `session` starts from the parent session's effort. `session hook: off` stops dstack's routing hook from injecting the de-mode mandate; any other value, or no line, leaves it on. Setting `DSTACK_SESSION_HOOK=off` in the environment also keeps the hook off. `approval mode: judgment-only` (the default) asks only at a stop point and where only a human can decide; `approval mode: confirm-each` also asks before each skill, each playbook step, and each Guided path gate. Any other value counts as `confirm-each`, and `DSTACK_APPROVAL_MODE` in the environment takes its place.
 
 feature, refactoring: sonnet
 bug-fix: opus
@@ -67,6 +69,7 @@ no-comments reviewer: opus
 
 default effort: session
 session hook: on
+approval mode: judgment-only
 ```
 
 ### 7. Wire it in
@@ -75,7 +78,7 @@ On Claude Code, if `<config>/CLAUDE.md` does not already include `<config>/dstac
 
 ### 8. Confirm
 
-Tell the user where the override was written, how its model rows load, and whether the plugin hook is on. When `DSTACK_SESSION_HOOK` is `off` in the environment, say that it keeps the hook off over the sheet. Re-running this skill updates the override sheet.
+Tell the user where the override was written, how its model rows load, and whether the plugin hook is on, and which approval mode it sets. When `DSTACK_SESSION_HOOK` is `off` in the environment, say that it keeps the hook off over the sheet. Re-running this skill updates the override sheet.
 
 ### 9. Offer a verification skill (optional)
 

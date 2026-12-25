@@ -10,6 +10,8 @@ Invoke the `dstack:de-mode` skill and follow its instructions when a task meets 
 - it handles personal or sensitive data (names, e-mail, phone, birth date, identifiers), or data that leaves the company (a mart or table for an outside party, an export, a feed to another team's tool)
 - the environment, the permissions, or the approvals belong to a client or another team, so you cannot apply, grant, or release yourself, or cannot see the real data
 
+The user does not have to name a skill. They state a goal or a trouble in everyday words, in any language ("the numbers do not match", "数字が合わない", "I need a table of X"). Take the words as the request, and when they describe data work of the kinds above, invoke `dstack:de-mode`, which maps the words to the skill. Never ask the user to pick or name a skill.
+
 It routes to the right dstack skill from there. Any edit to an incremental model (`is_incremental()` or `materialized='incremental'`) is not a small task, even a single column or one line. Invoke `dstack:ingest-patterns` first, and read the model's strategy and filter before you edit: a rerun must not add the same rows twice.
 
 When a number is wrong or late and the cause is a source that stopped, adding a freshness check on that source (`loaded_at_field` and a threshold, proved with `dbt source freshness`) is a required step of the fix, not only of the diagnosis.

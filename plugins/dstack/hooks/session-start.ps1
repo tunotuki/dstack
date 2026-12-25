@@ -49,5 +49,19 @@ if ('off'.Equals($env:DSTACK_SESSION_HOOK, [System.StringComparison]::Ordinal) -
     exit 0
 }
 
+# The approval mode, as in session-start.sh: DSTACK_APPROVAL_MODE when it is
+# not empty, else the sheet's first line that starts with `approval mode:`,
+# else judgment-only. Only the exact value `judgment-only` selects it; any
+# other value selects confirm-each, the stricter mode.
+$mode = $env:DSTACK_APPROVAL_MODE
+if (-not $mode) {
+    $line = $null
+    if ($null -ne $sheetLines) {
+        $line = $sheetLines | Where-Object { $_.StartsWith('approval mode:', [System.StringComparison]::Ordinal) } | Select-Object -First 1
+    }
+    $mode = if ($null -eq $line -or 'approval mode: judgment-only'.Equals($line, [System.StringComparison]::Ordinal)) { 'judgment-only' } else { 'confirm-each' }
+}
+$modeFile = if ('judgment-only'.Equals($mode, [System.StringComparison]::Ordinal)) { 'approval-judgment-only.md' } else { 'approval-confirm-each.md' }
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-[Console]::Write((ReadHookFile 'session-start-context.md'))
+[Console]::Write((ReadHookFile 'session-start-context.md') + "`n" + (ReadHookFile $modeFile))

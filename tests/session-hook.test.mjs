@@ -13,6 +13,8 @@ import { sessionHookValues, sheetCases, writeSheet } from "./session-hook-sheets
 
 const pluginRoot = fileURLToPath(new URL("../plugins/dstack/", import.meta.url));
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
+// The hook adds the approval mode after the mandate; judgment-only is the default.
+const injected = `${mandate}\n${readFileSync(join(pluginRoot, "hooks/approval-judgment-only.md"), "utf8")}`;
 const sessionStart = JSON.parse(readFileSync(join(pluginRoot, "hooks/hooks.json"), "utf8")).hooks.SessionStart[0];
 const command = sessionStart.hooks[0].command;
 
@@ -57,19 +59,19 @@ describe("SessionStart hook", () => {
   }
 
   test("injects the mandate when no sheet exists", () => {
-    expect(runHook(null)).toEqual({ status: 0, out: mandate, err: "" });
+    expect(runHook(null)).toEqual({ status: 0, out: injected, err: "" });
   });
 
   for (const { name, sheet, off } of sheetCases) {
     test(`${off ? "injects nothing" : "injects the mandate"} when the sheet has ${name}`, () => {
-      expect(runHook(sheet)).toEqual({ status: 0, out: off ? "" : mandate, err: "" });
+      expect(runHook(sheet)).toEqual({ status: 0, out: off ? "" : injected, err: "" });
     });
   }
 
   // A cloud session starts with an empty home, so no user sheet survives it.
   for (const [label, value, off] of sessionHookValues) {
     test(`${off ? "injects nothing" : "injects the mandate"} when DSTACK_SESSION_HOOK is ${label} and no sheet exists`, () => {
-      expect(runHook(null, { DSTACK_SESSION_HOOK: value })).toEqual({ status: 0, out: off ? "" : mandate, err: "" });
+      expect(runHook(null, { DSTACK_SESSION_HOOK: value })).toEqual({ status: 0, out: off ? "" : injected, err: "" });
     });
   }
 
@@ -96,7 +98,7 @@ describe("SessionStart hook", () => {
       sheet(join(home, ".claude"), "session hook: off\n");
       expect(run(project)).toBe("");
       sheet(join(project, ".claude"), "session hook: on\n");
-      expect(run(project)).toBe(mandate);
+      expect(run(project)).toBe(injected);
       expect(run(undefined)).toBe("");
       sheet(join(project, ".claude"), "session hook: off\n");
       rmSync(join(home, ".claude"), { recursive: true });

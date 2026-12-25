@@ -30,4 +30,26 @@ if [ "${DSTACK_SESSION_HOOK:-}" = off ] || printf '%s\n' "$normalized" | grep -q
   exit 0
 fi
 
+# The approval mode is DSTACK_APPROVAL_MODE when it is not empty, else the
+# sheet's first line that starts with `approval mode:`. With neither, the
+# default is judgment-only. Only the exact value `judgment-only` selects it.
+# Any other value, a typo included, selects confirm-each, the stricter mode,
+# so a mistake never asks for less than the user meant.
+mode="${DSTACK_APPROVAL_MODE:-}"
+if [ -z "$mode" ]; then
+  line=$(printf '%s\n' "$normalized" | grep '^approval mode:' | head -n 1 || true)
+  case $line in
+    '') mode=judgment-only ;;
+    'approval mode: judgment-only') mode=judgment-only ;;
+    *) mode=confirm-each ;;
+  esac
+fi
+if [ "$mode" = judgment-only ]; then
+  mode_file=approval-judgment-only.md
+else
+  mode_file=approval-confirm-each.md
+fi
+
 cat "${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
+printf '\n'
+cat "${CLAUDE_PLUGIN_ROOT}/hooks/$mode_file"

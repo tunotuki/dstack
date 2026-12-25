@@ -99,6 +99,12 @@ Other smaller tasks, such as one new column on a non-incremental model that noth
 
 To disable routing, run `setup-dstack` and turn it off, write `session hook: off` in `dstack-models.md`, or set `DSTACK_SESSION_HOOK=off` in the environment. A project can commit `.claude/dstack-models.md`, which replaces the user's sheet in that project.
 
+### Plain words and approval modes
+
+The user does not name skills. `de-mode` matches what they say, in any language, to a skill or playbook with [intent-map.md](../plugins/dstack/skills/de-mode/references/intent-map.md). The Japanese reverse lookup for users is [docs/ja/troubleshooting-map.md](ja/troubleshooting-map.md). A test keeps the two files naming the same skills.
+
+The hook also injects the approval mode after the routing text. `judgment-only` (default) asks only at a stop point and where only a human can decide. `confirm-each` also asks before each skill, each playbook step, and each Guided path gate. Both keep every stop point. The mode is the first of: the user's words in the session, `DSTACK_APPROVAL_MODE`, the first `approval mode:` line of `dstack-models.md`, and the default. Only the exact value `judgment-only` selects the default; any other value selects `confirm-each`. `session hook: off` stops the injection of both the routing text and the mode, and then `de-mode` resolves the mode itself in the same order. The per-skill behavior table is [approval-modes.md](../plugins/dstack/skills/de-mode/references/approval-modes.md).
+
 ### Windows
 
 On Windows, Claude Code runs a shell-form hook through Git Bash, and through PowerShell when it finds no Git Bash ([hooks reference](https://code.claude.com/docs/en/hooks#exec-form-and-shell-form)). Git Bash comes with [Git for Windows](https://git-scm.com/downloads/win), and `CLAUDE_CODE_GIT_BASH_PATH` points Claude Code at one it does not find on its own. A `git` from another distribution, such as MSYS2, does not count.
