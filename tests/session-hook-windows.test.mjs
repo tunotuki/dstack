@@ -10,10 +10,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { sessionHookValues, sheetCases, writeSheet } from "./session-hook-sheets.mjs";
+import { modeCases, sessionHookValues, sheetCases, writeSheet } from "./session-hook-sheets.mjs";
 
 const pluginRoot = fileURLToPath(new URL("../plugins/dstack/", import.meta.url));
 const mandate = readFileSync(join(pluginRoot, "hooks/session-start-context.md"), "utf8");
+// The hook adds the approval mode after the mandate; judgment-only is the default.
+const injected = `${mandate}\n${readFileSync(join(pluginRoot, "hooks/approval-judgment-only.md"), "utf8")}`;
 
 // CI's Windows job sets this, so a platform check that misfires fails there
 // instead of skipping every test.
@@ -63,13 +65,13 @@ function runPowerShell({ sheet, context = mandate, env: extra = {} } = {}) {
 describe.skipIf(skip)("Windows PowerShell SessionStart hook", () => {
   test("injects the mandate without a sheet or Bash", () => {
     const r = runPowerShell();
-    expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: mandate.replaceAll("\r\n", "\n"), err: "" });
+    expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: injected.replaceAll("\r\n", "\n"), err: "" });
   });
 
   for (const [label, value, off] of sessionHookValues) {
     test(`${off ? "injects nothing" : "injects the context"} when DSTACK_SESSION_HOOK is ${label} and no sheet exists`, () => {
       const r = runPowerShell({ env: { DSTACK_SESSION_HOOK: value } });
-      expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: off ? "" : mandate.replaceAll("\r\n", "\n"), err: "" });
+      expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: off ? "" : injected.replaceAll("\r\n", "\n"), err: "" });
     });
   }
 
@@ -82,7 +84,16 @@ describe.skipIf(skip)("Windows PowerShell SessionStart hook", () => {
   for (const { name, sheet, off } of sheetCases) {
     test(`${off ? "injects nothing" : "injects the context"} when the sheet has ${name}`, () => {
       const r = runPowerShell({ sheet });
-      expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: off ? "" : mandate.replaceAll("\r\n", "\n"), err: "" });
+      expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: off ? "" : injected.replaceAll("\r\n", "\n"), err: "" });
+    });
+  }
+
+  // The approval mode: the same cases session-hook.sh passes in approval-modes.test.mjs.
+  const modeTexts = Object.fromEntries(["judgment-only", "confirm-each"].map((m) => [m, readFileSync(join(pluginRoot, `hooks/approval-${m}.md`), "utf8")]));
+  for (const [label, sheet, env, mode] of modeCases) {
+    test(`approval mode: ${label} -> ${mode}`, () => {
+      const r = runPowerShell({ sheet: sheet ?? undefined, env });
+      expect({ ...r, out: r.out.replaceAll("\r\n", "\n") }).toEqual({ status: 0, out: `${mandate}\n${modeTexts[mode]}`.replaceAll("\r\n", "\n"), err: "" });
     });
   }
 
@@ -147,7 +158,7 @@ describe.skipIf(skip)("Windows PowerShell runs the hooks.json command", () => {
   };
 
   test("injects the mandate and nothing else", () => {
-    expect(run()).toEqual({ status: 0, out: mandate.replaceAll("\r\n", "\n"), err: "" });
+    expect(run()).toEqual({ status: 0, out: injected.replaceAll("\r\n", "\n"), err: "" });
   });
 
   test("honors the sheet and environment opt-outs", () => {
@@ -192,7 +203,7 @@ describe.skipIf(skip)("Windows Git Bash SessionStart hook", () => {
   });
 
   test.skipIf(!gitBash)("injects the mandate without a sheet", () => {
-    expect(run()).toEqual({ status: 0, out: mandate.replaceAll("\r\n", "\n"), err: "" });
+    expect(run()).toEqual({ status: 0, out: injected.replaceAll("\r\n", "\n"), err: "" });
   });
 
   test.skipIf(!gitBash)("honors the sheet and environment opt-outs", () => {

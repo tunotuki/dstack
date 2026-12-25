@@ -65,3 +65,41 @@ export function writeSheet(path, sheet) {
     chmodSync(path, 0o000);
   } else writeFileSync(path, sheet);
 }
+
+// The approval-mode grammar both SessionStart implementations must agree on.
+// [label, sheet, environment, mode the hook must inject]
+export const modeCases = [
+  ["no sheet, no variable: the default", null, {}, "judgment-only"],
+  ["a sheet without an approval line", "bug-fix: configured-model\n", {}, "judgment-only"],
+  ["sheet judgment-only", "approval mode: judgment-only\n", {}, "judgment-only"],
+  ["sheet confirm-each", "approval mode: confirm-each\n", {}, "confirm-each"],
+  ["sheet confirm-each, no trailing newline", "approval mode: confirm-each", {}, "confirm-each"],
+  ["sheet confirm-each with CRLF", "bug-fix: m\r\napproval mode: confirm-each\r\n", {}, "confirm-each"],
+  ["sheet judgment-only with CRLF", "approval mode: judgment-only\r\n", {}, "judgment-only"],
+  ["a misspelled value counts as confirm-each", "approval mode: judgement-only\n", {}, "confirm-each"],
+  ["a capitalised value counts as confirm-each", "approval mode: Judgment-Only\n", {}, "confirm-each"],
+  ["a trailing space counts as confirm-each", "approval mode: judgment-only \n", {}, "confirm-each"],
+  ["an empty value counts as confirm-each", "approval mode:\n", {}, "confirm-each"],
+  // The key is found whatever its letter case or spelling, so a typo in the key never asks for less.
+  ["a capitalised key naming confirm-each", "Approval mode: confirm-each\n", {}, "confirm-each"],
+  ["an upper-case key naming confirm-each", "APPROVAL MODE: confirm-each\n", {}, "confirm-each"],
+  ["a capitalised key naming judgment-only still works", "Approval Mode: judgment-only\n", {}, "judgment-only"],
+  ["a hyphenated key naming confirm-each", "approval-mode: confirm-each\n", {}, "confirm-each"],
+  ["an underscored key counts as confirm-each", "approval_mode: judgment-only\n", {}, "confirm-each"],
+  ["a space before the colon, confirm-each", "approval mode : confirm-each\n", {}, "confirm-each"],
+  ["a space before the colon, judgment-only", "approval mode : judgment-only\n", {}, "judgment-only"],
+  ["an indented line counts as confirm-each", " approval mode: confirm-each\n", {}, "confirm-each"],
+  ["an indented judgment-only line counts as confirm-each", "\tapproval mode: judgment-only\n", {}, "confirm-each"],
+  ["a missing colon counts as confirm-each", "approval mode judgment-only\n", {}, "confirm-each"],
+  ["a key line later in the sheet", "bug-fix: m\nfeature: m\nAPPROVAL MODE: confirm-each\n", {}, "confirm-each"],
+  ["an unrelated line that merely mentions approvals", "approvals: manual\n", {}, "judgment-only"],
+  ["two spaces after the colon count as confirm-each", "approval mode:  judgment-only\n", {}, "confirm-each"],
+  ["the first line wins: confirm-each first", "approval mode: confirm-each\napproval mode: judgment-only\n", {}, "confirm-each"],
+  ["the first line wins: judgment-only first", "approval mode: judgment-only\napproval mode: confirm-each\n", {}, "judgment-only"],
+  ["the variable alone", null, { DSTACK_APPROVAL_MODE: "confirm-each" }, "confirm-each"],
+  ["the variable beats a sheet that asks for more", "approval mode: confirm-each\n", { DSTACK_APPROVAL_MODE: "judgment-only" }, "judgment-only"],
+  ["the variable beats a sheet that asks for less", "approval mode: judgment-only\n", { DSTACK_APPROVAL_MODE: "confirm-each" }, "confirm-each"],
+  ["an empty variable is ignored", "approval mode: confirm-each\n", { DSTACK_APPROVAL_MODE: "" }, "confirm-each"],
+  ["a garbage variable counts as confirm-each", null, { DSTACK_APPROVAL_MODE: "none" }, "confirm-each"],
+  ["a garbage variable beats a judgment-only sheet", "approval mode: judgment-only\n", { DSTACK_APPROVAL_MODE: "yolo" }, "confirm-each"],
+];

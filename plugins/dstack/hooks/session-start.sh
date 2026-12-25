@@ -30,4 +30,40 @@ if [ "${DSTACK_SESSION_HOOK:-}" = off ] || printf '%s\n' "$normalized" | grep -q
   exit 0
 fi
 
+# The approval mode is DSTACK_APPROVAL_MODE when it is not empty, else the
+# sheet's first line whose key names the approval mode: `approval`, then
+# spaces, `-`, or `_`, then `mode`, in any letter case, even indented or with
+# no colon. With no such line, the default is judgment-only. Only the exact
+# line `approval mode: judgment-only` (the key in any letter case, the value
+# `judgment-only` as written) selects it. Any other value, a typo, a missing
+# colon, or an indented line included, selects confirm-each, the stricter
+# mode, so a mistake never asks for less than the user meant.
+mode="${DSTACK_APPROVAL_MODE:-}"
+if [ -z "$mode" ]; then
+  n=$(printf '%s\n' "$normalized" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C grep -n '^[[:space:]]*approval[[:space:]_-]*mode' | head -n 1 | cut -d: -f1 || true)
+  if [ -z "$n" ]; then
+    mode=judgment-only
+  else
+    line=$(printf '%s\n' "$normalized" | sed -n "${n}p")
+    case $line in
+      *:*) key=${line%%:*}; value=${line#*:} ;;
+      *) key=; value= ;;
+    esac
+    key=$(printf '%s' "$key" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+    mode=confirm-each
+    if printf '%s' "$key" | LC_ALL=C grep -Eq '^approval[ -]mode *$'; then
+      case $value in
+        'judgment-only' | ' judgment-only') mode=judgment-only ;;
+      esac
+    fi
+  fi
+fi
+if [ "$mode" = judgment-only ]; then
+  mode_file=approval-judgment-only.md
+else
+  mode_file=approval-confirm-each.md
+fi
+
 cat "${CLAUDE_PLUGIN_ROOT}/hooks/session-start-context.md"
+printf '\n'
+cat "${CLAUDE_PLUGIN_ROOT}/hooks/$mode_file"

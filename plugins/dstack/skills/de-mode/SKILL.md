@@ -1,9 +1,15 @@
 ---
 name: de-mode
-description: Router for data engineering work on pipelines, warehouse models, schemas, metrics, and data incidents. Routes to the right dstack skill and playbook, with deliberate subagents, unslopped prose, and verified numbers. Use for /de-mode, or for a data-platform task that meets the session routing criteria.
+description: Router for data engineering work on pipelines, warehouse models, schemas, metrics, and data incidents. Routes to the right dstack skill and playbook, with deliberate subagents, unslopped prose, and verified numbers. Use for /de-mode, when the user describes data work or a data trouble in plain words in any language (a table, source, metric, schedule, or hand-over document to build or change, a wrong or late number, a bill, permissions, how dstack asks), or for a data-platform task that meets the session routing criteria.
 ---
 
 # DE mode
+
+## Plain words in, the right skill out
+
+The user states a goal or a trouble in everyday words, in any language, and does not name a skill. Do not ask them to name one, and do not hand them a list to choose from. Match what they describe to a row of [intent-map.md](references/intent-map.md), open the skill or playbook it names, and tell them in one plain sentence what you are about to do, in their words and without skill names. Name skills only in the work trail and in one closing `Used:` line. The principles you applied are still named in the reply, as the Non-negotiables require. When no row fits, ask one question about the goal, never about skills.
+
+How often you ask before you act is the approval mode, set below under [Approval mode](#approval-mode).
 
 ## Before you edit
 
@@ -118,11 +124,17 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Always pause** for irreversible or shared writes: any write to a production dataset, `DROP`, `TRUNCATE`, or `DELETE`, overwriting a partition, the real run of a backfill (its dry run and a sample range in development proceed), IAM changes and `terraform apply`, publishing a dashboard, changing a metric definition that another team reads, force-push to shared branches, deploys, and customer messages. When you cannot tell whether a target is production, treat it as production.
 
+**Over the scan budget.** A query or build whose dry-run estimate is over the scan budget, or any scan when no budget exists yet, waits for the user (**cost-check** section 4). This holds in an unattended run as well: record the request, run nothing over budget, and pause.
+
 **When the approver is not you.** In a client's environment the pauses above wait for their approver, and a session override never lifts them. Batch the requests, keep working on what needs no approval, and run **Pause safely** when nothing is left: the **Constrained environment** playbook.
 
-**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
+**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going. An override ends the confirmations that exist only because of `confirm-each`. It never lifts an **Always pause** item, a run over the scan budget, or an answer only the user can give.
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
+
+## Approval mode
+
+Two modes decide how often you ask. `judgment-only` is the default: ask only at a stop point and where only a human can decide (a definition, a scope, a threshold); proceed on reads, dry runs, development and scratch builds, tests, edits, and generated documents. `confirm-each` also asks before each skill, each playbook step, and each Guided path gate. Both modes keep every stop point, and a confirmation never stands in for one. The mode comes from the user's words in this session, then `DSTACK_APPROVAL_MODE`, then the first `approval mode:` line of `dstack-models.md` (found in any letter case, and `approval-mode` or a space before the colon still counts), then the default; any value other than `judgment-only` or `confirm-each` counts as `confirm-each`, and so does a line that names the key but is not exactly `approval mode: judgment-only`. The session hook injects the resolved mode. When the hook is off, resolve it yourself in that order. The stop points, the user-only answers, the per-skill table, and the reasoning for the default are in [approval-modes.md](references/approval-modes.md). Passing a Guided path check never changes the mode or lifts a stop point.
 
 ## Subagents
 
