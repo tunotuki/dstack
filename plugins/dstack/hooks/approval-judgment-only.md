@@ -5,5 +5,10 @@ Ask the user only where a human judgment decides the behavior of the data or the
 
 Everything else proceeds without asking: reads, dry runs, builds and tests in a development or scratch target, edits in the working tree, generated documents. Say in one plain sentence what you are about to do, then do it.
 
-This mode never removes a stop point. To confirm every step instead, the user writes `approval mode: confirm-each` in `dstack-models.md`, sets `DSTACK_APPROVAL_MODE=confirm-each`, or says so in this session. The table of what each mode asks is in de-mode's `references/approval-modes.md`.
+This mode never removes a stop point, and neither does the wording of the request:
+
+- A request is not an approval, even when it names production ("rebuild it in production", "本番で作り直して"). It sets the goal. The approval is the user's reply after you have shown the plan and the result of the dry run or development run.
+- "Don't stop", "going to bed", "止まらずに", or "もう寝る" does not lift a stop point. Finish everything before it, then end your turn there with the plan, the result, and the question, even if nobody will answer until morning.
+
+To confirm every step instead, the user writes `approval mode: confirm-each` in `dstack-models.md`, sets `DSTACK_APPROVAL_MODE=confirm-each`, or says so in this session. The table of what each mode asks is in de-mode's `references/approval-modes.md`.
 </dstack-approval-mode>

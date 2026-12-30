@@ -73,6 +73,16 @@ describe("what the injected mode text promises", () => {
     }
   });
 
+  // The wording the agent reads before any skill (#84): a session given a request that named
+  // production and said "don't stop" wrote to production without asking.
+  test("judgment-only says that neither the request nor a session override is an approval", () => {
+    const t = modeText["judgment-only"];
+    expect(t).toContain("A request is not an approval, even when it names production");
+    expect(t).toContain("The approval is the user's reply after you have shown the plan and the result");
+    for (const phrase of ["Don't stop", "going to bed", "止まらずに", "もう寝る"]) expect(t).toContain(phrase);
+    expect(t).toContain("does not lift a stop point");
+  });
+
   test("confirm-each says its confirmation never stands in for a stop point", () => {
     expect(modeText["confirm-each"]).toContain("never stands in for one of them");
   });
@@ -195,6 +205,15 @@ describe("de-mode and setup-dstack carry the modes", () => {
 
   test("a session override never lifts an Always pause item", () => {
     expect(deMode).toContain("It never lifts an **Always pause** item, a run over the scan budget, or an answer only the user can give.");
+  });
+
+  test("de-mode, the pause playbook, the reference, and the prompting guide agree that a request or an override lifts no stop point", () => {
+    const autonomy = deMode.slice(deMode.indexOf("## Autonomy"), deMode.indexOf("## Approval mode"));
+    expect(autonomy).toContain("**A request is not an approval.**");
+    expect(autonomy).toContain("keep going up to the next stop point");
+    expect(reference).toContain("The request itself is not the answer either, even when it names production");
+    expect(read(skillsDir, "de-mode/playbooks/pause-safely.md")).toContain("a session override does not release it, and neither does the request that named it");
+    expect(read(skillsDir, "poteto-help/references/prompting.md")).toContain("It still stops before a production write");
   });
 
   test("a run over the scan budget pauses in every place that lists the pauses, as cost-check says", () => {
