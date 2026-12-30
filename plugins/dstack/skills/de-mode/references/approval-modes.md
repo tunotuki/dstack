@@ -21,7 +21,7 @@ dstack's rules already let reads, dry runs, and builds in a development or scrat
 
 ## Stop points: ask in both modes
 
-Each row asks in `judgment-only` and in `confirm-each`. A confirmation of a step never counts as the answer to a stop point, and a session override ("don't stop", "going to bed") never lifts one. When you cannot tell whether a target is production, it is production.
+Each row asks in `judgment-only` and in `confirm-each`. A confirmation of a step never counts as the answer to a stop point, and a session override ("don't stop", "going to bed") never lifts one. The request itself is not the answer either, even when it names production: the approval is the user's reply after seeing the plan and the result of the dry run or development run. When you cannot tell whether a target is production, it is production.
 
 | id | stop point | where it comes from |
 | --- | --- | --- |

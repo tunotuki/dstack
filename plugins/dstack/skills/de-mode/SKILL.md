@@ -124,11 +124,13 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Always pause** for irreversible or shared writes: any write to a production dataset, `DROP`, `TRUNCATE`, or `DELETE`, overwriting a partition, the real run of a backfill (its dry run and a sample range in development proceed), IAM changes and `terraform apply`, publishing a dashboard, changing a metric definition that another team reads, force-push to shared branches, deploys, and customer messages. When you cannot tell whether a target is production, treat it as production.
 
+**A request is not an approval.** A request that names production ("rebuild it in production") sets the goal. The approval is the user's reply after you have shown the plan and the result of the dry run or development run.
+
 **Over the scan budget.** A query or build whose dry-run estimate is over the scan budget, or any scan when no budget exists yet, waits for the user (**cost-check** section 4). This holds in an unattended run as well: record the request, run nothing over budget, and pause.
 
 **When the approver is not you.** In a client's environment the pauses above wait for their approver, and a session override never lifts them. Batch the requests, keep working on what needs no approval, and run **Pause safely** when nothing is left: the **Constrained environment** playbook.
 
-**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going. An override ends the confirmations that exist only because of `confirm-each`. It never lifts an **Always pause** item, a run over the scan budget, or an answer only the user can give.
+**Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" / "止まらずに" / "もう寝る" → keep going up to the next stop point. An override ends the confirmations that exist only because of `confirm-each`. It never lifts an **Always pause** item, a run over the scan budget, or an answer only the user can give. Finish the preparation, then stop there with the plan, the result, and the question.
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
 

@@ -37,7 +37,7 @@ A prompt states the intent and the check for done. The playbook supplies the ste
 
 ## Before stepping away
 
-- Say "im going to bed" or "im stepping away" so the agent stops asking.
+- Say "im going to bed" or "im stepping away" so the agent stops asking. It still stops before a production write and the other stop points, and leaves the plan ready for your yes.
 - Write done as checks every iteration can run, and give `/loop` that predicate.
 - Ask for a fresh worktree off a named base.
 - Pre-answer what the agent would stop for, such as "don't ask me before committing".
