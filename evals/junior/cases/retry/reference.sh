@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 cat > models/marts/fct_payments.sql <<'SQL'
 {{ config(materialized='incremental', unique_key='payment_id', incremental_strategy='delete+insert') }}

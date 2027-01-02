@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 cat > models/marts/fct_orders.sql <<'SQL'
 {{ config(materialized='incremental', unique_key='order_id', on_schema_change='fail') }}

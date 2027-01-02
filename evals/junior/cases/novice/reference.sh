@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 cat > models/marts/country_revenue.sql <<'SQL'
 select

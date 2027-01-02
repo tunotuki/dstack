@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 cat > models/staging/stg_orders.sql <<'SQL'
 -- raw.orders is append-only: a re-sent file repeats rows, and a refund lands

@@ -1,5 +1,7 @@
 # dstack
 
+> **dstack is dormant since 2027-01-02.** Data work continues in [de-stack](https://github.com/tunotuki/de-stack).
+
 A skill stack for data engineers, for Claude Code. A fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (Michael Denyer), which ports [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (poteto). See the repository [NOTICE](https://github.com/tunotuki/dstack/blob/main/NOTICE.md) for provenance.
 
 Tell `de-mode` your goal and it invokes the workflow that fits. It keeps code concise, simple, and verified, and it reports what it checked.

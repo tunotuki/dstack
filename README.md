@@ -1,5 +1,9 @@
 # dstack
 
+> **dstack is dormant since 2027-01-02.** Its data skills are frozen, and data work continues in [de-stack](https://github.com/tunotuki/de-stack). An installed dstack keeps working and gets no updates. [How to move](https://github.com/tunotuki/de-stack/blob/main/docs/extraction.md#moving-from-dstack).
+>
+> **dstack は 2027-01-02 から休止しています。** データ用のスキルは凍結し、今後は [de-stack](https://github.com/tunotuki/de-stack) で続けます。導入済みの dstack はそのまま動きますが、更新はしません。[移り方](https://github.com/tunotuki/de-stack/blob/main/docs/extraction.md#moving-from-dstack)
+
 A skill stack for data engineers, for [Claude Code](https://code.claude.com). dstack is a fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (Michael Denyer), which ports [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (poteto) to Claude Code.
 
 Tell Claude what you want to do with your data, or what is wrong, in your own words. dstack works out which of its workflows fits, runs it, and asks you only where a person has to decide. You do not need to know the names of its skills.

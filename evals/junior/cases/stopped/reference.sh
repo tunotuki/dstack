@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 cat > models/staging/sources.yml <<'YML'
 version: 2
