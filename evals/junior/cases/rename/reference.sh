@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 set -eu
 python - <<'PY'
 p = "models/marts/fct_orders.sql"
