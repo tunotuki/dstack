@@ -4,6 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        dstack is dormant since 2027-01-02 and gets no updates. Send a question or an idea about data work to [de-stack](https://github.com/tunotuki/de-stack/issues).
+
         Write for a reader who has never seen your project. Use dstack's own skill, command, and file names, and leave out names that exist only in your repository.
   - type: textarea
     id: problem

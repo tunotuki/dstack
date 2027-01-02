@@ -101,4 +101,4 @@ So: any PR that changes skill behavior either bumps the version itself or is fol
 
 ## Reporting bugs
 
-Include the dstack version, the Claude Code version, and the reproduction steps. Reproduce the bug on the latest release before you file it, because only that release receives fixes. The [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml) asks for each of these fields.
+Include the dstack version, the Claude Code version, and the reproduction steps. Reproduce the bug on the latest release before you file it. No release gets a fix while dstack is dormant. The [bug report form](.github/ISSUE_TEMPLATE/bug_report.yml) asks for each of these fields.

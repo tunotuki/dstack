@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Only the latest release receives fixes. Update dstack and reproduce the bug there before you file it.
+        dstack is dormant since 2027-01-02 and gets no updates. If the bug is in a data skill, check whether [de-stack](https://github.com/tunotuki/de-stack) has it too, and report it [there](https://github.com/tunotuki/de-stack/issues). A report here is kept as a record for anyone who resumes or forks dstack.
 
         Write for a reader who has never seen your project. Use dstack's own skill, command, and file names, and leave out names that exist only in your repository.
   - type: checkboxes
