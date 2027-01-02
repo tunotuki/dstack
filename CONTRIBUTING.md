@@ -1,5 +1,7 @@
 # Contributing
 
+> **dstack is dormant since 2027-01-02.** The data skills are frozen: send a fix or an idea for them to [de-stack](https://github.com/tunotuki/de-stack). The code skills get no updates and have no successor. What follows describes how the repository worked, for anyone who resumes or forks it.
+
 dstack is a fork of [pstack-claude](https://github.com/michael-denyer/pstack-claude) (pinned at `abedb40`), cut down to Claude Code. It does not sync forward from upstream; see [NOTICE.md](NOTICE.md) for the pins. [CONTEXT.md](CONTEXT.md) is the glossary for the terms below.
 
 ## Flow
